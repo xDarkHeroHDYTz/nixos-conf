@@ -2,6 +2,24 @@
 
 let
   usuario = "lisandro";
+
+  # Single definition for the "Return to Gaming Mode" launcher, installed both
+  # in the application menu and on the Plasma desktop. It must be executable:
+  # KDE does not launch untrusted .desktop files from the desktop.
+  returnToGaming = pkgs.writeTextFile {
+    name = "return-to-gaming-mode.desktop";
+    executable = true;
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Return to Gaming Mode
+      Comment=Cerrar la sesión de escritorio y volver a Steam Gaming Mode
+      Exec=steamos-session-select gaming
+      Icon=steam
+      Terminal=false
+      Categories=System;
+    '';
+  };
 in
 {
   imports = [
@@ -67,23 +85,11 @@ in
     ];
 
     # Icono en el escritorio de Plasma (Folder View) para volver a Gaming Mode.
-    # Debe ser ejecutable: KDE no lanza desde el escritorio .desktop que no son
-    # de confianza.
-    file."Escritorio/return-to-gaming-mode.desktop".source = pkgs.writeTextFile {
-      name = "return-to-gaming-mode.desktop";
-      executable = true;
-      text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=Return to Gaming Mode
-        Comment=Cerrar la sesión de escritorio y volver a Steam Gaming Mode
-        Exec=steamos-session-select gaming
-        Icon=steam
-        Terminal=false
-        Categories=System;
-      '';
-    };
+    file."Escritorio/return-to-gaming-mode.desktop".source = returnToGaming;
   };
+
+  # Misma entrada en el menú de aplicaciones.
+  xdg.dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming;
 
   programs = {
     # --- GHOSTTY (Terminal) ---
@@ -106,8 +112,8 @@ in
         nrs = "sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname";
         ncg = "sudo nix-collect-garbage -d";
         nso = "sudo nix-store --optimise -vv";
-        gaming-mode = "ally-session-switch gaming";
-        desktop-mode = "ally-session-switch desktop";
+        gaming-mode = "steamos-session-select gaming";
+        desktop-mode = "steamos-session-select desktop";
         tdp-status = "hhdctl get tdp.tdp.mode tdp.tdp.custom.tdp";
         tdp-balanced = "hhdctl set tdp.tdp.mode=balanced";
         tdp-performance = "hhdctl set tdp.tdp.mode=performance";
@@ -163,7 +169,6 @@ in
   # --- XDG DIRECTORIES (Spanish) ---
   # Uses shared home/pkgconf/xdg.nix
 
-  # NOTE: session services (Maliit, session switching) are defined in
-  # hosts/ally/ally-session.nix. HHD is a system service, so it does not need a
-  # per-user helper here.
+  # NOTE: session switching lives in system/services/steam-session.nix. HHD is
+  # a system service (hosts/ally/power.nix), so there is no per-user helper.
 }

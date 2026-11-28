@@ -1,9 +1,15 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
     ./theme.nix
+
+    # Host-specific
+    ./hardware.nix
+    ./gaming.nix
+    ./power.nix
+    ./session.nix
 
     # Core
     ../../system/core/autoupgrade.nix
@@ -13,16 +19,12 @@
     # Desktop - Plasma 6 for touchscreen handheld
     ../../system/desktop/plasma.nix
 
-    # Greeter - SDDM for Plasma + session switching
-    ../../system/greeter/greetd.nix
-
     # Hardware
     ../../system/hardware/audient.nix
     ../../system/hardware/bluetooth.nix
     # ../../system/hardware/network-hardened.nix
     # ../../system/hardware/nuphy.nix
     # ../../system/hardware/nvidia.nix
-    ../../system/hardware/power.nix
 
     # Services
     ../../system/services/audio.nix
@@ -33,16 +35,22 @@
     # ../../system/services/ollama.nix
     ../../system/services/openssh.nix
     # ../../system/services/remote.nix
+    ../../system/services/steam-session.nix
     ../../system/services/stylix.nix
     ../../system/services/system.nix
     # ../../system/services/virtualization.nix
-
-    # Ally-specific modules
-    ./ally-hardware.nix
-    ./ally-gaming.nix
-    ./ally-power.nix
-    ./ally-session.nix
   ];
+
+  # Gaming Mode on boot; Desktop Mode from Steam's Big Picture button and back
+  # from the "Return to Gaming Mode" desktop icon.
+  services.steam-session = {
+    enable = true;
+    user = "lisandro";
+    gamingSession = "steam";
+    desktopSession = "plasma";
+    deviceModel = "ROG Ally X";
+    deviceVariant = "RC72LA";
+  };
 
   # --- IDENTITY, NETWORK AND LOCALIZATION ---
   networking = {

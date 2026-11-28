@@ -1,7 +1,6 @@
 {
   pkgs,
   lib,
-  config,
   ...
 }:
 
@@ -42,7 +41,7 @@
   services.thermald.enable = false;
 
   # --- CPU FREQUENCY / P-STATE ---
-  # amd_pstate=active is set in kernel params (ally-hardware.nix)
+  # amd_pstate=active is set in kernel params (hosts/ally/configuration.nix)
   # HHD adjustor will manage platform_profile via ASUS WMI
   # Available profiles: low-power, balanced, performance
 

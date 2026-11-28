@@ -1,33 +1,38 @@
 #!/usr/bin/env bash
-# ally-session-switch: privileged session switch helper.
+# steam-session-switch: privileged helper to switch between Gaming Mode and
+# Desktop Mode. Runs as root through steamos-session-select@<target>.service.
 #
-# Runs as root through steamos-session-select@<target>.service.
-#
-# 1. Records the requested session in /run (cleared on boot, so Gaming Mode is
+# 1. Records the requested mode in /run (cleared on boot, so Gaming Mode is
 #    always the boot default).
-# 2. Stops the running desktop session and makes sure no compositor keeps the
-#    DRM device busy.
-# 3. Restarts the display manager. Its ExecStartPre rewrites the SDDM autologin
-#    session, so SDDM logs the user straight into the requested session.
+# 2. Stops the running session and makes sure the old compositor releases DRM.
+# 3. Restarts the display manager; its ExecStartPre rewrites the SDDM autologin
+#    override, so the user is logged into the requested mode again.
+#
+# Arguments: <target> <sddm-conf-script> <desktop-session> <gaming-session> <user>
 set -uo pipefail
 
 TARGET="${1:-}"
 CONF_SCRIPT="${2:-}"
-USER_NAME="lisandro"
-USER_UID="1000"
-RUNTIME_DIR="/run/user/${USER_UID}"
-STATE_FILE="/run/ally-session"
+DESKTOP_SESSION_NAME="${3:-plasma}"
+GAMING_SESSION_NAME="${4:-steam}"
+USER_NAME="${5:-}"
+STATE_FILE="/run/steam-session"
 
-log() { logger -t ally-session-switch -- "$*"; }
+log() { logger -t steam-session-switch -- "$*"; }
+
+if [ -z "$USER_NAME" ]; then
+  echo "Usage: $0 <desktop|gaming> <conf-script> <desktop-session> <gaming-session> <user>" >&2
+  exit 2
+fi
 
 case "$TARGET" in
   desktop | plasma | kde)
     TARGET=desktop
-    SESSION="plasma.desktop"
+    SESSION="${DESKTOP_SESSION_NAME}.desktop"
     ;;
   gaming | gamescope | steam)
     TARGET=gaming
-    SESSION="steam.desktop"
+    SESSION="${GAMING_SESSION_NAME}.desktop"
     ;;
   *)
     echo "Usage: $0 <desktop|gaming>" >&2
@@ -35,13 +40,17 @@ case "$TARGET" in
     ;;
 esac
 
-log "Switch requested: ${TARGET} (${SESSION})"
+USER_UID="$(id -u "$USER_NAME")"
+RUNTIME_DIR="/run/user/${USER_UID}"
+
+log "Switch requested: ${TARGET} (${SESSION}) for ${USER_NAME}"
 
 # Remember the choice for the next display-manager start and refresh the SDDM
 # autologin override right away (SDDM may re-login before the restart below).
 printf '%s\n' "$TARGET" > "$STATE_FILE"
 if [ -n "$CONF_SCRIPT" ]; then
-  "$CONF_SCRIPT" || log "WARNING: could not write SDDM session override"
+  "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
+    log "WARNING: could not write SDDM session override"
 fi
 
 # Stop Plasma's systemd user targets first: kwin/plasmashell live in the user
@@ -89,7 +98,7 @@ if [ "$TARGET" = "desktop" ]; then
 fi
 
 # Restart the display manager. ExecStartPre rewrites the SDDM autologin
-# session based on /run/ally-session, and Relogin=true logs the user in again.
+# session based on /run/steam-session, and Relogin=true logs the user in again.
 log "Restarting display-manager for ${SESSION}"
 systemctl restart display-manager.service
 

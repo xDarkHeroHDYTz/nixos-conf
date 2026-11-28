@@ -30,10 +30,10 @@ SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
 
-# Names Steam expects for desktop sessions.  SDDM's session file is called
-# "plasma.desktop", but the D-Bus API uses the short name.
-DESKTOP_SESSIONS = ["plasma"]
-DEVICE_MODEL = ("ROG Ally X", "RC72LA")
+# Host-specific values are substituted at build time by
+# system/services/steam-session.nix.
+DESKTOP_SESSIONS = ["@desktopSession@"]
+DEVICE_MODEL = ("@deviceModel@", "@deviceVariant@")
 
 SYSTEMCTL = shutil.which("systemctl") or "/run/current-system/sw/bin/systemctl"
 

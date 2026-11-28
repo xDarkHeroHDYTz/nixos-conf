@@ -1,7 +1,6 @@
 {
   pkgs,
   lib,
-  config,
   ...
 }:
 
@@ -47,31 +46,28 @@ let
   };
 in
 {
-  # --- GAMESCOPE SESSION COMPOSITOR ---
+  # --- GAMESCOPE ---
+  # args/env live in `gamescopeSession` below; setting them here too would make
+  # the wrapper apply them twice (the session command line ended up with
+  # duplicated flags before).
   programs.gamescope = {
     enable = true;
-    package = pkgs.gamescope;
     capSysNice = true;
-    args = gamescopeArgs;
-    env = gamescopeEnv;
     enableWsi = true;
   };
 
-  # --- STEAM WITH GAMESCOPE SESSION ---
+  # --- STEAM (base configuration lives in system/services/gaming.nix) ---
   programs.steam = {
-    enable = true;
-    extraPackages = with pkgs; [
-      gamemode
-      pkgsi686Linux.gamemode
-      mangohud
-      pkgsi686Linux.mangohud
-      goverlay
-      vkbasalt
-      protonup-qt
-    ];
-    remotePlay.openFirewall = true;
-    dedicatedServer.openFirewall = false;
-    localNetworkGameTransfers.openFirewall = true;
+    extraPackages = lib.mkAfter (
+      with pkgs;
+      [
+        mangohud
+        pkgsi686Linux.mangohud
+        goverlay
+        vkbasalt
+        protonup-qt
+      ]
+    );
 
     gamescopeSession = {
       enable = true;
@@ -89,54 +85,20 @@ in
     };
   };
 
-  # --- GAMEMODE ---
-  programs.gamemode = {
-    enable = true;
-    enableRenice = true;
-    settings = {
-      general = {
-        renice = 10;
-        ioprio = 0;
-        inhibit_screensaver = 1;
-      };
-      gpu = {
-        apply_gpu_optimisations = "accept-responsibility";
-        gpu_device = 0;
-      };
-    };
+  # --- GAMESCOPE SESSION ENVIRONMENT ---
+  environment.sessionVariables = {
+    GAMESCOPE_PREFER_OUTPUT = "*,eDP-1";
+    GAMESCOPE_DEFAULT_TOUCH_MODE = "4";
+    SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS = "0";
+    # Force Wayland for Qt/GTK in gamescope
+    QT_QPA_PLATFORM = "wayland;xcb";
+    GDK_BACKEND = "wayland,x11";
+    # Disable CSD in gamescope
+    GTK_CSD = "0";
   };
 
-  # --- MANGOHUD (system-wide available via Steam extraPackages, enabled per-game via MANGOHUD=1) ---
-  # Configured via home-manager: programs.mangohud.enable = true
-
-  # --- OPENGAMEPADUI (Optional: alternative to Steam Gaming Mode) ---
-  # Disabled by default - Steam Gaming Mode is primary
-  # programs.opengamepadui = {
-  #   enable = false;
-  #   gamescopeSession.enable = false;
-  #   inputplumber.enable = false;
-  #   powerstation.enable = false;
-  # };
-
-  # --- PROTON COMPAT TOOLS ---
-  # proton-ge-custom and proton-plus available via steam extraPackages
-
-  # --- RETROARCH (optional emulation) ---
-  # environment.systemPackages = with pkgs; [
-  #   (retroarch.withCores (cores: with cores; [
-  #     beetle-psx-hw
-  #     flycast
-  #     mupen64plus-next
-  #     snes9x
-  #     mgba
-  #   ]))
-  #   retroarch-assets
-  #   retroarch-joypad-autoconfig
-  # ];
-
-  # --- FLATPAK GAMING APPS ---
-  services.flatpak.packages = with pkgs.flatpak; [
-    "org.vinegarhq.Sober" # Proton wrapper
+  # --- FLATPAK GAMING APPS (complement the nixpkgs Steam install) ---
+  services.flatpak.packages = lib.mkAfter [
     "com.valvesoftware.Steam" # Flatpak Steam (alternative)
     "net.davidotek.pupgui2" # ProtonUp-Qt
     "com.heroicgameslauncher.hgl" # Heroic
@@ -144,9 +106,6 @@ in
 
   # --- STEAM HARDWARE (udev rules for controllers) ---
   hardware.steam-hardware.enable = true;
-
-  # --- GRAPHICS 32-BIT ---
-  hardware.graphics.enable32Bit = true;
 
   # --- XWAYLAND SATELLITE (for gamescope) ---
   environment.systemPackages = with pkgs; [

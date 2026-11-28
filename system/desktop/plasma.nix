@@ -1,10 +1,18 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   services = {
     desktopManager.plasma6.enable = true;
-    displayManager.sddm.enable = false;
+    # Hosts that log into Plasma directly (e.g. a SteamOS-style session
+    # switcher) can enable SDDM normally; greetd stays the default elsewhere.
+    displayManager.sddm.enable = lib.mkDefault false;
   };
+
+  # Portals used by Plasma and its GTK applications.
+  xdg.portal.extraPortals = with pkgs; [
+    kdePackages.xdg-desktop-portal-kde
+    xdg-desktop-portal-gtk
+  ];
 
   programs.kde-pim.enable = false;
 
