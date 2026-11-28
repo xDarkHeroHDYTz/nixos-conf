@@ -147,7 +147,11 @@ let
       # 6. Set default session for next boot
       echo "plasma" > "/home/''${USER}/.config/ally-default-session"
       
-      log "Desktop mode initiated"
+      # 7. Restart SDDM to show login screen with virtual keyboard
+      log "Restarting SDDM to show login screen..."
+      systemctl restart sddm 2>/dev/null || true
+      
+      log "Desktop mode initiated - SDDM login screen should appear with virtual keyboard"
     }
 
     switch_to_gaming() {
@@ -224,6 +228,18 @@ in
     defaultSession = "steam";
     # Gamescope/Steam session provided by steam-gamescope via programs.steam.gamescopeSession
     # Plasma session provided by services.desktopManager.plasma6
+  };
+
+  # Ensure Maliit keyboard starts on SDDM login screen
+  systemd.user.services.maliit-keyboard-sddm = {
+    description = "Maliit Keyboard for SDDM";
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
+      Restart = "on-failure";
+      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland";
+    };
+    wantedBy = [ "graphical-session.target" ];
   };
 
   # Disable greetd (using SDDM instead)
