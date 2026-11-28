@@ -168,8 +168,8 @@ in
         };
       };
     };
-    # Default session (can be overridden by session switcher)
-    defaultSession = "plasma";
+    # Default session: Steam Gaming Mode (Gamescope)
+    defaultSession = "steam";
     # Gamescope/Steam session provided by steam-gamescope via programs.steam.gamescopeSession
     # Plasma session provided by services.desktopManager.plasma6
   };
