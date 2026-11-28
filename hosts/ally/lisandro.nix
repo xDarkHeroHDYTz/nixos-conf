@@ -65,6 +65,24 @@ in
       nvme-cli
       smartmontools
     ];
+
+    # Icono en el escritorio de Plasma (Folder View) para volver a Gaming Mode.
+    # Debe ser ejecutable: KDE no lanza desde el escritorio .desktop que no son
+    # de confianza.
+    file."Escritorio/return-to-gaming-mode.desktop".source = pkgs.writeTextFile {
+      name = "return-to-gaming-mode.desktop";
+      executable = true;
+      text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Return to Gaming Mode
+        Comment=Cerrar la sesión de escritorio y volver a Steam Gaming Mode
+        Exec=steamos-session-select gaming
+        Icon=steam
+        Terminal=false
+        Categories=System;
+      '';
+    };
   };
 
   programs = {
