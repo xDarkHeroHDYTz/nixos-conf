@@ -104,17 +104,6 @@ in
   # --- MANGOHUD (system-wide available via Steam extraPackages, enabled per-game via MANGOHUD=1) ---
   # Configured via home-manager: programs.mangohud.enable = true
 
-  # --- WIVRN (VR streaming) ---
-  services.wivrn = {
-    enable = true;
-    package = lib.mkForce (pkgs.wivrn.override { cudaSupport = false; });
-    openFirewall = true;
-    steam = {
-      enable = true;
-      importOXRRuntimes = true;
-    };
-  };
-
   # --- OPENGAMEPADUI (Optional: alternative to Steam Gaming Mode) ---
   # Disabled by default - Steam Gaming Mode is primary
   # programs.opengamepadui = {
