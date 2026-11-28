@@ -22,10 +22,11 @@ let
     builtins.readFile ./ally-sddm-session-conf.sh
   );
 
-  # Minimal implementation of com.steampowered.SteamOSManager1. Big Picture's
-  # "Switch to Desktop" button talks to this D-Bus interface (system bus) and
-  # otherwise stays stuck on its switching screen, because the legacy fallback
-  # is only reached after the D-Bus attempt.
+  # Minimal implementation of com.steampowered.SteamOSManager1. Steam's client
+  # asks this interface for session switching when it runs with `-steamos3`.
+  # At the moment it reports "No SteamOSManager support" and takes the legacy
+  # `steamos-session-select` path, but exposing the interface keeps the native
+  # path working if that detection ever changes.
   steamosManagerStub = pkgs.writers.writePython3 "steamos-manager-stub" {
     libraries = with pkgs.python3Packages; [
       dbus-python
