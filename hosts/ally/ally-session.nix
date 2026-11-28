@@ -1,8 +1,12 @@
-{ pkgs, lib, config, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
 
 let
-  # User-facing switch command. Steam's "Switch to Desktop" button calls
-  # `steamos-session-select <target>` (confirmed in steamui.so), and it is also
+  # User-facing switch command, also used as the legacy fallback by Steam and
   # available in PATH for manual use.
   steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" (
     builtins.readFile ./steamos-session-select.sh
@@ -17,6 +21,35 @@ let
   allySddmSessionConf = pkgs.writeShellScript "ally-sddm-session-conf" (
     builtins.readFile ./ally-sddm-session-conf.sh
   );
+
+  # Minimal implementation of com.steampowered.SteamOSManager1. Big Picture's
+  # "Switch to Desktop" button talks to this D-Bus interface (system bus) and
+  # otherwise stays stuck on its switching screen, because the legacy fallback
+  # is only reached after the D-Bus attempt.
+  steamosManagerStub = pkgs.writers.writePython3 "steamos-manager-stub" {
+    libraries = with pkgs.python3Packages; [
+      dbus-python
+      pygobject3
+    ];
+    flakeIgnore = [ "E501" ];
+    doCheck = false;
+  } (builtins.readFile ./steamos-manager-stub.py);
+
+  # D-Bus activation file, so a call works even if the daemon is not running.
+  steamosManagerStubDbusService = pkgs.writeText "com.steampowered.SteamOSManager1.service" ''
+    [D-BUS Service]
+    Name=com.steampowered.SteamOSManager1
+    Exec=${steamosManagerStub}
+    User=root
+    SystemdService=steamos-manager-stub.service
+  '';
+
+  steamosManagerStubDbus = pkgs.runCommand "steamos-manager-stub-dbus" { } ''
+    install -Dm644 ${./com.steampowered.SteamOSManager1.conf} \
+      "$out/share/dbus-1/system.d/com.steampowered.SteamOSManager1.conf"
+    install -Dm644 ${steamosManagerStubDbusService} \
+      "$out/share/dbus-1/system-services/com.steampowered.SteamOSManager1.service"
+  '';
 in
 {
   # --- DISPLAY MANAGER (SDDM, invisible thanks to autologin) ---
@@ -111,6 +144,26 @@ in
       }
     });
   '';
+
+  # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button) ---
+  services.dbus.packages = [ steamosManagerStubDbus ];
+
+  systemd.services.steamos-manager-stub = {
+    description = "Minimal SteamOSManager1 D-Bus service (session switching)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "dbus.service" ];
+    requires = [ "dbus.service" ];
+    path = [
+      pkgs.systemd
+      pkgs.coreutils
+    ];
+    serviceConfig = {
+      ExecStart = "${steamosManagerStub}";
+      Restart = "always";
+      RestartSec = 1;
+      Environment = "PYTHONUNBUFFERED=1";
+    };
+  };
 
   # --- PLASMA DESKTOP (Desktop Mode) ---
   services.desktopManager.plasma6 = {
