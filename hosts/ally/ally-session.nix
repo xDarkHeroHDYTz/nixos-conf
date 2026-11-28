@@ -101,24 +101,69 @@ let
       echo "[''$(date)] ''$1"
     }
 
+    wait_for_drm_release() {
+      local timeout=10
+      local count=0
+      while [[ $count -lt $timeout ]]; do
+        if ! lsof /dev/dri/card1 /dev/dri/renderD128 2>/dev/null | grep -q gamescope; then
+          return 0
+        fi
+        sleep 1
+        count=$((count + 1))
+      done
+      log "WARNING: DRM still in use after $timeout seconds"
+      return 1
+    }
+
     switch_to_desktop() {
       log "Switching to Desktop Mode (Plasma)"
-      # Stop gamescope session
+      
+      # 1. Stop gamescope session
+      log "Stopping steam-gamescope.service..."
       systemctl --user stop steam-gamescope.service 2>/dev/null || true
-      # Start Plasma session
-      systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-      # Set default session for next boot
-      echo "plasma" > "/home/''${USER}/.config/ally-default-session"
-      # Update SDDM default session for next boot (requires root, but we'll handle via loginctl)
+      
+      # 2. Kill any remaining gamescope processes
+      log "Killing remaining gamescope processes..."
+      pkill -9 -f gamescope 2>/dev/null || true
+      pkill -9 -f "steam.*-tenfoot" 2>/dev/null || true
+      
+      # 3. Wait for DRM to be released
+      log "Waiting for DRM release..."
+      wait_for_drm_release
+      
+      # 4. Terminate the graphical session to release DRM
+      log "Terminating user sessions to release DRM..."
       loginctl terminate-user ''${USER} 2>/dev/null || true
-      log "Desktop mode initiated - SDDM will start Plasma on next login"
+      sleep 2
+      
+      # 4b. Also kill any remaining user processes that might hold DRM
+      pkill -9 -u ''${USER} -f "kwin\|plasmashell\|gamescope" 2>/dev/null || true
+      sleep 1
+      
+      # 5. Start Plasma session
+      log "Starting Plasma session..."
+      systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
+      
+      # 6. Set default session for next boot
+      echo "plasma" > "/home/''${USER}/.config/ally-default-session"
+      
+      log "Desktop mode initiated"
     }
 
     switch_to_gaming() {
       log "Switching to Gaming Mode (Steam Gamescope)"
+      
       # Stop Plasma session
+      log "Stopping Plasma session..."
       systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
+      pkill -9 -f "kwin_wayland\|plasmashell" 2>/dev/null || true
+      sleep 1
+      
+      # Wait for DRM release
+      wait_for_drm_release
+      
       # Start gamescope session
+      log "Starting gamescope session..."
       systemctl --user start steam-gamescope.service 2>/dev/null || true
       echo "gamescope" > "/home/''${USER}/.config/ally-default-session"
     }
