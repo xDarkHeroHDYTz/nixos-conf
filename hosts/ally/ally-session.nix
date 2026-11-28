@@ -131,22 +131,19 @@ let
       log "Waiting for DRM release..."
       wait_for_drm_release
       
-      # 4. Kill any remaining processes that might hold DRM (but NOT terminate user session)
+      # 4. Kill any remaining processes that might hold DRM
       log "Cleaning up processes holding DRM..."
       pkill -9 -u ''${USER} -f "kwin\|plasmashell\|gamescope" 2>/dev/null || true
       sleep 1
       
-      # 5. Start Plasma session
+      # 5. Start Plasma session within same user session (no SDDM restart)
       log "Starting Plasma session..."
       systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
       
       # 6. Set default session for next boot
       echo "plasma" > "/home/''${USER}/.config/ally-default-session"
       
-      # 7. Update SDDM default session for next boot
-      systemctl --user set-environment DESKTOP_SESSION=plasma 2>/dev/null || true
-      
-      log "Desktop mode initiated - Plasma should start now"
+      log "Desktop mode initiated - Plasma started within same session"
     }
 
     switch_to_gaming() {
@@ -200,6 +197,7 @@ in
       autoLogin = {
         enable = true;
         user = "lisandro";
+        relogin = false;
       };
       settings = {
         General = {
@@ -218,22 +216,23 @@ in
         };
       };
     };
-    # Default session: Steam Gaming Mode (Gamescope)
+    # Default session: Steam Gaming Mode (Gamescope) - auto-login goes here
     defaultSession = "steam";
     # Gamescope/Steam session provided by steam-gamescope via programs.steam.gamescopeSession
     # Plasma session provided by services.desktopManager.plasma6
   };
 
-  # Ensure Maliit keyboard starts on SDDM login screen
-  systemd.user.services.maliit-keyboard-sddm = {
-    description = "Maliit Keyboard for SDDM";
+  # Maliit keyboard service for Plasma session (started within user session)
+  systemd.user.services.maliit-keyboard = {
+    description = "Maliit Virtual Keyboard for Plasma";
     serviceConfig = {
       Type = "simple";
       ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
       Restart = "on-failure";
-      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland";
+      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland KWIN_IM_SHOW_ALWAYS=1";
     };
-    wantedBy = [ "graphical-session.target" ];
+    wantedBy = [ "plasma-plasmashell.service" ];
+    after = [ "plasma-kwin_wayland.service" ];
   };
 
   # Disable greetd (using SDDM instead)
