@@ -131,12 +131,8 @@ let
       log "Waiting for DRM release..."
       wait_for_drm_release
       
-      # 4. Terminate the graphical session to release DRM
-      log "Terminating user sessions to release DRM..."
-      loginctl terminate-user ''${USER} 2>/dev/null || true
-      sleep 2
-      
-      # 4b. Also kill any remaining user processes that might hold DRM
+      # 4. Kill any remaining processes that might hold DRM (but NOT terminate user session)
+      log "Cleaning up processes holding DRM..."
       pkill -9 -u ''${USER} -f "kwin\|plasmashell\|gamescope" 2>/dev/null || true
       sleep 1
       
@@ -147,11 +143,10 @@ let
       # 6. Set default session for next boot
       echo "plasma" > "/home/''${USER}/.config/ally-default-session"
       
-      # 7. Restart SDDM to show login screen with virtual keyboard
-      log "Restarting SDDM to show login screen..."
-      systemctl restart sddm 2>/dev/null || true
+      # 7. Update SDDM default session for next boot
+      systemctl --user set-environment DESKTOP_SESSION=plasma 2>/dev/null || true
       
-      log "Desktop mode initiated - SDDM login screen should appear with virtual keyboard"
+      log "Desktop mode initiated - Plasma should start now"
     }
 
     switch_to_gaming() {
@@ -161,7 +156,6 @@ let
       log "Stopping Plasma session..."
       systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
       pkill -9 -f "kwin_wayland\|plasmashell" 2>/dev/null || true
-      sleep 1
       
       # Wait for DRM release
       wait_for_drm_release
