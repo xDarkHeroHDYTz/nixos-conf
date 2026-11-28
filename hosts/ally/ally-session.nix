@@ -1,31 +1,44 @@
 { pkgs, lib, config, ... }:
 
 let
-  # steamos-session-select - script compatible con Steam Big Picture
-  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" (builtins.readFile ./steamos-session-select.sh);
+  # User-facing switch command. Steam's "Switch to Desktop" button calls
+  # `steamos-session-select <target>` (confirmed in steamui.so), and it is also
+  # available in PATH for manual use.
+  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" (
+    builtins.readFile ./steamos-session-select.sh
+  );
 
-  # Aliases
-  steamosSessionSelectDesktop = pkgs.writeShellScriptBin "steamos-session-select-desktop" ''
-    #!/usr/bin/env bash
-    exec steamos-session-select desktop
-  '';
+  # Privileged helper, executed by steamos-session-select@<target>.service.
+  allySessionSwitch = pkgs.writeShellScript "ally-session-switch" (
+    builtins.readFile ./ally-session-switch.sh
+  );
 
-  steamosSessionSelectGaming = pkgs.writeShellScriptBin "steamos-session-select-gaming" ''
-    #!/usr/bin/env bash
-    exec steamos-session-select gaming
-  '';
+  # ExecStartPre for display-manager: writes the SDDM autologin override.
+  allySddmSessionConf = pkgs.writeShellScript "ally-sddm-session-conf" (
+    builtins.readFile ./ally-sddm-session-conf.sh
+  );
 in
 {
-  # --- DISPLAY MANAGER (SDDM for Plasma + session switching) ---
+  # --- DISPLAY MANAGER (SDDM, invisible thanks to autologin) ---
   services.displayManager = {
     enable = true;
+    # Base default: Steam Gaming Mode (Gamescope)
+    defaultSession = "steam";
+
     sddm = {
       enable = lib.mkForce true;
+
       autoLogin = {
         enable = true;
         user = "lisandro";
-        relogin = false;
+        # Re-login automatically when a session ends. This is what makes the
+        # session switch seamless (no greeter, no virtual keyboard needed).
+        relogin = true;
       };
+
+      # Virtual keyboard for the greeter, just in case it is ever shown.
+      extraPackages = with pkgs; [ kdePackages.qtvirtualkeyboard ];
+
       settings = {
         General = {
           InputMethod = "virtualkeyboard";
@@ -43,14 +56,58 @@ in
         };
       };
     };
-    # Default session: Steam Gaming Mode (Gamescope)
-    defaultSession = "steam";
-    # Gamescope/Steam session provided by steam-gamescope via programs.steam.gamescopeSession
-    # Plasma session provided by services.desktopManager.plasma6
   };
 
   # Disable greetd (using SDDM instead)
   services.greetd.enable = lib.mkForce false;
+
+  # Rewrite the autologin session on every display-manager start, based on
+  # /run/ally-session (written by the switch helper, cleared on reboot).
+  systemd.services.display-manager = {
+    path = lib.mkBefore [ pkgs.coreutils ];
+    serviceConfig.ExecStartPre = lib.mkBefore [
+      "-${allySddmSessionConf}"
+    ];
+  };
+
+  # --- PRIVILEGED SESSION SWITCH ---
+  # `systemctl start steamos-session-select@desktop.service` (allowed for the
+  # user by the polkit rule below) ends the current session and restarts SDDM
+  # into the requested one.
+  systemd.services."steamos-session-select@" = {
+    description = "Switch graphical session to %i (Ally)";
+    path = with pkgs; [
+      coreutils
+      systemd
+      procps
+      gawk
+      util-linux
+      gnugrep
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${allySessionSwitch} %i ${allySddmSessionConf}";
+      TimeoutStartSec = "120s";
+    };
+  };
+
+  # Let the user (and therefore Steam, which runs as the user) trigger the
+  # switch and recover from a stuck display manager without a password.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id != "org.freedesktop.systemd1.manage-units")
+        return;
+      var unit = action.lookup("unit");
+      if (!unit)
+        return;
+      if (subject.user == "lisandro" &&
+          (unit == "steamos-session-select@desktop.service" ||
+           unit == "steamos-session-select@gaming.service" ||
+           unit == "display-manager.service")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 
   # --- PLASMA DESKTOP (Desktop Mode) ---
   services.desktopManager.plasma6 = {
@@ -106,37 +163,39 @@ in
     kdePackages.kscreen
     kdePackages.kwallet-pam
     kdePackages.powerdevil
-    # Session switching scripts (para Steam "Switch to Desktop")
+    # Session switching (Steam "Switch to Desktop")
     steamosSessionSelect
-    steamosSessionSelectDesktop
-    steamosSessionSelectGaming
+    # Desktop shortcut to go back to Gaming Mode without a terminal
+    (makeDesktopItem {
+      name = "return-to-gaming-mode";
+      desktopName = "Return to Gaming Mode";
+      comment = "Close the desktop session and boot back into Steam Gaming Mode";
+      exec = "steamos-session-select gaming";
+      icon = "steam";
+      type = "Application";
+      categories = [ "System" ];
+    })
   ];
 
-  # --- GAMESCOPE SESSION SERVICE ---
-  systemd.user.services.steam-gamescope = {
-    description = "Steam Gaming Mode via Gamescope";
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.gamescope}/bin/gamescope --steam -W 1920 -H 1080 -r 120 --adaptive-sync --default-touch-mode 4 --xwayland-count 2 --hide-cursor-delay 3000 --fade-out-duration 200 -- steam -tenfoot -pipewire-dmabuf";
-      Restart = "on-failure";
-      RestartSec = 5;
-      Environment = "GAMESCOPE_PREFER_OUTPUT=*,eDP-1 GAMESCOPE_DEFAULT_TOUCH_MODE=4 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0 QT_QPA_PLATFORM=wayland;xcb GDK_BACKEND=wayland,x11 GTK_CSD=0";
-    };
-    wantedBy = [ "graphical-session.target" ];
-    after = [ "graphical-session.target" ];
-  };
-
-  # --- MALIIT KEYBOARD ---
+  # --- MALIIT KEYBOARD (Desktop Mode only) ---
+  # Tied to Plasma's own target instead of plasmashell, so it never starts in
+  # Gaming Mode and always has a valid WAYLAND_DISPLAY.
   systemd.user.services.maliit-keyboard = {
-    description = "Maliit Virtual Keyboard for Plasma";
+    description = "Maliit Virtual Keyboard (Plasma Desktop Mode)";
+    partOf = [ "plasma-workspace-wayland.target" ];
+    wantedBy = [ "plasma-workspace-wayland.target" ];
+    after = [ "plasma-kwin_wayland.service" ];
     serviceConfig = {
       Type = "simple";
       ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
       Restart = "on-failure";
-      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland KWIN_IM_SHOW_ALWAYS=1";
+      RestartSec = 2;
+      Environment = [
+        "QT_IM_MODULE=maliit"
+        "QT_QPA_PLATFORM=wayland"
+        "KWIN_IM_SHOW_ALWAYS=1"
+      ];
     };
-    wantedBy = [ "plasma-plasmashell.service" ];
-    after = [ "plasma-kwin_wayland.service" ];
   };
 
   # --- INPUTPLUMBER ---
