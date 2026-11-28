@@ -10,6 +10,7 @@ in
     ../../home/pkgconf/mangohud.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/terminal.nix
+    ../../home/pkgconf/neovim.nix
     ../../home/pkgconf/xdg.nix
     ../../home/pkgconf/vesktop.nix
 
@@ -37,7 +38,7 @@ in
       ghostty
       zellij
       fish
-      neovim
+      # neovim: se instala via programs.neovim.enable en terminal.nix (ver importación abajo)
       btop
       fastfetch
       lazygit
