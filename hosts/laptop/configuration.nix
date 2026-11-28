@@ -34,6 +34,7 @@
     ../../system/services/keyring.nix
     ../../system/services/nix.nix
     # ../../system/services/ollama.nix
+    # ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/stylix.nix
     ../../system/services/system.nix
