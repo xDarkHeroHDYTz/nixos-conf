@@ -5,7 +5,8 @@
 }:
 
 let
-  # Gamescope session configuration for 7" 1920x1080 120Hz
+  # Gamescope session configuration for 7" 1920x1080 120Hz. The nixpkgs session
+  # wrapper already adds `--steam`, so it must not be repeated here.
   gamescopeArgs = [
     "--prefer-output"
     "*,eDP-1"
@@ -24,7 +25,6 @@ let
     "-r"
     "120"
     "--adaptive-sync"
-    "--steam"
   ];
 
   gamescopeEnv = {
