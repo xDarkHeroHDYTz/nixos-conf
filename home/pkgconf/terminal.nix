@@ -34,17 +34,17 @@
           description = "Marcar red WiFi actual como SEGURA (zona trusted + MAC permanente)";
           body = ''
             set -l pattern ":802-11-wireless$"
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep $pattern | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
             end
-            echo "▸ Marcando '$conn' como SEGURA (trusted + MAC permanente)..."
+            echo "▸ Marcando '"$conn"' como SEGURA (trusted + MAC permanente)..."
             nmcli connection modify "$conn" connection.zone nixos-fw-default
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address permanent
             nmcli connection modify "$conn" wifi.mac-address-randomization 0
             nmcli connection down "$conn"; and nmcli connection up "$conn"
-            echo "✓ '$conn' ahora es SEGURA"
+            echo "✓ '"$conn"' ahora es SEGURA"
             echo "  Zona: nixos-fw-default (trusted)"
             echo "  MAC: permanente (aleatorización desactivada)"
             firewall-cmd --get-active-zones
@@ -56,17 +56,17 @@
           description = "Marcar red WiFi actual como INSEGURA (zona drop + MAC aleatoria)";
           body = ''
             set -l pattern ":802-11-wireless$"
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep $pattern | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
             end
-            echo "▸ Marcando '$conn' como INSEGURA (drop + MAC aleatoria)..."
+            echo "▸ Marcando '"$conn"' como INSEGURA (drop + MAC aleatoria)..."
             nmcli connection modify "$conn" connection.zone ""
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address ""
             nmcli connection modify "$conn" wifi.mac-address-randomization 1
             nmcli connection down "$conn"; and nmcli connection up "$conn"
-            echo "✓ '$conn' ahora es INSEGURA"
+            echo "✓ '"$conn"' ahora es INSEGURA"
             echo "  Zona: drop (pública)"
             echo "  MAC: aleatoria (aleatorización activada)"
             firewall-cmd --get-active-zones
@@ -78,7 +78,7 @@
           description = "Mostrar zona de firewalld y estado MAC de la red WiFi actual";
           body = ''
             set -l pattern ":802-11-wireless$"
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep $pattern | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
@@ -86,12 +86,12 @@
             set -l zone (nmcli -g connection.zone connection show "$conn")
             set -l mac_mode (nmcli -g 802-11-wireless.cloned-mac-address connection show "$conn")
             set -l rand_mode (nmcli -g wifi.mac-address-randomization connection show "$conn")
-            echo "Conexión: $conn"
-            echo "Zona firewalld: $zone"
+            echo "Conexión: "$conn
+            echo "Zona firewalld: "$zone
             if test "$mac_mode" = "permanent"
-              echo "MAC: permanente (aleatorización: $rand_mode)"
+              echo "MAC: permanente (aleatorización: "$rand_mode")"
             else
-              echo "MAC: aleatoria (aleatorización: $rand_mode)"
+              echo "MAC: aleatoria (aleatorización: "$rand_mode")"
             end
             firewall-cmd --get-active-zones
           '';
