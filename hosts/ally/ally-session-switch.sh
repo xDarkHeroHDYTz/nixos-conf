@@ -61,25 +61,32 @@ fi
 sid="$(loginctl list-sessions --no-legend 2>/dev/null |
   awk -v u="$USER_NAME" '$3 == u && $4 == "seat0" { print $1; exit }')"
 
+# Only the compositor of the *old* mode has to go. Targeting just that one
+# (instead of every compositor name) avoids killing a session that SDDM may
+# already have restarted.
+case "$TARGET" in
+  desktop) OLD_COMPOSITOR='gamescope|gamescopereaper|steam-gamescope' ;;
+  gaming) OLD_COMPOSITOR='kwin_wayland|plasmashell|startplasma-wayland' ;;
+esac
+
 if [ -n "${sid:-}" ]; then
   log "Terminating graphical session ${sid}"
-  loginctl terminate-session "$sid" >/dev/null 2>&1 || true
+  # gamescope-wl often ignores SIGTERM and makes systemd wait the full 10 s
+  # stop timeout, which makes the switch feel stuck. Terminate the session and
+  # force the old compositor out after a short grace period.
+  loginctl terminate-session "$sid" >/dev/null 2>&1 &
+  terminate_pid=$!
+  sleep 1
+  pkill -KILL -u "$USER_NAME" -f "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
+  wait "$terminate_pid" 2>/dev/null || true
 fi
 
-# Belt and braces: make sure no compositor survives and keeps DRM busy.
-for _ in $(seq 1 20); do
-  pgrep -u "$USER_NAME" -f 'kwin_wayland|gamescope|startplasma-wayland|steam-gamescope' \
-    >/dev/null 2>&1 || break
-  sleep 0.5
-done
-
-pkill -TERM -u "$USER_NAME" \
-  -f 'kwin_wayland|gamescope|startplasma-wayland|steam-gamescope' >/dev/null 2>&1 || true
-sleep 1
-pkill -KILL -u "$USER_NAME" \
-  -f 'kwin_wayland|gamescope|startplasma-wayland|steam-gamescope' >/dev/null 2>&1 || true
-pkill -KILL -u "$USER_NAME" -x steam >/dev/null 2>&1 || true
-pkill -KILL -u "$USER_NAME" -f 'steamwebhelper' >/dev/null 2>&1 || true
+# Belt and braces: make sure nothing from the old session keeps DRM busy.
+pkill -KILL -u "$USER_NAME" -f "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
+if [ "$TARGET" = "desktop" ]; then
+  pkill -KILL -u "$USER_NAME" -x steam >/dev/null 2>&1 || true
+  pkill -KILL -u "$USER_NAME" -f 'steamwebhelper' >/dev/null 2>&1 || true
+fi
 
 # Restart the display manager. ExecStartPre rewrites the SDDM autologin
 # session based on /run/ally-session, and Relogin=true logs the user in again.
