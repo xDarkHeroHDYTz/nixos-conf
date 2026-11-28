@@ -38,6 +38,7 @@
     ../../system/services/stylix.nix
     ../../system/services/system.nix
     ../../system/services/virtualization.nix
+    # ../../system/services/wivrn.nix
   ];
 
   # --- IDENTIDAD, RED Y LOCALIZACIÓN ---
