@@ -2,3 +2,7 @@
 # Los hardware-configuration.nix son generados por nixos-generate-config y no
 # deben editarse a mano, así que se excluyen del lint.
 ignore = ["hosts/*/hardware-configuration.nix"]
+
+# Preferimos agrupar opciones por función (con comentarios) en vez de fusionar
+# todo en un único attrset gigante. repeated_keys es solo estilo.
+disabled = ["repeated_keys"]
