@@ -101,27 +101,34 @@ let
       echo "[''$(date)] ''$1"
     }
 
+    switch_to_desktop() {
+      log "Switching to Desktop Mode (Plasma)"
+      # Stop gamescope session
+      systemctl --user stop steam-gamescope.service 2>/dev/null || true
+      # Start Plasma session
+      systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
+      # Set default session for next boot
+      echo "plasma" > "/home/''${USER}/.config/ally-default-session"
+      # Update SDDM default session for next boot (requires root, but we'll handle via loginctl)
+      loginctl terminate-user ''${USER} 2>/dev/null || true
+      log "Desktop mode initiated - SDDM will start Plasma on next login"
+    }
+
+    switch_to_gaming() {
+      log "Switching to Gaming Mode (Steam Gamescope)"
+      # Stop Plasma session
+      systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
+      # Start gamescope session
+      systemctl --user start steam-gamescope.service 2>/dev/null || true
+      echo "gamescope" > "/home/''${USER}/.config/ally-default-session"
+    }
+
     case "''$TARGET" in
       desktop)
-        log "Switching to Desktop Mode (Plasma)"
-        # Stop gamescope session
-        machinectl shell "''${USER}@" -- systemctl --user stop steam-gamescope.service 2>/dev/null || true
-        # Start Plasma session
-        machinectl shell "''${USER}@" -- systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-        # Set default session for next boot
-        echo "plasma" > "/home/''${USER}/.config/ally-default-session"
-        # Update SDDM default session for next boot
-        nmcli connection modify "''$(nmcli -t -f NAME,TYPE connection show --active | grep ':802-11-wireless$' | cut -d: -f1 | head -1)" connection.zone nixos-fw-default 2>/dev/null || true
-        # Restart SDDM to apply new session
-        systemctl restart sddm 2>/dev/null || true
+        switch_to_desktop
         ;;
       gaming|gamescope)
-        log "Switching to Gaming Mode (Steam Gamescope)"
-        # Stop Plasma session
-        machinectl shell "''${USER}@" -- systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-        # Start gamescope session
-        machinectl shell "''${USER}@" -- systemctl --user start steam-gamescope.service 2>/dev/null || true
-        echo "gamescope" > "/home/''${USER}/.config/ally-default-session"
+        switch_to_gaming
         ;;
       *)
         echo "Usage: ''$0 <desktop|gaming|gamescope>"
