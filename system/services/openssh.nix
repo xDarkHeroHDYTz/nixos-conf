@@ -29,7 +29,6 @@
       AllowAgentForwarding = false;
       AllowTcpForwarding = false;
       PermitTunnel = "no";
-      DebrisBanner = "none";
 
       # Ciphers y algoritmos modernos (listas)
       Ciphers = [
