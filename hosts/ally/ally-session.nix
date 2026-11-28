@@ -258,6 +258,21 @@ in
     };
   };
 
+  # Servicio user para Steam Gaming Mode (Gamescope)
+  # Este servicio es llamado por steamos-session-select para iniciar Gaming Mode
+  systemd.user.services.steam-gamescope = {
+    description = "Steam Gaming Mode via Gamescope";
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.gamescope}/bin/gamescope --steam -W 1920 -H 1080 -r 120 --adaptive-sync --default-touch-mode 4 --xwayland-count 2 --hide-cursor-delay 3000 --fade-out-duration 200 -- steam -tenfoot -pipewire-dmabuf";
+      Restart = "on-failure";
+      RestartSec = 5;
+      Environment = "GAMESCOPE_PREFER_OUTPUT=*,eDP-1 GAMESCOPE_DEFAULT_TOUCH_MODE=4 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0 QT_QPA_PLATFORM=wayland;xcb GDK_BACKEND=wayland,x11 GTK_CSD=0";
+    };
+    wantedBy = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+  };
+
   services.dbus.packages = [
     sessionSwitchScript
     sessionSwitchDBusPolicy
