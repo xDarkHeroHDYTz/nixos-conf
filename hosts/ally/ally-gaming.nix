@@ -77,7 +77,12 @@ in
       enable = true;
       args = gamescopeArgs;
       env = gamescopeEnv;
+      # `-steamos3` is what Valve's own gamescope session uses; it enables the
+      # SteamOS client controller that provides Big Picture's "Switch to
+      # Desktop" action. Without it the menu item exists but its request has no
+      # handler and the dialog never progresses.
       steamArgs = [
+        "-steamos3"
         "-tenfoot"
         "-pipewire-dmabuf"
       ];

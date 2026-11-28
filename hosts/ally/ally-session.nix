@@ -35,7 +35,7 @@ let
     doCheck = false;
   } (builtins.readFile ./steamos-manager-stub.py);
 
-  # D-Bus activation file, so a call works even if the daemon is not running.
+  # D-Bus activation files, so a call works even if the daemon is not running.
   steamosManagerStubDbusService = pkgs.writeText "com.steampowered.SteamOSManager1.service" ''
     [D-BUS Service]
     Name=com.steampowered.SteamOSManager1
@@ -44,11 +44,21 @@ let
     SystemdService=steamos-manager-stub.service
   '';
 
+  # Same name on the *session* bus, which is where steamos-manager's user
+  # instance lives on SteamOS.
+  steamosManagerStubSessionService = pkgs.writeText "com.steampowered.SteamOSManager1.session-service" ''
+    [D-BUS Service]
+    Name=com.steampowered.SteamOSManager1
+    Exec=${steamosManagerStub} --session
+  '';
+
   steamosManagerStubDbus = pkgs.runCommand "steamos-manager-stub-dbus" { } ''
     install -Dm644 ${./com.steampowered.SteamOSManager1.conf} \
       "$out/share/dbus-1/system.d/com.steampowered.SteamOSManager1.conf"
     install -Dm644 ${steamosManagerStubDbusService} \
       "$out/share/dbus-1/system-services/com.steampowered.SteamOSManager1.service"
+    install -Dm644 ${steamosManagerStubSessionService} \
+      "$out/share/dbus-1/services/com.steampowered.SteamOSManager1.service"
   '';
 in
 {
@@ -159,6 +169,20 @@ in
     ];
     serviceConfig = {
       ExecStart = "${steamosManagerStub}";
+      Restart = "always";
+      RestartSec = 1;
+      Environment = "PYTHONUNBUFFERED=1";
+    };
+  };
+
+  # User-session instance on the session bus, mirroring SteamOS's own
+  # steamos-manager user service (steamos-session-select handles the privilege
+  # escalation through polkit).
+  systemd.user.services.steamos-manager-stub = {
+    description = "Minimal SteamOSManager1 D-Bus service (session bus)";
+    wantedBy = [ "default.target" ];
+    serviceConfig = {
+      ExecStart = "${steamosManagerStub} --session";
       Restart = "always";
       RestartSec = 1;
       Environment = "PYTHONUNBUFFERED=1";

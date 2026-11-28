@@ -55,9 +55,10 @@ def request_switch(target):
         return
     log(f"requesting session switch to {target}")
     unit = f"steamos-session-select@{target}.service"
-    # The small delay lets the D-Bus reply reach Steam before its session dies.
+    # --no-block queues the job in PID 1 and returns immediately, so the job
+    # survives even if the requesting user session is terminated right after.
     subprocess.Popen(
-        ["/bin/sh", "-c", f"sleep 1; exec '{SYSTEMCTL}' start '{unit}'"],
+        [SYSTEMCTL, "--no-block", "start", unit],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -107,10 +108,12 @@ class SteamOSManager(dbus.service.Object):
 
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ss", out_signature="v")
     def Get(self, interface, name):
+        log(f"Get({interface or '*'}, {name})")
         return self._get_property(interface, name)
 
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
+        log(f"GetAll({interface})")
         return dbus.Dictionary(
             {name: self._get_property(interface, name)
              for name in self._property_names(interface)},
@@ -119,6 +122,7 @@ class SteamOSManager(dbus.service.Object):
 
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ssv", out_signature="")
     def Set(self, interface, name, value):
+        log(f"Set({interface or '*'}, {name})")
         if name == "DefaultDesktopSession" and interface in (SM_IFACE, ""):
             self._default_desktop_session = str(value)
             log(f"DefaultDesktopSession set to {self._default_desktop_session}")
@@ -183,11 +187,12 @@ class SteamOSManager(dbus.service.Object):
 
 
 def main():
+    session_bus = "--session" in sys.argv
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
-    bus = dbus.SystemBus()
+    bus = dbus.SessionBus() if session_bus else dbus.SystemBus()
     bus_name = dbus.service.BusName(BUS_NAME, bus=bus)
     SteamOSManager(bus, bus_name)
-    log("ready on the system bus")
+    log(f"ready on the {'session' if session_bus else 'system'} bus")
     GLib.MainLoop().run()
 
 
