@@ -64,7 +64,10 @@ in
   # Rewrite the autologin session on every display-manager start, based on
   # /run/ally-session (written by the switch helper, cleared on reboot).
   systemd.services.display-manager = {
-    path = lib.mkBefore [ pkgs.coreutils ];
+    path = lib.mkBefore [
+      pkgs.coreutils
+      pkgs.util-linux
+    ];
     serviceConfig.ExecStartPre = lib.mkBefore [
       "-${allySddmSessionConf}"
     ];
@@ -143,8 +146,7 @@ in
 
   # Additional packages for Plasma Desktop Mode
   environment.systemPackages = with pkgs; [
-    # Touchscreen / virtual keyboard
-    maliit-keyboard
+    # Touchscreen / virtual keyboard (Plasma's built-in input method)
     kdePackages.plasma-keyboard
     kdePackages.qtvirtualkeyboard
     # Utilities
@@ -177,39 +179,17 @@ in
     })
   ];
 
-  # --- MALIIT KEYBOARD (Desktop Mode only) ---
-  # Tied to Plasma's own target instead of plasmashell, so it never starts in
-  # Gaming Mode and always has a valid WAYLAND_DISPLAY.
-  systemd.user.services.maliit-keyboard = {
-    description = "Maliit Virtual Keyboard (Plasma Desktop Mode)";
-    partOf = [ "plasma-workspace-wayland.target" ];
-    wantedBy = [ "plasma-workspace-wayland.target" ];
-    after = [ "plasma-kwin_wayland.service" ];
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
-      Restart = "on-failure";
-      RestartSec = 2;
-      Environment = [
-        "QT_IM_MODULE=maliit"
-        "QT_QPA_PLATFORM=wayland"
-        "KWIN_IM_SHOW_ALWAYS=1"
-      ];
-    };
-  };
+  # --- VIRTUAL KEYBOARD ---
+  # Plasma 6 shows its built-in virtual keyboard (plasma-keyboard) through
+  # KWin's input-method protocol when a text field gets focus. This is the
+  # supported Wayland path on Plasma; Maliit is not used (its standalone
+  # server binary no longer exists in current nixpkgs and it conflicts with
+  # KWin's input method).
 
-  # --- INPUTPLUMBER ---
-  services.inputplumber = {
-    enable = true;
-    package = pkgs.inputplumber;
-  };
-
-  # --- VIRTUAL KEYBOARD ENV ---
-  environment.variables = {
-    KWIN_IM_SHOW_ALWAYS = "1";
-    QT_IM_MODULE = "maliit";
-    GTK_IM_MODULE = "maliit";
-  };
+  # --- INPUT DEVICES ---
+  # HHD (services.handheld-daemon, see ally-power.nix) owns the controller and
+  # TDP integration. InputPlumber must stay disabled: running both makes them
+  # fight over the same hidraw devices.
 
   # --- DESKTOP PORTAL (Plasma + GTK) ---
   xdg.portal = {

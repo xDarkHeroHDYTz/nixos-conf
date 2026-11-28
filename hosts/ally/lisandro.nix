@@ -145,35 +145,7 @@ in
   # --- XDG DIRECTORIES (Spanish) ---
   # Uses shared home/pkgconf/xdg.nix
 
-  # --- SYSTEMD USER SERVICES ---
-  systemd.user.services = {
-    # Ensure HHD starts after Steam in gaming mode
-    "hhd-gaming" = {
-      Unit = {
-        Description = "HHD Gaming Mode Helper";
-        After = [ "steam-gamescope.service" ];
-        WantedBy = [ "steam-gamescope.service" ];
-      };
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.handheld-daemon}/bin/hhdctl set tdp.tdp.mode=balanced";
-        RemainAfterExit = true;
-      };
-    };
-
-    # Plasma virtual keyboard auto-start
-    "maliit-keyboard" = {
-      Unit = {
-        Description = "Maliit Virtual Keyboard";
-        After = [ "plasma-plasmashell.service" ];
-        WantedBy = [ "graphical-session.target" ];
-      };
-      Service = {
-        Type = "simple";
-        ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
-        Restart = "on-failure";
-        Environment = "KWIN_IM_SHOW_ALWAYS=1";
-      };
-    };
-  };
+  # NOTE: session services (Maliit, session switching) are defined in
+  # hosts/ally/ally-session.nix. HHD is a system service, so it does not need a
+  # per-user helper here.
 }

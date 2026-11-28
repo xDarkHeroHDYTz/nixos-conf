@@ -80,11 +80,4 @@
     "L+ /etc/hhd/state.yml - - - - <<'EOF'\n# HHD State for ROG Ally X (RC72LA)\nhhd:\n  settings:\n    tdp_enable: true\n    enforce_limits: true\n  steamos:\n    tdp_status: enabled\n    tdp_min: 5\n    tdp_default: 17\n    tdp_max: 30\n    tdp_set: true\n    gpu_status: disabled\n  http:\n    localhost: true\n    token: true\ntdp:\n  tdp:\n    mode: balanced\n  rgb:\n    handheld:\n      mode: static\n      color:\n        r: 0\n        g: 128\n        b: 255\n      brightness: 128\n  fan:\n    profile: balanced\n  powerbutton:\n    enabled: true\nEOF"
   ];
 
-  # --- SYSTEMD INHIBITORS ---
-  # Prevent sleep while gaming (GameMode handles this)
-  systemd.services."hhd@lisandro".unitConfig = {
-    # Runs after Steam starts
-    After = [ "steam-gamescope.service" ];
-    Wants = [ "steam-gamescope.service" ];
-  };
 }
