@@ -33,7 +33,8 @@
         net_trust = {
           description = "Marcar red WiFi actual como SEGURA (zona trusted + MAC permanente)";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ":802-11-wireless$" | cut -d: -f1 | head -1)
+            set -l pattern ":802-11-wireless$"
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
@@ -54,7 +55,8 @@
         net_untrust = {
           description = "Marcar red WiFi actual como INSEGURA (zona drop + MAC aleatoria)";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ":802-11-wireless$" | cut -d: -f1 | head -1)
+            set -l pattern ":802-11-wireless$"
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
@@ -75,7 +77,8 @@
         net_zone = {
           description = "Mostrar zona de firewalld y estado MAC de la red WiFi actual";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ":802-11-wireless$" | cut -d: -f1 | head -1)
+            set -l pattern ":802-11-wireless$"
+            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep "$pattern" | cut -d: -f1 | head -1)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
