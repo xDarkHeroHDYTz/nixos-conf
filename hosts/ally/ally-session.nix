@@ -1,183 +1,126 @@
-{
-  pkgs,
-  lib,
-  config,
-  ...
-}:
+{ pkgs, lib, config, ... }:
 
 let
-  # Session switching script - called by Steam "Switch to Desktop" and Desktop "Return to Gaming Mode"
-  sessionSwitchScript = pkgs.writeShellScriptBin "ally-session-switch" ''
-    #!/usr/bin/env bash
-    set -euo pipefail
+  # steamos-session-select - script compatible con Steam Big Picture
+  steamosSessionSelectScript = pkgs.writeTextFile {
+    name = "steamos-session-select.sh";
+    text = ''
+      #!/usr/bin/env bash
+      set -euo pipefail
 
-    TARGET_SESSION="''${1:-}"
-    TARGET_USER="lisandro"
+      TARGET="''${1:-}"
+      USER="lisandro"
 
-    log() {
-      logger -t "ally-session-switch" "''$1"
-      echo "[''$(date)] ''$1"
-    }
+      log() {
+        logger -t "steamos-session-select" "$1"
+        echo "[$(date)] $1"
+      }
 
-    if [[ -z "''$TARGET_SESSION" ]]; then
-      echo "Usage: ''$0 <gaming|desktop>"
-      exit 1
-    fi
+      # Usar steamosctl si está disponible, sino fallback a systemctl
+      if command -v steamosctl >/dev/null 2>&1; then
+        HAS_STEAMOSCTL=1
+      else
+        HAS_STEAMOSCTL=0
+      fi
 
-    case "''$TARGET_SESSION" in
-      gaming)
-        log "Switching to Gaming Mode (Steam Gamescope session)"
-        # Stop Plasma session
-        machinectl shell "''${TARGET_USER}@" -- systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-        # Start gamescope session via systemd user service
-        machinectl shell "''${TARGET_USER}@" -- systemctl --user start steam-gamescope.service 2>/dev/null || true
-        # Set default session for next boot
-        echo "gamescope" > "/home/''${TARGET_USER}/.config/ally-default-session"
-        ;;
-      desktop)
+      wait_for_drm_release() {
+        local timeout=10
+        local count=0
+        while [[ $count -lt $timeout ]]; do
+          if ! lsof /dev/dri/card1 /dev/dri/renderD128 2>/dev/null | grep -q gamescope; then
+            return 0
+          fi
+          sleep 1
+          count=$((count + 1))
+        done
+        log "WARNING: DRM still in use after $timeout seconds"
+        return 1
+      }
+
+      switch_to_desktop() {
         log "Switching to Desktop Mode (Plasma)"
-        # Stop gamescope session
-        machinectl shell "''${TARGET_USER}@" -- systemctl --user stop steam-gamescope.service 2>/dev/null || true
-        # Start Plasma session
-        machinectl shell "''${TARGET_USER}@" -- systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-        # Set default session for next boot
-        echo "plasma" > "/home/''${TARGET_USER}/.config/ally-default-session"
-        ;;
-      *)
-        log "Unknown session: ''$TARGET_SESSION"
-        exit 1
-        ;;
-    esac
-  '';
 
-  # Plasma auto-login configuration for SDDM
-  plasmaAutoLogin = ''
-    [Autologin]
-    User=lisandro
-    Session=plasma.desktop
-    Relogin=false
-  '';
+        # 1. Detener gamescope
+        log "Stopping steam-gamescope.service..."
+        systemctl --user stop steam-gamescope.service 2>/dev/null || true
 
-  # SDDM theme configuration for touchscreen
-  sddmTheme = pkgs.writeTextDir "etc/sddm.conf.d/ally.conf" ''
-    [General]
-    InputMethod=virtualkeyboard
-    DisplayServer=wayland
-    GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QT_QPA_PLATFORM=wayland
+        # 2. Matar procesos gamescope
+        log "Killing remaining gamescope processes..."
+        pkill -9 -f gamescope 2>/dev/null || true
+        pkill -9 -f "steam.*-tenfoot" 2>/dev/null || true
 
-    [Theme]
-    Current=breeze
-    CursorTheme=breeze_cursors
+        # 3. Esperar liberación DRM
+        log "Waiting for DRM release..."
+        wait_for_drm_release
 
-    [Wayland]
-    EnableHiDPI=true
-    SessionCommand=/usr/bin/startplasma-wayland
-
-    [X11]
-    EnableHiDPI=true
-  '';
-
-  # D-Bus policy for session switcher - create a package with the policy
-  sessionSwitchDBusPolicy = pkgs.writeTextDir "etc/dbus-1/system.d/ally-session-switch.conf" ''
-    <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
-     "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
-    <busconfig>
-      <policy user="lisandro">
-        <allow own="org.ally.SessionSwitch"/>
-        <allow send_destination="org.ally.SessionSwitch"/>
-      </policy>
-    </busconfig>
-  '';
-# steamos-session-select - script que Steam llama para "Switch to Desktop"
-  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" ''
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    TARGET="''${1:-}"
-    USER="lisandro"
-
-    log() {
-      logger -t "steamos-session-select" "''$1"
-      echo "[''$(date)] ''$1"
-    }
-
-    wait_for_drm_release() {
-      local timeout=10
-      local count=0
-      while [[ $count -lt $timeout ]]; do
-        if ! lsof /dev/dri/card1 /dev/dri/renderD128 2>/dev/null | grep -q gamescope; then
-          return 0
-        fi
+        # 4. Limpiar procesos que retengan DRM
+        pkill -9 -u "$USER" -f "kwin\|plasmashell\|gamescope" 2>/dev/null || true
         sleep 1
-        count=$((count + 1))
-      done
-      log "WARNING: DRM still in use after $timeout seconds"
-      return 1
-    }
 
-    switch_to_desktop() {
-      log "Switching to Desktop Mode (Plasma)"
-      
-      # 1. Stop gamescope session
-      log "Stopping steam-gamescope.service..."
-      systemctl --user stop steam-gamescope.service 2>/dev/null || true
-      
-      # 2. Kill any remaining gamescope processes
-      log "Killing remaining gamescope processes..."
-      pkill -9 -f gamescope 2>/dev/null || true
-      pkill -9 -f "steam.*-tenfoot" 2>/dev/null || true
-      
-      # 3. Wait for DRM to be released
-      log "Waiting for DRM release..."
-      wait_for_drm_release
-      
-      # 4. Kill any remaining processes that might hold DRM
-      log "Cleaning up processes holding DRM..."
-      pkill -9 -u ''${USER} -f "kwin\|plasmashell\|gamescope" 2>/dev/null || true
-      sleep 1
-      
-      # 5. Start Plasma session within same user session (no SDDM restart)
-      log "Starting Plasma session..."
-      systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-      
-      # 6. Set default session for next boot
-      echo "plasma" > "/home/''${USER}/.config/ally-default-session"
-      
-      log "Desktop mode initiated - Plasma started within same session"
-    }
+        # 5. Cambiar sesión por defecto a Plasma
+        if [[ $HAS_STEAMOSCTL -eq 1 ]]; then
+          steamosctl set-default-desktop-session plasma.desktop 2>/dev/null || true
+        fi
 
-    switch_to_gaming() {
-      log "Switching to Gaming Mode (Steam Gamescope)"
-      
-      # Stop Plasma session
-      log "Stopping Plasma session..."
-      systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
-      pkill -9 -f "kwin_wayland\|plasmashell" 2>/dev/null || true
-      
-      # Wait for DRM release
-      wait_for_drm_release
-      
-      # Start gamescope session
-      log "Starting gamescope session..."
-      systemctl --user start steam-gamescope.service 2>/dev/null || true
-      echo "gamescope" > "/home/''${USER}/.config/ally-default-session"
-    }
+        # 6. Iniciar Plasma dentro de la misma sesión de usuario
+        log "Starting Plasma session..."
+        systemctl --user start plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
 
-    case "''$TARGET" in
-      desktop)
-        switch_to_desktop
-        ;;
-      gaming|gamescope)
-        switch_to_gaming
-        ;;
-      *)
-        echo "Usage: ''$0 <desktop|gaming|gamescope>"
-        exit 1
-        ;;
-    esac
+        # 6. Guardar preferencia
+        echo "plasma" > "/home/$USER/.config/ally-default-session"
+
+        log "Desktop mode initiated - Plasma started within same session"
+      }
+
+      switch_to_gaming() {
+        log "Switching to Gaming Mode (Steam Gamescope)"
+
+        # Detener Plasma
+        log "Stopping Plasma session..."
+        systemctl --user stop plasma-kwin_wayland.service plasma-plasmashell.service 2>/dev/null || true
+        pkill -9 -f "kwin_wayland\|plasmashell" 2>/dev/null || true
+
+        # Esperar liberación DRM
+        local timeout=10
+        local count=0
+        while [[ $count -lt 10 ]]; do
+          if ! lsof /dev/dri/card1 /dev/dri/renderD128 2>/dev/null | grep -q kwin; then
+            break
+          fi
+          sleep 1
+          count=$((count + 1))
+        done
+
+        # Cambiar sesión por defecto a Gaming
+        if [[ $HAS_STEAMOSCTL -eq 1 ]]; then
+          steamosctl set-default-desktop-session steam.desktop 2>/dev/null || true
+        fi
+
+        # Iniciar gamescope
+        log "Starting gamescope session..."
+        systemctl --user start steam-gamescope.service 2>/dev/null || true
+        echo "gamescope" > "/home/$USER/.config/ally-default-session"
+      }
+
+      case "$TARGET" in
+        desktop)
+          switch_to_desktop
+          ;;
+        gaming|gamescope)
+          switch_to_gaming
+          ;;
+        *)
+          echo "Usage: $0 <desktop|gaming|gamescope>"
+          exit 1
+          ;;
+      esac
+    ;
   '';
+  };
 
-  # También crear alias para compatibilidad
+  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" steamosSessionSelectScript;
+
+  # Aliases
   steamosSessionSelectDesktop = pkgs.writeShellScriptBin "steamos-session-select-desktop" ''
     #!/usr/bin/env bash
     exec steamos-session-select desktop
@@ -216,23 +159,10 @@ in
         };
       };
     };
-    # Default session: Steam Gaming Mode (Gamescope) - auto-login goes here
+    # Default session: Steam Gaming Mode (Gamescope)
     defaultSession = "steam";
     # Gamescope/Steam session provided by steam-gamescope via programs.steam.gamescopeSession
     # Plasma session provided by services.desktopManager.plasma6
-  };
-
-  # Maliit keyboard service for Plasma session (started within user session)
-  systemd.user.services.maliit-keyboard = {
-    description = "Maliit Virtual Keyboard for Plasma";
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
-      Restart = "on-failure";
-      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland KWIN_IM_SHOW_ALWAYS=1";
-    };
-    wantedBy = [ "plasma-plasmashell.service" ];
-    after = [ "plasma-kwin_wayland.service" ];
   };
 
   # Disable greetd (using SDDM instead)
@@ -298,29 +228,7 @@ in
     steamosSessionSelectGaming
   ];
 
-  # --- VIRTUAL KEYBOARD (Maliit) ---
-  environment.variables = {
-    # Force Maliit to show on touchscreen text input
-    KWIN_IM_SHOW_ALWAYS = "1";
-    QT_IM_MODULE = "maliit";
-    GTK_IM_MODULE = "maliit";
-  };
-
-  # --- SESSION SWITCHING ---
-  # Steam "Switch to Desktop" calls steam://longpowerpress or a custom URL
-  # We provide a DBus-activated service for session switching
-  systemd.user.services.steam-session-switch = {
-    description = "Steam Session Switcher";
-    serviceConfig = {
-      Type = "dbus";
-      BusName = "org.ally.SessionSwitch";
-      ExecStart = "${sessionSwitchScript}/bin/ally-session-switch";
-      Restart = "on-failure";
-    };
-  };
-
-  # Servicio user para Steam Gaming Mode (Gamescope)
-  # Este servicio es llamado por steamos-session-select para iniciar Gaming Mode
+  # --- GAMESCOPE SESSION SERVICE ---
   systemd.user.services.steam-gamescope = {
     description = "Steam Gaming Mode via Gamescope";
     serviceConfig = {
@@ -334,16 +242,31 @@ in
     after = [ "graphical-session.target" ];
   };
 
-  services.dbus.packages = [
-    sessionSwitchScript
-    sessionSwitchDBusPolicy
-  ];
+  # --- MALIIT KEYBOARD ---
+  systemd.user.services.maliit-keyboard = {
+    description = "Maliit Virtual Keyboard for Plasma";
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.maliit-keyboard}/bin/maliit-server";
+      Restart = "on-failure";
+      Environment = "QT_IM_MODULE=maliit QT_QPA_PLATFORM=wayland KWIN_IM_SHOW_ALWAYS=1";
+    };
+    wantedBy = [ "plasma-plasmashell.service" ];
+    after = [ "plasma-kwin_wayland.service" ];
+  };
 
-  # --- ALIASES FOR USER ---
-  programs.fish.shellInit = ''
-    alias gaming-mode="ally-session-switch gaming"
-    alias desktop-mode="ally-session-switch desktop"
-  '';
+  # --- INPUTPLUMBER ---
+  services.inputplumber = {
+    enable = true;
+    package = pkgs.inputplumber;
+  };
+
+  # --- VIRTUAL KEYBOARD ENV ---
+  environment.variables = {
+    KWIN_IM_SHOW_ALWAYS = "1";
+    QT_IM_MODULE = "maliit";
+    GTK_IM_MODULE = "maliit";
+  };
 
   # --- DESKTOP PORTAL (Plasma + GTK) ---
   xdg.portal = {
