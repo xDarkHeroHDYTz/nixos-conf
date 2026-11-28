@@ -79,6 +79,10 @@
     "nvidia_drm"
   ];
 
+  # El swap está cifrado y se desbloquea en el initrd, así que el kernel puede
+  # reanudar desde ahí. Sin esto no se pasa `resume=` y la imagen se descarta.
+  boot.resumeDevice = "/dev/mapper/luks-2cf93f25-4b7b-4667-ba82-c2c25890cd2c";
+
   boot.kernelParams = [
     "split_lock_detect=off"
     "mem_sleep_default=deep"

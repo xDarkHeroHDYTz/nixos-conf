@@ -104,6 +104,7 @@
       nixosConfigurations = {
         pc = mkSystem ./hosts/pc/configuration.nix;
         laptop = mkSystem ./hosts/laptop/configuration.nix;
+        ally = mkSystem ./hosts/ally/configuration.nix;
         default = self.nixosConfigurations.pc;
       };
 

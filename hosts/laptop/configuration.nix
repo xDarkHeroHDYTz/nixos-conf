@@ -163,6 +163,10 @@
   };
 
   # --- KERNEL Y SYSCTL ---
+  # El swap está cifrado y se desbloquea en el initrd, así que el kernel puede
+  # reanudar desde ahí. Sin esto no se pasa `resume=` y la imagen se descarta.
+  boot.resumeDevice = "/dev/mapper/luks-b54de5c2-237d-49ea-81d6-78bb5120d27f";
+
   boot.kernelParams = [
     "mem_sleep_default=deep"
     "intel_pstate=active"
