@@ -1,6 +1,6 @@
 # NixOS Configuration
 
-Configuración modular para dos hosts: **PC** (Ryzen + RTX 4070) y **Laptop** (i7-8750H + RTX 2060 + Intel UHD 630).
+Configuración modular para tres hosts: **PC** (Ryzen + RTX 4070), **Laptop** (i7-8750H + RTX 2060 + Intel UHD 630) y **Ally** (ASUS ROG Ally X RC72LA - Ryzen Z1 Extreme + RDNA 3).
 
 ## Estructura
 
@@ -12,11 +12,20 @@ Configuración modular para dos hosts: **PC** (Ryzen + RTX 4070) y **Laptop** (i
 │   │   ├── hardware-configuration.nix
 │   │   ├── lisandro.nix
 │   │   └── theme.nix
-│   └── laptop/               # Configuración Laptop
+│   ├── laptop/               # Configuración Laptop
+│   │   ├── configuration.nix
+│   │   ├── hardware-configuration.nix
+│   │   ├── lisandro.nix
+│   │   └── theme.nix
+│   └── ally/                 # Configuración ASUS ROG Ally X
 │       ├── configuration.nix
 │       ├── hardware-configuration.nix
 │       ├── lisandro.nix
-│       └── theme.nix
+│       ├── theme.nix
+│       ├── ally-hardware.nix    # Hardware específico (audio, BT, touchscreen, etc.)
+│       ├── ally-gaming.nix      # Gaming stack (Gamescope, Steam, GameMode, MangoHud)
+│       ├── ally-power.nix       # Gestión energía (HHD: TDP, fan, RGB, power button)
+│       └── ally-session.nix     # Session switching (SDDM, Plasma, Gamescope, Maliit)
 ├── system/                   # Módulos de sistema
 │   ├── core/
 │   ├── desktop/
@@ -42,6 +51,8 @@ cd ~/.nixos-conf
 sudo cp /etc/nixos/hardware-configuration.nix hosts/pc/
 # Laptop:
 sudo cp /etc/nixos/hardware-configuration.nix hosts/laptop/
+# Ally:
+sudo cp /etc/nixos/hardware-configuration.nix hosts/ally/
 
 # 3. Secrets (sops/age)
 # Generar clave age si no existe:
@@ -55,6 +66,8 @@ sudo cp /etc/nixos/hardware-configuration.nix hosts/laptop/
 sudo nixos-rebuild switch --flake .#pc
 # Laptop:
 sudo nixos-rebuild switch --flake .#laptop
+# Ally:
+sudo nixos-rebuild switch --flake .#ally
 ```
 
 ## Secure Boot + TPM2 (LUKS)
@@ -94,10 +107,11 @@ nh os switch
 
 ## Hosts
 
-| Host | CPU | GPU | Desktop | Kernel sleep |
-|------|-----|-----|---------|--------------|
-| pc | Ryzen | RTX 4070 (dedicada) | Niri + Noctalia | deep (S3) |
-| laptop | i7-8750H | RTX 2060 + Intel UHD 630 (Prime) | Niri + Noctalia | deep |
+| Host | CPU | GPU | Desktop |
+|------|-----|-----|---------|
+| pc | Ryzen | RTX 4070 (dedicada) | Niri + Noctalia |
+| laptop | i7-8750H | RTX 2060 + Intel UHD 630 (Prime) | Niri + Noctalia |
+| ally | AMD Ryzen Z1 Extreme (8C/16T) | AMD Radeon RDNA 3 (12 CU) | Plasma 6 (Desktop) + Gamescope (Gaming) |
 
 ## Características principales
 
@@ -110,20 +124,25 @@ nh os switch
 - **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA
 - **Autoupgrade**: Diario 05:00 (solo con AC), desde este repo
 
-## Diferencias PC vs Laptop
+## Diferencias PC vs Laptop vs Ally
 
-| Aspecto | PC | Laptop |
-|---------|-----|--------|
-| Teclado | us altgr-intl | latam |
-| Monitores | 2 (1440p 180/280Hz) | 1 (1080p 144Hz) |
-| NVIDIA | open = true (Turing+) | open = true (Turing) |
-| Energía | power-profiles-daemon | TLP + undervolt + thermald |
-| Cybersecurity tools | No | Sí |
-| Wireshark | No | Sí |
-
-## Wallpapers
-
-Noctalia incluye un navegador de Wallhaven (`Mod+Shift+W`). El wallpaper de Stylix en PC es `wallhaven-xlger3.jpg`.
+| Aspecto | PC | Laptop | Ally |
+|---------|-----|--------|------|
+| Teclado | us altgr-intl | latam | latam (touchscreen + gamepad) |
+| Monitores | 2 (1440p 180/280Hz) | 1 (1080p 144Hz) | 1 (1080p 120Hz, 7") |
+| GPU | NVIDIA RTX 4070 | RTX 2060 + Intel UHD 630 | AMD RDNA 3 (integrada) |
+| NVIDIA | open = true | open = true | N/A |
+| Energía | power-profiles-daemon | TLP + undervolt + thermald | **HHD** (TDP 5-30W, fan, RGB, power button) |
+| Cybersecurity tools | No | Sí | No |
+| Network Hardened | No | Sí | Sí |
+| Desktop | Niri + Noctalia | Niri + Noctalia | **Plasma 6** (touch-optimized) |
+| Gaming Session | Steam en Niri | Steam en Niri | **Gamescope** (Steam Gaming Mode) |
+| Virtual Keyboard | N/A | N/A | **Maliit** (KWin integration) |
+| Session Switching | N/A | N/A | **SDDM + DBus script** (Gaming↔Desktop) |
+| Kernel | CachyOS | CachyOS | CachyOS (ASUS Armoury nativo) |
+| Sleep | deep (S3) | deep (S3) | **deep (mem_sleep_default=deep)** |
+| Audio | PipeWire | PipeWire | **CS35L41 Smart Amp (SPI)** |
+| Bluetooth | N/A | Sí | **MT7922 (Wi-Fi 6E + BT)** |
 
 ## Troubleshooting
 
@@ -132,3 +151,15 @@ Noctalia incluye un navegador de Wallhaven (`Mod+Shift+W`). El wallpaper de Styl
 - **Audio Audient**: script en `system/hardware/audient.nix` maneja suspend/resume
 - **Teclado NuPhy**: reglas udev en `system/hardware/nuphy.nix`
 - **LUKS no desbloquea con TPM**: `systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --wipe-slot=X /dev/...` y re-enroll
+
+### Ally-specific
+
+- **HHD no inicia / TDP no aplica**: `journalctl -u hhd@lisandro` — verifica `acpi_call` cargado (`lsmod | grep acpi_call`)
+- **Gamescope no arranca**: `journalctl --user -u steam-gamescope` — verifica `capSysNice` en `programs.gamescope`
+- **Maliit no aparece**: `KWIN_IM_SHOW_ALWAYS=1` en `environment.variables` + `qtvirtualkeyboard` instalado
+- **Audio CS35L41 silencioso**: firmware `cirrus/cs35l41-dsp1-spk-prot-*.wmfw` en `linux-firmware` + `alsa-firmware`
+- **Bluetooth MT7922 no empareja**: `btmtk` firmware en `linux-firmware` + `bluez` + experimental enabled
+- **Session switch falla**: `ally-session-switch <gaming|desktop>` manual + revisa `journalctl --user -u steam-session-switch`
+- **Power button no suspende**: HHD powerbutton plugin (logind fallback) — revisa `journalctl -u hhd@lisandro`
+- **RGB anillos no responde**: HHD controla `ally:rgb:joystick_rings` via LED class — `hhdctl get/set rgb.handheld.mode`
+- **Suspend/resume high drain**: `mem_sleep_default=deep` en kernel params — verifica `cat /sys/power/mem_sleep` = `[deep]`
