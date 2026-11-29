@@ -118,38 +118,42 @@ EOF"
 
   # Toggle script in PATH
   environment.systemPackages = with pkgs; [
-    (pkgs.writeShellScriptBin "mangohud-toggle" ''
-      #!/usr/bin/env bash
-      # Toggle MangoHud on/off for the current session
-      # Usage: mangohud-toggle [on|off|toggle]
+    (pkgs.writeShellScriptBin "mangohud-toggle" (pkgs.writeText "mangohud-toggle.sh" ''
+#!/usr/bin/env bash
+# Toggle MangoHud on/off for the current session
+# Usage: mangohud-toggle [on|off|toggle]
 
-      CONFIG="$${HOME}/.config/mangohud/mangohud.cfg"
-      ACTION="$${1:-toggle}"
+CONFIG="$${HOME}/.config/mangohud/mangohud.cfg"
+ACTION="$${1}"
 
-      if [ ! -f "$$CONFIG" ]; then
-        echo "Config not found: $$CONFIG" >&2
-        exit 1
-      fi
+if [ -z "$${ACTION}" ]; then
+  ACTION="toggle"
+fi
 
-      case "$$ACTION" in
-        on)
-          sed -i 's/^enable=.*/enable=1/' "$$CONFIG"
-          notify-send "MangoHud" "Activado" -i mangohud
-          ;;
-        off)
-          sed -i 's/^enable=.*/enable=0/' "$$CONFIG"
-          notify-send "MangoHud" "Desactivado" -i mangohud
-          ;;
-        toggle|*)
-          if grep -q '^enable=1' "$$CONFIG" 2>/dev/null; then
-            sed -i 's/^enable=.*/enable=0/' "$$CONFIG"
-            notify-send "MangoHud" "Desactivado" -i mangohud
-          else
-            sed -i 's/^enable=.*/enable=1/' "$$CONFIG"
-            notify-send "MangoHud" "Activado" -i mangohud
-          fi
-          ;;
-      esac
-    '')
+if [ ! -f "$${CONFIG}" ]; then
+  echo "Config not found: $${CONFIG}" >&2
+  exit 1
+fi
+
+case "$${ACTION}" in
+  on)
+    sed -i 's/^enable=.*/enable=1/' "$${CONFIG}"
+    notify-send "MangoHud" "Activado" -i mangohud
+    ;;
+  off)
+    sed -i 's/^enable=.*/enable=0/' "$${CONFIG}"
+    notify-send "MangoHud" "Desactivado" -i mangohud
+    ;;
+  toggle|*)
+    if grep -q '^enable=1' "$${CONFIG}" 2>/dev/null; then
+      sed -i 's/^enable=.*/enable=0/' "$${CONFIG}"
+      notify-send "MangoHud" "Desactivado" -i mangohud
+    else
+      sed -i 's/^enable=.*/enable=1/' "$${CONFIG}"
+      notify-send "MangoHud" "Activado" -i mangohud
+    fi
+    ;;
+esac
+''))
   ];
 }

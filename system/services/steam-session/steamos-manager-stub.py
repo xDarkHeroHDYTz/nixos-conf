@@ -52,13 +52,13 @@ def request_switch(target):
 
 def get_power_profiles():
     """Query available profiles from power-profiles-daemon."""
+    # power-profiles-daemon registers as net.hadess.PowerProfiles on system bus
+    SERVICE_NAME = "net.hadess.PowerProfiles"
+    OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
-        proxy = bus.get_object(
-            "org.freedesktop.PowerProfiles",
-            "/org/freedesktop/PowerProfiles"
-        )
-        iface = dbus.Interface(proxy, "org.freedesktop.PowerProfiles")
+        proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
+        iface = dbus.Interface(proxy, "net.hadess.PowerProfiles")
         return iface.GetProfiles()
     except Exception as e:
         log(f"failed to get power profiles: {e}")
@@ -67,14 +67,13 @@ def get_power_profiles():
 
 def get_active_profile():
     """Get current active profile from power-profiles-daemon."""
+    SERVICE_NAME = "net.hadess.PowerProfiles"
+    OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
-        proxy = bus.get_object(
-            "org.freedesktop.PowerProfiles",
-            "/org/freedesktop/PowerProfiles"
-        )
+        proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
-        return props.Get("org.freedesktop.PowerProfiles", "ActiveProfile")
+        return props.Get("net.hadess.PowerProfiles", "ActiveProfile")
     except Exception as e:
         log(f"failed to get active profile: {e}")
         return "balanced"
@@ -82,13 +81,12 @@ def get_active_profile():
 
 def set_active_profile(profile):
     """Set active profile via power-profiles-daemon."""
+    SERVICE_NAME = "net.hadess.PowerProfiles"
+    OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
-        proxy = bus.get_object(
-            "org.freedesktop.PowerProfiles",
-            "/org/freedesktop/PowerProfiles"
-        )
-        iface = dbus.Interface(proxy, "org.freedesktop.PowerProfiles")
+        proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
+        iface = dbus.Interface(proxy, "net.hadess.PowerProfiles")
         iface.SetActiveProfile(profile)
         log(f"set active power profile to {profile}")
         return True
