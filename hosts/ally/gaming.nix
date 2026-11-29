@@ -1,8 +1,4 @@
-{
-  pkgs,
-  lib,
-  ...
-}:
+{ pkgs, lib, ... }:
 
 let
   # Gamescope session configuration for 7" 1920x1080 120Hz. The nixpkgs session

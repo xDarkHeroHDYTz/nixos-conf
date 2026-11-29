@@ -28,7 +28,7 @@ in
     # Emulated controller (deck-uhid target) needs /dev/uhid.
     "uhid"
   ];
-  boot.extraModulePackages = with pkgs; [ acpiCallPkg ];
+  boot.extraModulePackages = [ acpiCallPkg ];
 
   # --- INPUT PLUMBER (input routing/remapping) ---
   services.inputplumber = {
