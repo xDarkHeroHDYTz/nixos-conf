@@ -1,7 +1,6 @@
 {
   pkgs,
   lib,
-  config,
   ...
 }:
 
@@ -11,7 +10,14 @@ let
 in
 {
   # --- ACPI CALL MODULE ---
-  boot.kernelModules = [ "acpi_call" ];
+  boot.kernelModules = [
+    "acpi_call"
+    # Required by InputPlumber's iio source for the bmi323 IMU (gyro).
+    "industrialio-configfs"
+    "iio-trig-hrtimer"
+    # Emulated controller (deck-uhid target) needs /dev/uhid.
+    "uhid"
+  ];
   boot.extraModulePackages = with pkgs; [ acpiCallPkg ];
 
   # --- INPUT PLUMBER (input routing/remapping) ---
@@ -19,6 +25,16 @@ in
     enable = true;
     package = pkgs.inputplumber;
   };
+
+  # InputPlumber hides grabbed source devices with setfacl; without acl in the
+  # service PATH it fails to hide them.
+  systemd.services.inputplumber.path = [ pkgs.acl ];
+
+  # Replaces the stock ROG Ally X profile: mainline hid-asus is not recognized
+  # by InputPlumber's rog_ally driver, and the deck-uhid target makes Steam
+  # identify the pad as a Legion Go S (gyro + back buttons).
+  environment.etc."inputplumber/devices.d/40-rog-ally-x.yaml".source =
+    ./inputplumber/40-rog-ally-x.yaml;
 
   # --- OPEN GAMEPAD UI ---
   programs.opengamepadui = {
@@ -74,144 +90,4 @@ in
       done
     '';
   };
-
-  # --- DECLARATIVE CONFIGS (merged tmpfiles) ---
-  systemd.tmpfiles.rules = lib.mkAfter [
-    # OpenGamepadUI config
-    "d /etc/opengamepadui 0755 root root -"
-    "d /etc/opengamepadui/profiles 0755 root root -"
-    "w /etc/opengamepadui/config.yaml 0644 root root -"
-    "L+ /etc/opengamepadui/config.yaml - - - - <<'EOF'
-# OpenGamepadUI config for ROG Ally X (RC72LA)
-general:
-  language: es
-  theme: dark
-  start_minimized: false
-  check_updates: true
-  show_tray: true
-  tray_minimize: true
-
-# TDP profiles (W)
-profiles:
-  tdp:
-    - name: Ahorrador
-      tdp: 5
-      cpu_boost: false
-      gpu_clk: 300
-      fan_profile: quiet
-    - name: Equilibrado
-      tdp: 17
-      cpu_boost: true
-      gpu_clk: 1600
-      fan_profile: balanced
-    - name: Rendimiento
-      tdp: 30
-      cpu_boost: true
-      gpu_clk: 2200
-      fan_profile: performance
-
-# Fan curves
-fan:
-  profiles:
-    - name: quiet
-      curve:
-        - [0, 0]
-        - [50, 30]
-        - [70, 60]
-        - [90, 100]
-    - name: balanced
-      curve:
-        - [0, 20]
-        - [50, 50]
-        - [70, 80]
-        - [90, 100]
-    - name: performance
-      curve:
-        - [0, 40]
-        - [50, 70]
-        - [70, 90]
-        - [90, 100]
-
-# RGB (Ally joystick rings)
-rgb:
-  enabled: true
-  mode: static
-  color: "''0080ff''"
-  brightness: 128
-
-# Power button
-power_button:
-  action: suspend
-  long_press_action: poweroff
-
-# InputPlumber integration
-inputplumber:
-  enabled: true
-  profiles:
-    - name: gaming
-      devices:
-        - 'usb-ASUSTeK_Computer_Inc._N-KEY_Device'
-    - name: desktop
-      devices:
-        - 'usb-ASUSTeK_Computer_Inc._N-KEY_Device'
-
-# Power profiles (exposed via PowerStation → power-profiles-daemon)
-power_profiles:
-  - name: power-saver
-    tdp: 5
-    cpu_boost: false
-    platform_profile: low-power
-  - name: balanced
-    tdp: 17
-    cpu_boost: true
-    platform_profile: balanced
-  - name: performance
-    tdp: 30
-    cpu_boost: true
-    platform_profile: performance
-EOF"
-
-    # PowerStation config
-    "d /etc/powerstation 0755 root root -"
-    "w /etc/powerstation/config.yaml 0644 root root -"
-    "L+ /etc/powerstation/config.yaml - - - - <<'EOF'
-# PowerStation config for ROG Ally X (RC72LA)
-platform:
-  vendor: asus
-  platform_profile:
-    enabled: true
-    profiles:
-      low-power:
-        tdp: 5
-        cpu_boost: false
-        fan_profile: quiet
-      balanced:
-        tdp: 17
-        cpu_boost: true
-        fan_profile: balanced
-      performance:
-        tdp: 30
-        cpu_boost: true
-        fan_profile: performance
-
-power_profiles:
-  - name: power-saver
-    platform_profile: low-power
-    tdp_limit: 5
-    cpu_boost: false
-  - name: balanced
-    platform_profile: balanced
-    tdp_limit: 17
-    cpu_boost: true
-  - name: performance
-    platform_profile: performance
-    tdp_limit: 30
-    cpu_boost: true
-
-# Expose via power-profiles-daemon D-Bus API
-dbus:
-  enabled: true
-  service_name: org.freedesktop.PowerProfiles
-EOF"
-  ];
 }

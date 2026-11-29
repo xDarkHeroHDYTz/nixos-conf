@@ -3,8 +3,12 @@
 
 Provides:
 - SessionManagement1: session switching (Gaming <-> Desktop)
-- PerformanceProfile1: power profiles (power-saver, balanced, performance)
+- PerformanceProfile1: power profiles (low-power, balanced, performance)
 - Manager2: device info
+- RemoteInterface1: remote interfaces (empty)
+
+Introspection XML matches the official SteamOS Manager spec so Steam
+discovers the interfaces and properties.
 """
 
 import shutil
@@ -22,12 +26,17 @@ SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
+INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
 
 # Host-specific values substituted at build time
 DESKTOP_SESSIONS = ["@desktopSession@"]
 DEVICE_MODEL = ("@deviceModel@", "@deviceVariant@")
 
 SYSTEMCTL = shutil.which("systemctl") or "/run/current-system/sw/bin/systemctl"
+
+# PPD uses "power-saver", SteamOS spec uses "low-power"
+PPD_TO_STEAMOS = {"power-saver": "low-power", "balanced": "balanced", "performance": "performance"}
+STEAMOS_TO_PPD = {v: k for k, v in PPD_TO_STEAMOS.items()}
 
 
 def log(message):
@@ -51,9 +60,7 @@ def request_switch(target):
 
 
 def get_power_profiles():
-    """Query available profiles from power-profiles-daemon."""
-    # power-profiles-daemon registers as net.hadess.PowerProfiles on system bus
-    # It exposes a Profiles property (not a GetProfiles method)
+    """Query available profiles from power-profiles-daemon, map to SteamOS names."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
@@ -61,14 +68,16 @@ def get_power_profiles():
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
         profiles_data = props.Get("net.hadess.PowerProfiles", "Profiles")
-        # profiles_data is an array of dicts with profile info
-        # Extract just the profile names
         profiles = []
         for profile in profiles_data:
             if isinstance(profile, dict) and "Profile" in profile:
-                profiles.append(profile["Profile"])
+                ppd_name = profile["Profile"]
             elif isinstance(profile, str):
-                profiles.append(profile)
+                ppd_name = profile
+            else:
+                continue
+            steam_name = PPD_TO_STEAMOS.get(ppd_name, ppd_name)
+            profiles.append(steam_name)
         return profiles
     except Exception as e:
         log(f"failed to get power profiles: {e}")
@@ -76,34 +85,80 @@ def get_power_profiles():
 
 
 def get_active_profile():
-    """Get current active profile from power-profiles-daemon."""
+    """Get current active profile from power-profiles-daemon, map to SteamOS name."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
-        return props.Get("net.hadess.PowerProfiles", "ActiveProfile")
+        ppd_name = props.Get("net.hadess.PowerProfiles", "ActiveProfile")
+        return PPD_TO_STEAMOS.get(str(ppd_name), str(ppd_name))
     except Exception as e:
         log(f"failed to get active profile: {e}")
         return "balanced"
 
 
-def set_active_profile(profile):
-    """Set active profile via power-profiles-daemon (SwitchProfile API)."""
+def set_active_profile(steam_name):
+    """Set active profile via power-profiles-daemon (accepts SteamOS name)."""
+    ppd_name = STEAMOS_TO_PPD.get(steam_name, steam_name)
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
-        iface = dbus.Interface(proxy, "net.hadess.PowerProfiles")
-        # SwitchProfile(profile_name) - requires polkit authorization
-        iface.SwitchProfile(profile)
-        log(f"set active power profile to {profile}")
+        props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
+        # Requires org.freedesktop.UPower.PowerProfiles.switch-profile polkit action
+        props.Set(SERVICE_NAME, "ActiveProfile", dbus.String(ppd_name))
+        log(f"set active power profile to {steam_name} (ppd: {ppd_name})")
         return True
     except Exception as e:
         log(f"failed to set power profile: {e}")
         return False
+
+
+# Introspection XML matching the official SteamOS Manager spec for our interfaces
+INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/">
+  <interface name="org.freedesktop.DBus.Properties">
+    <method name="Get"><arg name="interface" type="s" direction="in"/><arg name="name" type="s" direction="in"/><arg name="value" type="v" direction="out"/></method>
+    <method name="GetAll"><arg name="interface" type="s" direction="in"/><arg name="props" type="a{sv}" direction="out"/></method>
+    <method name="Set"><arg name="interface" type="s" direction="in"/><arg name="name" type="s" direction="in"/><arg name="value" type="v" direction="in"/></method>
+    <signal name="PropertiesChanged"><arg name="interface" type="s"/><arg name="changed_properties" type="a{sv}"/><arg name="invalidated_properties" type="as"/></signal>
+  </interface>
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect"><arg name="xml" type="s" direction="out"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.SessionManagement1">
+    <method name="SwitchToDesktopMode"/>
+    <method name="SwitchToGameMode"/>
+    <method name="SwitchToLoginMode"><arg name="type" type="s" direction="in"/></method>
+    <method name="SwitchToDesktopSession"><arg name="session" type="s" direction="in"/></method>
+    <method name="ValidDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
+    <method name="CleanTemporarySessions"/>
+    <method name="SwitchToDesktop"/>
+    <method name="SwitchToGame"/>
+    <method name="SetDefaultDesktopSession"><arg name="session" type="s" direction="in"/></method>
+    <method name="GetDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
+    <property name="DefaultDesktopSession" type="s" access="readwrite"/>
+    <property name="DefaultLoginMode" type="s" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.PerformanceProfile1">
+    <method name="GetPerformanceProfiles"><arg name="profiles" type="as" direction="out"/></method>
+    <method name="SetPerformanceProfile"><arg name="profile" type="s" direction="in"/></method>
+    <property name="AvailablePerformanceProfiles" type="as" access="read"/>
+    <property name="PerformanceProfile" type="s" access="readwrite"/>
+    <property name="SuggestedDefaultPerformanceProfile" type="s" access="read"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.Manager2">
+    <method name="ReloadConfig"/>
+    <property name="DeviceModel" type="(ss)" access="read"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.RemoteInterface1">
+    <property name="RemoteInterfaces" type="as" access="read"/>
+  </interface>
+</node>"""
 
 
 class SteamOSManager(dbus.service.Object):
@@ -112,6 +167,11 @@ class SteamOSManager(dbus.service.Object):
         self._bus_name = bus_name
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
+
+    # -- Introspectable -----------------------------------------------------
+    @dbus.service.method(INTROSPECT_IFACE, in_signature="", out_signature="s")
+    def Introspect(self):
+        return INTROSPECTION_XML
 
     # -- properties ---------------------------------------------------------
     def _get_property(self, interface, name):

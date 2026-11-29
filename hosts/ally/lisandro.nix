@@ -114,11 +114,6 @@ in
         nso = "sudo nix-store --optimise -vv";
         gaming-mode = "steamos-session-select gaming";
         desktop-mode = "steamos-session-select desktop";
-        tdp-status = "hhdctl get tdp.tdp.mode tdp.tdp.custom.tdp";
-        tdp-balanced = "hhdctl set tdp.tdp.mode=balanced";
-        tdp-performance = "hhdctl set tdp.tdp.mode=performance";
-        tdp-quiet = "hhdctl set tdp.tdp.mode=quiet";
-        tdp-custom = "hhdctl set tdp.tdp.mode=custom";
       };
       shellInit = ''
         set -g fish_greeting ""
@@ -169,6 +164,6 @@ in
   # --- XDG DIRECTORIES (Spanish) ---
   # Uses shared home/pkgconf/xdg.nix
 
-  # NOTE: session switching lives in system/services/steam-session.nix. HHD is
-  # a system service (hosts/ally/power.nix), so there is no per-user helper.
+  # NOTE: session switching lives in system/services/steam-session.nix.
+  # Power profiles are controlled from Steam's QAM (power-profiles-daemon).
 }

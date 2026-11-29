@@ -8,6 +8,8 @@ let
   # Gamescope session configuration for 7" 1920x1080 120Hz. The nixpkgs session
   # wrapper already adds `--steam`, so it must not be repeated here.
   gamescopeArgs = [
+    # Spawns mangoapp, which is what Steam's QAM performance overlay controls.
+    "--mangoapp"
     "--prefer-output"
     "*,eDP-1"
     "--xwayland-count"
@@ -41,8 +43,8 @@ let
     # AMD-specific
     RADV_PERFTEST = "aco,nggc,rbplus,rt,sqtt";
     AMD_DEBUG = "nodcc,nodma";
-    # MangoHud defaults (can be overridden per-game)
-    MANGOHUD_CONFIGFILE = "$${XDG_CONFIG_HOME:-$HOME/.config}/mangohud/mangohud.cfg";
+    # MANGOHUD_CONFIGFILE is left unset on purpose: gamescope creates a
+    # writable temp config that Steam rewrites to show/hide the QAM overlay.
   };
 in
 {
@@ -108,7 +110,9 @@ in
   hardware.steam-hardware.enable = true;
 
   # --- XWAYLAND SATELLITE (for gamescope) ---
+  # mangohud provides mangoapp, which gamescope --mangoapp launches from PATH.
   environment.systemPackages = with pkgs; [
     xwayland-satellite
+    mangohud
   ];
 }

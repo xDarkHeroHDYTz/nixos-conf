@@ -1,0 +1,89 @@
+# Replaces the stock 50-rog_ally_x.yaml (this file sorts first).
+#
+# - evdev only: mainline hid-asus binds the controller as "asus", which
+#   InputPlumber's rog_ally driver rejects (it only knows asus_rog_ally /
+#   asus_ally_hid), so the stock hidraw sources never work here.
+# - name must stay "Lenovo Legion Go S": the deck-uhid target derives the
+#   emulated USB product id from this string, and Steam then sees a Legion Go S
+#   controller (SteamOS does the same trick for the Ally).
+# - volume keys are added to the include list, otherwise grabbing the keyboard
+#   interface swallows them.
+#
+# shortcut: no rumble/RGB, needs a kernel with the asus_rog_ally driver (or an
+# InputPlumber release that accepts hid-asus); add the hidraw sources back then.
+version: 1
+
+kind: CompositeDevice
+
+name: Lenovo Legion Go S
+
+single_source: false
+
+matches:
+  - dmi_data:
+      board_name: RC72LA
+      sys_vendor: ASUSTeK COMPUTER INC.
+
+source_devices:
+  - group: gamepad
+    unique: false
+    evdev:
+      vendor_id: 0b05
+      product_id: 1b4c
+      handler: event*
+    events:
+      exclude:
+        - "*"
+      include:
+        - Keyboard:KeyProg1
+        - Keyboard:KeyF14
+        - Keyboard:KeyF15
+        - Keyboard:KeyF16
+        - Keyboard:KeyF17
+        - Keyboard:KeyF19
+        - Keyboard:KeyF20
+        - Keyboard:KeyLeftCtrl
+        - Keyboard:KeyLeftAlt
+        - Keyboard:KeyDelete
+        - Keyboard:KeyVolumeUp
+        - Keyboard:KeyVolumeDown
+        - Keyboard:KeyMute
+        - Gamepad:Button:South
+        - Gamepad:Button:East
+        - Gamepad:Button:North
+        - Gamepad:Button:West
+        - Gamepad:Button:LeftBumper
+        - Gamepad:Button:RightBumper
+        - Gamepad:Button:Select
+        - Gamepad:Button:Start
+        - Gamepad:Button:Guide
+        - Gamepad:Button:LeftStick
+        - Gamepad:Button:RightStick
+        - Gamepad:Axis:LeftStick
+        - Gamepad:Axis:RightStick
+        - Gamepad:Button:DPadUp
+        - Gamepad:Button:DPadDown
+        - Gamepad:Button:DPadLeft
+        - Gamepad:Button:DPadRight
+        - Gamepad:Trigger:LeftTrigger
+        - Gamepad:Trigger:RightTrigger
+
+  - group: imu
+    iio:
+      name: bmi323-imu
+    config:
+      imu:
+        mount_matrix:
+          x: [1, 0, 0]
+          y: [0, 0, 1]
+          z: [0, -1, 0]
+
+options:
+  auto_manage: true
+
+target_devices:
+  - deck-uhid
+  - mouse
+  - keyboard
+
+capability_map_id: aly1
