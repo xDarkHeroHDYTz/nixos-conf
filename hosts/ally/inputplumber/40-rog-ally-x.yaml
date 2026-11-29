@@ -76,6 +76,7 @@ source_devices:
         - Gamepad:Button:Select
         - Gamepad:Button:Start
         - Gamepad:Button:Guide
+        - Gamepad:Button:Screenshot
         - Gamepad:Button:LeftStick
         - Gamepad:Button:RightStick
         - Gamepad:Axis:LeftStick

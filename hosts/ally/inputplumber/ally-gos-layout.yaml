@@ -26,12 +26,12 @@ mapping:
     target_event:
       gamepad:
         button: LeftBumper
-  # El mapa V2 del source emite RightTop para BTN_C; aquí se convierte en North
-  # (bit x), que es el que Steam GoS muestra como X.
+  # El mapa V2 del source emite Screenshot para BTN_C; aquí se convierte en
+  # North (bit x), que es el que Steam GoS muestra como X.
   - name: BTN_C (GoS X)
     source_events:
       - gamepad:
-          button: RightTop
+          button: Screenshot
     target_event:
       gamepad:
         button: North
