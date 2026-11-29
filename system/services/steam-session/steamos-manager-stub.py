@@ -575,7 +575,7 @@ class SteamOSManager(dbus.service.Object):
         log(f"WifiPowerManagement1.SetWifiPowerManagementState({state!r}) - stub")
 
     # -- Storage1 -------------------------------------------------------
-    @dbus.service.method(STORAGE_IFACE, in_signature="s s b", out_signature="o")
+    @dbus.service.method(STORAGE_IFACE, in_signature="ssb", out_signature="o")
     def FormatDevice(self, device, label, validate):
         log(f"Storage1.FormatDevice({device!r}, {label!r}, {validate!r}) - stub")
         return dbus.ObjectPath("/com/steampowered/SteamOSManager1/FormatDevice/0")
