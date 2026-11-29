@@ -185,6 +185,18 @@ in
           return polkit.Result.YES;
         }
       });
+
+      // Allow user to switch power profiles (used by SteamOSManager1.PerformanceProfile1)
+      polkit.addRule(function(action, subject) {
+        if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" ||
+            action.id == "org.freedesktop.UPower.PowerProfiles.hold-profile" ||
+            action.id == "org.freedesktop.UPower.PowerProfiles.configure-action" ||
+            action.id == "org.freedesktop.UPower.PowerProfiles.configure-battery-aware") {
+          if (subject.user == "${cfg.user}") {
+            return polkit.Result.YES;
+          }
+        }
+      });
     '';
 
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
