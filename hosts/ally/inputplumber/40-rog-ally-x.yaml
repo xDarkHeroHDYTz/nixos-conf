@@ -1,16 +1,17 @@
 # Replaces the stock 50-rog_ally_x.yaml (this file sorts first).
 #
-# - evdev only: mainline hid-asus binds the controller as "asus", which
-#   InputPlumber's rog_ally driver rejects (it only knows asus_rog_ally /
-#   asus_ally_hid), so the stock hidraw sources never work here.
+# - evdev + the gamepad hidraw interface: mainline hid-asus binds the
+#   controller as "asus", which InputPlumber's rog_ally driver rejects (it only
+#   knows asus_rog_ally / asus_ally_hid), so power.nix patches the driver to
+#   accept "asus" and to open interface 05 for rumble on the Ally X.
 # - name must stay "Lenovo Legion Go S": the deck-uhid target derives the
 #   emulated USB product id from this string, and Steam then sees a Legion Go S
 #   controller (SteamOS does the same trick for the Ally).
 # - volume keys are added to the include list, otherwise grabbing the keyboard
 #   interface swallows them.
 #
-# shortcut: no rumble/RGB, needs a kernel with the asus_rog_ally driver (or an
-# InputPlumber release that accepts hid-asus); add the hidraw sources back then.
+# shortcut: no RGB (needs asus_rog_ally); rumble works through the patched
+# rog_ally driver, which is the only thing that talks to interface 05.
 version: 1
 
 kind: CompositeDevice
@@ -25,6 +26,13 @@ matches:
       sys_vendor: ASUSTeK COMPUTER INC.
 
 source_devices:
+  # Output device: the rog_ally driver writes the 0x0d rumble report here.
+  - group: gamepad
+    hidraw:
+      vendor_id: 0x0b05
+      product_id: 0x1b4c
+      interface_num: 5
+
   - group: gamepad
     unique: false
     evdev:

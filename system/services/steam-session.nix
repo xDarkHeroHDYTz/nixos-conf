@@ -124,11 +124,14 @@ in
       # switching, and /run is cleared on reboot.
       defaultSession = cfg.gamingSession;
 
+      autoLogin = {
+        enable = true;
+        user = cfg.user;
+      };
+
       sddm = {
         enable = true;
         autoLogin = {
-          enable = true;
-          user = cfg.user;
           # Re-login automatically when a session ends. This is what makes the
           # switch seamless (no greeter, no virtual keyboard needed).
           relogin = true;

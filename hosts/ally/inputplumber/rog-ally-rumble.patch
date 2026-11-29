@@ -1,0 +1,32 @@
+--- a/src/drivers/rog_ally/driver.rs
++++ b/src/drivers/rog_ally/driver.rs
+@@ -35,7 +35,7 @@
+             return Err("Failed to identify device driver".into());
+         };
+ 
+-        if driver != "asus_rog_ally" && driver != "asus_ally_hid" {
++        if driver != "asus_rog_ally" && driver != "asus_ally_hid" && driver != "asus" {
+             return Err("Device is not using the asus_rog_ally driver.".into());
+         }
+ 
+@@ -58,11 +58,15 @@
+                 log::trace!("Setting qam mode.");
+                 set_attribute(device, "qam_mode", "0");
+ 
+-                if has_haptic_triggers() {
+-                    let path = CString::new(udevice.devnode())?;
+-                    let api = hidapi::HidApi::new()?;
+-                    hid_device = Some(api.open_path(&path)?);
+-                }
++                // The Ally X (RC72LA) has no haptic triggers but does have
++                // rumble motors, so open the gamepad interface on every model.
++                log::debug!(
++                    "Opening gamepad interface for rumble (haptic triggers: {})",
++                    has_haptic_triggers()
++                );
++                let path = CString::new(udevice.devnode())?;
++                let api = hidapi::HidApi::new()?;
++                hid_device = Some(api.open_path(&path)?);
+             }
+             _ => return Err(format!("Invalid interface number {if_num} provided.").into()),
+         };

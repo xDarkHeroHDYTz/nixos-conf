@@ -46,6 +46,51 @@ let
     # MANGOHUD_CONFIGFILE is left unset on purpose: gamescope creates a
     # writable temp config that Steam rewrites to show/hide the QAM overlay.
   };
+
+  # Steam's Game Mode volume OSD reacts to the volume keys but its CEF audio
+  # service only implements the actual change on SteamOS, so nothing happens
+  # here. The EC reports the keys as ordinary keys on the AT keyboard, which
+  # nothing grabs, so we can adjust the sink ourselves.
+  # shortcut: the device is found by the AT keyboard's name and needs the user
+  # in the "input" group; revisit if the EC ever moves the keys elsewhere.
+  volumeKeys = pkgs.writeShellApplication {
+    name = "volume-keys";
+    runtimeInputs = with pkgs; [
+      wireplumber
+      coreutils
+      procps
+    ];
+    text = ''
+      dev=
+      for name in /sys/class/input/event*/device/name; do
+        if [ "$(< "$name")" = "AT Translated Set 2 keyboard" ]; then
+          dev=/dev/input/$(basename "$(dirname "$(dirname "$name")")")
+        fi
+      done
+      [ -n "$dev" ] || { echo "no AT keyboard found" >&2; exit 1; }
+
+      exec 3< "$dev"
+      while :; do
+        # One struct input_event: type and code are le16 at bytes 16 and 18,
+        # value is le32 at byte 20. Reading 24 bytes at a time keeps this
+        # fork-per-key cheap and unbuffered.
+        row=$(dd bs=24 count=1 status=none <&3 | od -An -v -tu1 -w24) || break
+        [ -n "''${row// /}" ] || break
+        read -r -a f <<< "$row"
+        [ "''${#f[@]}" -eq 24 ] || continue
+        [ $(( f[16] + f[17] * 256 )) -eq 1 ] || continue # EV_KEY
+        [ "''${f[20]}" -eq 1 ] || continue               # key press only
+        # steam-gamescope is the Gaming Mode session script; in Desktop Mode
+        # Plasma already handles these keys.
+        pgrep -x steam-gamescope > /dev/null || continue
+        case $(( f[18] + f[19] * 256 )) in
+          115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+          114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+          113) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+        esac
+      done
+    '';
+  };
 in
 {
   # --- GAMESCOPE ---
@@ -97,6 +142,17 @@ in
     GDK_BACKEND = "wayland,x11";
     # Disable CSD in gamescope
     GTK_CSD = "0";
+  };
+
+  # --- VOLUME KEYS ---
+  systemd.user.services.volume-keys = {
+    description = "Volume keys for Gaming Mode";
+    wantedBy = [ "default.target" ];
+    serviceConfig = {
+      ExecStart = lib.getExe volumeKeys;
+      Restart = "always";
+      RestartSec = 2;
+    };
   };
 
   # --- FLATPAK GAMING APPS (complement the nixpkgs Steam install) ---

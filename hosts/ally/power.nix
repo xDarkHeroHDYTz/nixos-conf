@@ -7,6 +7,16 @@
 let
   # ACPI call module for ASUS WMI (TDP/fan control)
   acpiCallPkg = pkgs.linuxPackages_cachyos.acpi_call;
+
+  # Upstream's rog_ally driver only accepts the out-of-tree asus_rog_ally /
+  # asus_ally_hid driver and opens the rumble interface only on models with
+  # haptic triggers. Mainline hid-asus binds the Ally as "asus", and the Ally X
+  # (RC72LA) has rumble motors without trigger motors, so neither check passes.
+  # shortcut: drop the patch once InputPlumber accepts mainline hid-asus and
+  # opens interface 05 on every ROG Ally model.
+  inputplumber = pkgs.inputplumber.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./inputplumber/rog-ally-rumble.patch ];
+  });
 in
 {
   # --- ACPI CALL MODULE ---
@@ -23,7 +33,7 @@ in
   # --- INPUT PLUMBER (input routing/remapping) ---
   services.inputplumber = {
     enable = true;
-    package = pkgs.inputplumber;
+    package = inputplumber;
   };
 
   # InputPlumber hides grabbed source devices with setfacl; without acl in the
