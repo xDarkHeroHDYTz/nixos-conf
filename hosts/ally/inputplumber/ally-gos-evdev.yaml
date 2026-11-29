@@ -1,0 +1,21 @@
+# El botón X de la ROG Ally X emite BTN_C (0x132), que InputPlumber no traduce
+# a ninguna capability de gamepad. En el PID de Legion Go S, Steam espera el bit
+# North para mostrar X, así que lo inyectamos en el source device evdev.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ShadowBlip/InputPlumber/main/rootfs/usr/share/inputplumber/schema/capability_map_v2.json
+version: 2
+kind: CapabilityMap
+name: Ally GoS BTN_C to North
+id: ally_gos_evdev
+
+mapping:
+  - name: X fisico a X de Legion Go S
+    source_events:
+      - evdev:
+          event_type: KEY
+          event_code: BTN_C
+          value_type: button
+    target_event:
+      gamepad:
+        button: North
+
+filtered_events: []

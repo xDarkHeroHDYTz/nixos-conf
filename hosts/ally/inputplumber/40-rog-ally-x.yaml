@@ -49,6 +49,7 @@ source_devices:
       vendor_id: 0b05
       product_id: 1b4c
       handler: event*
+    capability_map_id: ally_gos_evdev
     events:
       exclude:
         - "*"
