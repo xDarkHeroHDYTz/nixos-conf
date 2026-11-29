@@ -532,6 +532,10 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(PP_IFACE, in_signature="s", out_signature="")
     def SetPerformanceProfile(self, profile):
         log(f"SetPerformanceProfile({profile!r})")
+        # Steam may call with empty string at startup; ignore or default to balanced
+        if not profile or str(profile).strip() == "":
+            log("SetPerformanceProfile called with empty string, ignoring")
+            return
         if set_active_profile(str(profile)):
             self._last_performance_profile = str(profile)
             self.PropertiesChanged(
