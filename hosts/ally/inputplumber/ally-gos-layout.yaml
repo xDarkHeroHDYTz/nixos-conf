@@ -42,13 +42,8 @@ mapping:
     target_event:
       gamepad:
         button: Select
-  - name: RB (GoS RB)
-    source_events:
-      - gamepad:
-          button: RightBumper
-    target_event:
-      gamepad:
-        button: Start
+  # RB físico (BTN_Z) llega como RightBumper al target; no debe pasar por
+  # Start, porque Steam GoS mostraría Start en vez de RB.
   - name: View (GoS View)
     source_events:
       - gamepad:
