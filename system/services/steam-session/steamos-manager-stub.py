@@ -24,6 +24,7 @@ BUS_NAME = "com.steampowered.SteamOSManager1"
 OBJECT_PATH = "/com/steampowered/SteamOSManager1"
 SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
+MANAGER_IFACE = "com.steampowered.SteamOSManager1.Manager"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
 BATTERY_IFACE = "com.steampowered.SteamOSManager1.BatteryChargeLimit1"
@@ -168,6 +169,13 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <property name="PerformanceProfile" type="s" access="readwrite"/>
     <property name="SuggestedDefaultPerformanceProfile" type="s" access="read"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.Manager">
+    <property name="Version" type="u" access="read"/>
+    <property name="TdpLimitMin" type="u" access="read"/>
+    <property name="WifiDebugModeState" type="u" access="read"/>
+    <property name="WifiBackend" type="u" access="readwrite"/>
+    <method name="SetWifiDebugMode"><arg name="mode" type="u" direction="in"/><arg name="buffer_size" type="u" direction="in"/></method>
+  </interface>
   <interface name="com.steampowered.SteamOSManager1.Manager2">
     <method name="ReloadConfig"/>
     <property name="DeviceModel" type="(ss)" access="read"/>
@@ -289,6 +297,15 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.String(get_active_profile())
             if name == "SuggestedDefaultPerformanceProfile":
                 return dbus.String("balanced")
+        if interface in (MANAGER_IFACE, ""):
+            if name == "Version":
+                return dbus.UInt32(9)
+            if name == "TdpLimitMin":
+                return dbus.UInt32(3)
+            if name == "WifiDebugModeState":
+                return dbus.UInt32(0)
+            if name == "WifiBackend":
+                return dbus.UInt32(0)
         if interface in (MANAGER2_IFACE, "") and name == "DeviceModel":
             return dbus.Struct(
                 (dbus.String(DEVICE_MODEL[0]), dbus.String(DEVICE_MODEL[1])),
@@ -392,6 +409,8 @@ class SteamOSManager(dbus.service.Object):
                 "PerformanceProfile",
                 "SuggestedDefaultPerformanceProfile",
             )
+        if interface == MANAGER_IFACE:
+            return ("Version", "TdpLimitMin", "WifiDebugModeState", "WifiBackend")
         if interface == MANAGER2_IFACE:
             return ("DeviceModel",)
         if interface == REMOTE_IFACE:
@@ -472,13 +491,18 @@ class SteamOSManager(dbus.service.Object):
                 return
         # Stub writable properties for optional interfaces (read-only in this stub)
         if name in ("MaxChargeLevel", "TdpLimit", "GpuPerformanceLevel", "ManualGpuClock",
-                    "CpuBoostState", "FanControlState"):
+                    "CpuBoostState", "FanControlState", "WifiBackend") and interface in (MANAGER_IFACE, BATTERY_IFACE, TDP_IFACE, GPU_PERF_IFACE, CPU_BOOST_IFACE, FAN_IFACE, ""):
             log(f"stub Set({interface}.{name}) = {value} (no-op)")
             return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
             name="org.freedesktop.DBus.Error.PropertyReadOnly",
         )
+
+    # -- Manager (legacy, version gate) -------------------------------------
+    @dbus.service.method(MANAGER_IFACE, in_signature="uu", out_signature="")
+    def SetWifiDebugMode(self, mode, buffer_size):
+        log(f"SetWifiDebugMode({mode}, {buffer_size}) - stub")
 
     # -- SessionManagement1 -------------------------------------------------
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="")
