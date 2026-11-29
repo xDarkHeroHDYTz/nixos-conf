@@ -134,19 +134,12 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <method name="SwitchToDesktopMode"/>
     <method name="SwitchToGameMode"/>
     <method name="SwitchToLoginMode"><arg name="type" type="s" direction="in"/></method>
-    <method name="SwitchToDesktopSession"><arg name="session" type="s" direction="in"/></method>
     <method name="ValidDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
     <method name="CleanTemporarySessions"/>
-    <method name="SwitchToDesktop"/>
-    <method name="SwitchToGame"/>
-    <method name="SetDefaultDesktopSession"><arg name="session" type="s" direction="in"/></method>
-    <method name="GetDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
     <property name="DefaultDesktopSession" type="s" access="readwrite"/>
     <property name="DefaultLoginMode" type="s" access="readwrite"/>
   </interface>
   <interface name="com.steampowered.SteamOSManager1.PerformanceProfile1">
-    <method name="GetPerformanceProfiles"><arg name="profiles" type="as" direction="out"/></method>
-    <method name="SetPerformanceProfile"><arg name="profile" type="s" direction="in"/></method>
     <property name="AvailablePerformanceProfiles" type="as" access="read"/>
     <property name="PerformanceProfile" type="s" access="readwrite"/>
     <property name="SuggestedDefaultPerformanceProfile" type="s" access="read"/>
