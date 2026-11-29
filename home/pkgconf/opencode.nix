@@ -5,6 +5,8 @@ let
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
 in
 {
+  home.packages = with pkgs; [ rtk ]; # Dependencia de "opencode-rtk-plugin"
+
   programs.opencode = {
     enable = true;
     settings = {
@@ -13,6 +15,14 @@ in
         prune = true;
         reserved = 4096;
       };
+
+      plugins = [
+        "opencode-rtk-plugin"
+        "@tarquinen/opencode-dcp"
+        "opencode-supermemory"
+        "@upstash/context7-opencode"
+        "@dietrichgebert/ponytail"
+      ];
 
       tools = {
         bash = true;
