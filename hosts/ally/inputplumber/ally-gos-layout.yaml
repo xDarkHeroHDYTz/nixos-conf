@@ -46,20 +46,8 @@ mapping:
   # Start, porque Steam GoS mostraría Start en vez de RB.
   # Start (BTN_TR) y View (BTN_TL) se mapean directo en el mapa V2 a
   # QuickAccess y Guide; aquí no hace falta intermedia.
-  - name: View (GoS View)
-    source_events:
-      - gamepad:
-          button: Select
-    target_event:
-      gamepad:
-        button: Guide
-  - name: Menú (GoS Menú)
-    source_events:
-      - gamepad:
-          button: Start
-    target_event:
-      gamepad:
-        button: QuickAccess
+  # View (BTN_TL) y Menú (BTN_TR) llegan ya como Select/Start desde el mapa V2;
+  # no debe haber reglas V1 con esas sources o se convertirían en Guide/QuickAccess.
 
   # Hotkeys de la Ally X (igual que el mapa stock aly1).
   - name: Control Center (Short)
