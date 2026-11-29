@@ -119,7 +119,7 @@
   # brightnessctl for CLI/DBus control, user in video group for /sys/class/backlight
   environment.systemPackages = with pkgs; [ brightnessctl ];
 
-  # udev rule for brightness permissions
+  # udev rule for brightness permissions (high priority to override systemd-backlight)
   services.udev.extraRules = ''
     # AMD GPU backlight
     SUBSYSTEM=="backlight", KERNEL=="amdgpu_bl*", \
@@ -128,6 +128,13 @@
     SUBSYSTEM=="backlight", KERNEL=="acpi_video*", \
       MODE="0664", GROUP="video", TAG+="uaccess"
   '';
+
+  # systemd-backlight drop-in to preserve permissions
+  systemd.services."systemd-backlight@" = {
+    serviceConfig = {
+      ExecStartPre = "/bin/sh -c 'chmod 0664 /sys/class/backlight/amdgpu_bl*/brightness /sys/class/backlight/amdgpu_bl*/max_brightness 2>/dev/null || true; chown root:video /sys/class/backlight/amdgpu_bl*/brightness /sys/class/backlight/amdgpu_bl*/max_brightness 2>/dev/null || true'";
+    };
+  };
 
   # --- USERS AND HOME MANAGER ---
   users.users = {
