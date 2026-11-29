@@ -44,6 +44,14 @@ mapping:
         button: Select
   # RB físico (BTN_Z) llega como RightBumper al target; no debe pasar por
   # Start, porque Steam GoS mostraría Start en vez de RB.
+  # Start físico (BTN_TR) llega aquí como LeftStickTouch desde el mapa V2.
+  - name: Start (GoS RB)
+    source_events:
+      - gamepad:
+          button: LeftStickTouch
+    target_event:
+      gamepad:
+        button: Start
   - name: View (GoS View)
     source_events:
       - gamepad:
@@ -98,17 +106,13 @@ mapping:
     target_event:
       gamepad:
         button: QuickAccess2
-  - name: M1 (GoS Y1)
-    source_events:
-      - keyboard: KeyF14
-    target_event:
-      gamepad:
-        button: LeftPaddle2
-  - name: M2 (GoS Y2)
+  # M1 y M2 emiten el mismo evento (KEY_F15 / 5aa5) y el firmware no los
+  # distingue, así que ambos activan M1.
+  - name: M1/M2 (GoS Y1)
     source_events:
       - keyboard: KeyF15
     target_event:
       gamepad:
-        button: RightPaddle2
+        button: LeftPaddle2
 
 filtered_events: []
