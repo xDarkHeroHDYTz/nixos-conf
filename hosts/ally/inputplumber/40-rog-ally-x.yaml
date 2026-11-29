@@ -4,10 +4,11 @@
 #   controller as "asus", which InputPlumber's rog_ally driver rejects (it only
 #   knows asus_rog_ally / asus_ally_hid), so power.nix patches the driver to
 #   accept "asus" and to open interface 05 for rumble on the Ally X.
-# - name must be "ASUS ROG Ally X": the deck-uhid target derives the emulated
-#   USB product id from this string (0x12fd = ROG Ally). Using "Lenovo Legion Go S"
-#   makes Steam apply the Legion Go S button layout, so X/Y, bumpers, View/Menu,
-#   L3/R3 and the rear paddles land on the wrong buttons.
+# - name must stay "Lenovo Legion Go S": the deck-uhid target derives the
+#   emulated USB product id from this string, and Steam then sees a Legion Go S
+#   controller (SteamOS does the same trick for the Ally). The `aly_gos` capability
+#   map compensates for Steam's Legion Go S button layout so the physical Ally X
+#   buttons still trigger the right Steam functions.
 # - volume keys are added to the include list, otherwise grabbing the keyboard
 #   interface swallows them.
 #
@@ -17,7 +18,7 @@ version: 1
 
 kind: CompositeDevice
 
-name: ASUS ROG Ally X
+name: Lenovo Legion Go S
 
 single_source: false
 
@@ -103,4 +104,4 @@ target_devices:
   - mouse
   - keyboard
 
-capability_map_id: aly1
+capability_map_id: aly_gos

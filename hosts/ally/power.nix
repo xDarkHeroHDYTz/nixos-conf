@@ -46,6 +46,11 @@ in
   environment.etc."inputplumber/devices.d/40-rog-ally-x.yaml".source =
     ./inputplumber/40-rog-ally-x.yaml;
 
+  # Steam aplica el layout de Legion Go S al PID emulado; este mapa reenvía
+  # cada botón físico al bit HID que Steam muestra con ese nombre.
+  environment.etc."inputplumber/capability_maps.d/ally-gos-layout.yaml".source =
+    ./inputplumber/ally-gos-layout.yaml;
+
   # --- OPEN GAMEPAD UI ---
   programs.opengamepadui = {
     enable = true;

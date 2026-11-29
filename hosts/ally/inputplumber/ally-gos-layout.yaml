@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ShadowBlip/InputPlumber/main/rootfs/usr/share/inputplumber/schema/capability_map_v1.json
+# Compensa el layout de Legion Go S que Steam aplica al PID 0x12ff.
+# Orden de bits en el HID de Steam (GoS): y->X, l1->Y, options->LB, menu->RB,
+# steam->View, quick_access->Menú, a/b->A/B.
+version: 1
+
+kind: CapabilityMap
+
+name: Ally X buttons for Legion Go S PID
+
+id: aly_gos
+
+mapping:
+  # Caras y bumpers: enviamos el bit que Steam GoS muestra como el botón físico.
+  - name: X (GoS X)
+    source_events:
+      - gamepad:
+          button: North
+    target_event:
+      gamepad:
+        button: West
+  - name: Y (GoS Y)
+    source_events:
+      - gamepad:
+          button: West
+    target_event:
+      gamepad:
+        button: LeftBumper
+  - name: LB (GoS LB)
+    source_events:
+      - gamepad:
+          button: LeftBumper
+    target_event:
+      gamepad:
+        button: Select
+  - name: RB (GoS RB)
+    source_events:
+      - gamepad:
+          button: RightBumper
+    target_event:
+      gamepad:
+        button: Start
+  - name: View (GoS View)
+    source_events:
+      - gamepad:
+          button: Select
+    target_event:
+      gamepad:
+        button: Guide
+  - name: Menú (GoS Menú)
+    source_events:
+      - gamepad:
+          button: Start
+    target_event:
+      gamepad:
+        button: QuickAccess
+
+  # Hotkeys de la Ally X (igual que el mapa stock aly1).
+  - name: Control Center (Short)
+    source_events:
+      - keyboard: KeyF16
+    target_event:
+      gamepad:
+        button: Guide
+  - name: Control Center (Long)
+    source_events:
+      - keyboard: KeyLeftCtrl
+      - keyboard: KeyLeftAlt
+      - keyboard: KeyDelete
+    target_event:
+      gamepad:
+        button: Keyboard
+  - name: Control Center (Long)
+    source_events:
+      - keyboard: KeyF20
+    target_event:
+      gamepad:
+        button: Keyboard
+  - name: Armory Crate (Short)
+    source_events:
+      - keyboard: KeyProg1
+    target_event:
+      gamepad:
+        button: QuickAccess
+  - name: Armory Crate (Short)
+    source_events:
+      - keyboard: KeyF19
+    target_event:
+      gamepad:
+        button: QuickAccess
+  - name: Armory Crate (Long)
+    source_events:
+      - keyboard: KeyF17
+    target_event:
+      gamepad:
+        button: QuickAccess2
+  - name: Left Paddle
+    source_events:
+      - keyboard: KeyF14
+    target_event:
+      gamepad:
+        button: LeftPaddle1
+  - name: Right Paddle
+    source_events:
+      - keyboard: KeyF15
+    target_event:
+      gamepad:
+        button: RightPaddle1
+
+filtered_events: []
