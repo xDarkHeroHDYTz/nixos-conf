@@ -26,6 +26,14 @@ matches:
       sys_vendor: ASUSTeK COMPUTER INC.
 
 source_devices:
+  # This list must cover every device the stock 50-rog_ally_x.yaml claims,
+  # otherwise the stock profile grabs the controller first (it is matched per
+  # source device) and the Legion Go S emulation never starts.
+  - group: gamepad # Used for setting attributes on load
+    hidraw:
+      vendor_id: 0x0b05
+      product_id: 0x1b4c
+      interface_num: 2
   # Output device: the rog_ally driver writes the 0x0d rumble report here.
   - group: gamepad
     hidraw:

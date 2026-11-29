@@ -69,25 +69,57 @@ let
       done
       [ -n "$dev" ] || { echo "no AT keyboard found" >&2; exit 1; }
 
-      exec 3< "$dev"
-      while :; do
-        # One struct input_event: type and code are le16 at bytes 16 and 18,
-        # value is le32 at byte 20. Reading 24 bytes at a time keeps this
-        # fork-per-key cheap and unbuffered.
-        row=$(dd bs=24 count=1 status=none <&3 | od -An -v -tu1 -w24) || break
-        [ -n "''${row// /}" ] || break
-        read -r -a f <<< "$row"
-        [ "''${#f[@]}" -eq 24 ] || continue
-        [ $(( f[16] + f[17] * 256 )) -eq 1 ] || continue # EV_KEY
-        [ "''${f[20]}" -eq 1 ] || continue               # key press only
-        # steam-gamescope is the Gaming Mode session script; in Desktop Mode
-        # Plasma already handles these keys.
-        pgrep -x steam-gamescope > /dev/null || continue
-        case $(( f[18] + f[19] * 256 )) in
+      # steam-gamescope is the Gaming Mode session script; in Desktop Mode
+      # Plasma already handles these keys.
+      in_gaming_mode() { pgrep -x steam-gamescope > /dev/null; }
+
+      step() {
+        case $1 in
           115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
           114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
-          113) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
         esac
+      }
+
+      # od keeps the 24-byte input_event structs aligned and line buffering
+      # makes each one readable on its own, so the read timeout below doubles as
+      # a "still held" tick. The EC sends one press and one release only, hence
+      # the software ramp instead of relying on kernel autorepeat.
+      exec 3< <(stdbuf -oL od -An -v -tu1 -w24 < "$dev")
+
+      held=0
+      delay=3600 # effectively blocking; shortened only while a key is held
+      while :; do
+        if IFS= read -r -t "$delay" -u 3 row; then
+          read -r -a f <<< "$row"
+          [ "''${#f[@]}" -eq 24 ] || continue
+          [ $(( f[16] + f[17] * 256 )) -eq 1 ] || continue # EV_KEY
+          code=$(( f[18] + f[19] * 256 ))
+          if [ "''${f[20]}" -eq 0 ]; then # release
+            held=0
+            delay=3600
+            continue
+          fi
+          case $code in
+            113 | 114 | 115) in_gaming_mode || continue ;;
+            *) continue ;;
+          esac
+          if [ "$code" -eq 113 ]; then
+            wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+            continue
+          fi
+          held=$code
+          delay=0.15
+          step "$code"
+        else
+          rc=$?
+          [ "$rc" -gt 128 ] || break # EOF: device gone, systemd restarts us
+          if [ "$held" -ne 0 ] && in_gaming_mode; then
+            step "$held"
+          else
+            held=0
+            delay=3600
+          fi
+        fi
       done
     '';
   };
