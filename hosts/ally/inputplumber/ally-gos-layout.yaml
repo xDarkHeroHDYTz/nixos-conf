@@ -103,17 +103,17 @@ mapping:
     target_event:
       gamepad:
         button: QuickAccess2
-  - name: Left Paddle
+  - name: M1 (GoS Y1)
     source_events:
       - keyboard: KeyF14
     target_event:
       gamepad:
-        button: LeftPaddle1
-  - name: Right Paddle
+        button: LeftPaddle2
+  - name: M2 (GoS Y2)
     source_events:
       - keyboard: KeyF15
     target_event:
       gamepad:
-        button: RightPaddle1
+        button: RightPaddle2
 
 filtered_events: []

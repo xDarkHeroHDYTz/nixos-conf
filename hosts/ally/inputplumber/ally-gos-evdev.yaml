@@ -5,7 +5,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ShadowBlip/InputPlumber/main/rootfs/usr/share/inputplumber/schema/capability_map_v2.json
 version: 2
 kind: CapabilityMap
-name: Ally GoS BTN_C to North
+name: Ally GoS botones raw a capabilities
 id: ally_gos_evdev
 
 mapping:
@@ -18,5 +18,32 @@ mapping:
     target_event:
       gamepad:
         button: Screenshot
+  - name: RB fisico a RightBumper
+    source_events:
+      - evdev:
+          event_type: KEY
+          event_code: BTN_Z
+          value_type: button
+    target_event:
+      gamepad:
+        button: RightBumper
+  - name: L3 fisico a LeftStick
+    source_events:
+      - evdev:
+          event_type: KEY
+          event_code: BTN_TL2
+          value_type: button
+    target_event:
+      gamepad:
+        button: LeftStick
+  - name: R3 fisico a RightStick
+    source_events:
+      - evdev:
+          event_type: KEY
+          event_code: BTN_TR2
+          value_type: button
+    target_event:
+      gamepad:
+        button: RightStick
 
 filtered_events: []
