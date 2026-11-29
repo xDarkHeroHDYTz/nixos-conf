@@ -205,6 +205,9 @@ in
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
+    # Ensure D-Bus service files are installed for activation
+    environment.systemPackages = [ steamosSessionSelect steamosManagerStubDbus ];
+
     systemd.services.steamos-manager-stub = {
       description = "Minimal SteamOSManager1 D-Bus service (session switching + power profiles)";
       wantedBy = [ "multi-user.target" ];
@@ -234,7 +237,5 @@ in
         Environment = "PYTHONUNBUFFERED=1";
       };
     };
-
-    environment.systemPackages = [ steamosSessionSelect ];
   };
 }
