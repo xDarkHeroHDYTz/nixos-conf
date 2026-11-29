@@ -45,6 +45,27 @@ FACTORY_RESET_IFACE = "com.steampowered.SteamOSManager1.FactoryReset1"
 UPDATE_BIOS_IFACE = "com.steampowered.SteamOSManager1.UpdateBios1"
 UPDATE_DOCK_IFACE = "com.steampowered.SteamOSManager1.UpdateDock1"
 INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
+OM_IFACE = "org.freedesktop.DBus.ObjectManager"
+ROOT_PATH = "/"
+
+# Steam discovers features through GDBusObjectManagerClient, not plain Introspect.
+# These are the interfaces it needs to see for the power-profile UI.
+MANAGED_INTERFACES = (
+    SM_IFACE,
+    PP_IFACE,
+    MANAGER2_IFACE,
+    REMOTE_IFACE,
+)
+
+OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/">
+  <interface name="org.freedesktop.DBus.ObjectManager">
+    <method name="GetManagedObjects"><arg name="objects_and_interfaces" type="a{oa{sa{sv}}}" direction="out"/></method>
+    <signal name="InterfacesAdded"><arg name="object_path" type="o"/><arg name="interfaces_and_properties" type="a{sa{sv}}"/></signal>
+    <signal name="InterfacesRemoved"><arg name="object_path" type="o"/><arg name="interfaces" type="as"/></signal>
+  </interface>
+</node>"""
 
 # Host-specific values substituted at build time
 DESKTOP_SESSIONS = ["@desktopSession@"]
@@ -656,12 +677,42 @@ class SteamOSManager(dbus.service.Object):
                 log(f"emitted PropertiesChanged: PerformanceProfile={steam_name}")
 
 
+class SteamOSManagerObjectManager(dbus.service.Object):
+    """ObjectManager at /, required by Steam's GDBusObjectManagerClient."""
+
+    def __init__(self, bus, manager):
+        super().__init__(bus, ROOT_PATH)
+        self._manager = manager
+
+    @dbus.service.method(INTROSPECT_IFACE, in_signature="", out_signature="s")
+    def Introspect(self):
+        return OBJECT_MANAGER_XML
+
+    @dbus.service.method(OM_IFACE, in_signature="", out_signature="a{oa{sa{sv}}}")
+    def GetManagedObjects(self):
+        log("GetManagedObjects")
+        interfaces = dbus.Dictionary({}, signature="sa{sv}")
+        for iface in MANAGED_INTERFACES:
+            props = dbus.Dictionary(
+                {
+                    name: self._manager._get_property(iface, name)
+                    for name in self._manager._property_names(iface)
+                },
+                signature="sv",
+            )
+            interfaces[iface] = props
+        return dbus.Dictionary(
+            {dbus.ObjectPath(OBJECT_PATH): interfaces}, signature="oa{sa{sv}}"
+        )
+
+
 def main():
     session_bus = "--session" in sys.argv
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     bus = dbus.SessionBus() if session_bus else dbus.SystemBus()
     bus_name = dbus.service.BusName(BUS_NAME, bus=bus)
-    SteamOSManager(bus, bus_name, session_bus)
+    manager = SteamOSManager(bus, bus_name, session_bus)
+    SteamOSManagerObjectManager(bus, manager)
     log(f"ready on the {'session' if session_bus else 'system'} bus")
     GLib.MainLoop().run()
 
