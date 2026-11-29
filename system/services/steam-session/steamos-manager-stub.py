@@ -31,6 +31,11 @@ TDP_IFACE = "com.steampowered.SteamOSManager1.TdpLimit1"
 GPU_PERF_IFACE = "com.steampowered.SteamOSManager1.GpuPerformanceLevel1"
 CPU_BOOST_IFACE = "com.steampowered.SteamOSManager1.CpuBoost1"
 FAN_IFACE = "com.steampowered.SteamOSManager1.FanControl1"
+LOW_POWER_IFACE = "com.steampowered.SteamOSManager1.LowPowerMode1"
+AUDIO_IFACE = "com.steampowered.SteamOSManager1.Audio1"
+WIFI_BACKEND_IFACE = "com.steampowered.SteamOSManager1.WifiBackend1"
+CPU_SCALING_IFACE = "com.steampowered.SteamOSManager1.CpuScaling1"
+CPU_SCHEDULER_IFACE = "com.steampowered.SteamOSManager1.CpuScheduler1"
 INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
 
 # Host-specific values substituted at build time
@@ -183,6 +188,24 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
   <interface name="com.steampowered.SteamOSManager1.FanControl1">
     <property name="FanControlState" type="u" access="readwrite"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.LowPowerMode1">
+    <method name="EnterDownloadMode"><arg name="identifier" type="s" direction="in"/><arg name="handle" type="h" direction="out"/></method>
+    <method name="ListDownloadModeHandles"><arg name="identifiers" type="a{su}" direction="out"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.Audio1">
+    <property name="Mode" type="s" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.WifiBackend1">
+    <property name="WifiBackend" type="s" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.CpuScaling1">
+    <property name="AvailableCpuScalingGovernors" type="as" access="read"/>
+    <property name="CpuScalingGovernor" type="s" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.CpuScheduler1">
+    <property name="AvailableCpuSchedulers" type="as" access="read"/>
+    <property name="CpuScheduler" type="s" access="readwrite"/>
+  </interface>
 </node>"""
 
 
@@ -260,6 +283,25 @@ class SteamOSManager(dbus.service.Object):
         if interface in (FAN_IFACE, ""):
             if name == "FanControlState":
                 return dbus.UInt32(0)
+        if interface in (LOW_POWER_IFACE, ""):
+            # LowPowerMode1 has no properties, only methods
+            pass
+        if interface in (AUDIO_IFACE, ""):
+            if name == "Mode":
+                return dbus.String("stereo")
+        if interface in (WIFI_BACKEND_IFACE, ""):
+            if name == "WifiBackend":
+                return dbus.String("iwd")
+        if interface in (CPU_SCALING_IFACE, ""):
+            if name == "AvailableCpuScalingGovernors":
+                return dbus.Array(["powersave", "balanced", "performance"], signature="s")
+            if name == "CpuScalingGovernor":
+                return dbus.String("balanced")
+        if interface in (CPU_SCHEDULER_IFACE, ""):
+            if name == "AvailableCpuSchedulers":
+                return dbus.Array(["none", "scx"], signature="s")
+            if name == "CpuScheduler":
+                return dbus.String("none")
         raise dbus.exceptions.DBusException(
             f"Unknown property {name} on {interface}",
             name="org.freedesktop.DBus.Error.UnknownProperty",
@@ -288,6 +330,16 @@ class SteamOSManager(dbus.service.Object):
             return ("CpuBoostState",)
         if interface == FAN_IFACE:
             return ("FanControlState",)
+        if interface == LOW_POWER_IFACE:
+            return ()
+        if interface == AUDIO_IFACE:
+            return ("Mode",)
+        if interface == WIFI_BACKEND_IFACE:
+            return ("WifiBackend",)
+        if interface == CPU_SCALING_IFACE:
+            return ("AvailableCpuScalingGovernors", "CpuScalingGovernor")
+        if interface == CPU_SCHEDULER_IFACE:
+            return ("AvailableCpuSchedulers", "CpuScheduler")
         raise dbus.exceptions.DBusException(
             f"Unknown interface {interface}",
             name="org.freedesktop.DBus.Error.UnknownInterface",
@@ -403,6 +455,16 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
         pass
+
+    # -- LowPowerMode1 ----------------------------------------------------
+    @dbus.service.method(LOW_POWER_IFACE, in_signature="s", out_signature="h")
+    def EnterDownloadMode(self, identifier):
+        log(f"LowPowerMode1.EnterDownloadMode({identifier!r}) - stub")
+        return dbus.UnixFd(-1)
+
+    @dbus.service.method(LOW_POWER_IFACE, in_signature="", out_signature="a{su}")
+    def ListDownloadModeHandles(self):
+        return dbus.Dictionary({}, signature="su")
 
     def _setup_ppd_watcher(self):
         """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""
