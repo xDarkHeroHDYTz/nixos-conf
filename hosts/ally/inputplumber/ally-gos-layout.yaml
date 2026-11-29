@@ -44,14 +44,8 @@ mapping:
         button: Select
   # RB físico (BTN_Z) llega como RightBumper al target; no debe pasar por
   # Start, porque Steam GoS mostraría Start en vez de RB.
-  # Start físico (BTN_TR) llega aquí como LeftStickTouch desde el mapa V2.
-  - name: Start (GoS RB)
-    source_events:
-      - gamepad:
-          button: LeftStickTouch
-    target_event:
-      gamepad:
-        button: Start
+  # Start (BTN_TR) y View (BTN_TL) se mapean directo en el mapa V2 a
+  # QuickAccess y Guide; aquí no hace falta intermedia.
   - name: View (GoS View)
     source_events:
       - gamepad:

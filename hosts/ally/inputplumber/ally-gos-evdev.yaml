@@ -27,10 +27,11 @@ mapping:
     target_event:
       gamepad:
         button: RightBumper
-  # Start emite BTN_TR, que InputPlumber ya traduce a RightBumper (igual que
-  # RB). Lo desviamos a LeftStickTouch para que el composite lo convierta en
-  # Start y no dispare RB también.
-  - name: Start fisico a LeftStickTouch
+  # Start emite BTN_TR (311). Lo mandamos directo a QuickAccess: el PID de
+  # Legion Go S muestra ese bit como Menú. Usar Start como intermedia hacía
+  # que el composite emitiera el bit menu (RB en GoS) y pareciera que no hacía
+  # nada.
+  - name: Start fisico a QuickAccess
     source_events:
       - evdev:
           event_type: KEY
@@ -38,7 +39,18 @@ mapping:
           value_type: button
     target_event:
       gamepad:
-        button: LeftStickTouch
+        button: QuickAccess
+  # View emite BTN_TL (310), que InputPlumber traduce a LeftBumper. Lo mandamos
+  # directo a Guide para que Steam GoS muestre View en vez de LB.
+  - name: View fisico a Guide
+    source_events:
+      - evdev:
+          event_type: KEY
+          event_code: BTN_TL
+          value_type: button
+    target_event:
+      gamepad:
+        button: Guide
   - name: L3 fisico a LeftStick
     source_events:
       - evdev:
