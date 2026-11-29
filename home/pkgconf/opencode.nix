@@ -3,6 +3,11 @@
 let
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
+
+  filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
+    export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
+    exec filmcraft --control 7879 "$@"
+  '';
 in
 {
   home.packages = with pkgs; [ rtk ]; # Dependencia de "opencode-rtk-plugin"
@@ -91,6 +96,7 @@ in
       mcp = {
         photocraft-bridge = {
           type = "local";
+          enabled = false;
           command = [
             "photocraft-cli"
             "mcp"
@@ -103,6 +109,7 @@ in
 
         filmcraft-bridge = {
           type = "local";
+          enabled = false;
           command = [
             "${pkgs.bash}/bin/bash"
             "-c"
@@ -112,6 +119,7 @@ in
 
         cadcraft-bridge = {
           type = "local";
+          enabled = false;
           command = [
             "cadcraft-cli"
             "mcp"
@@ -123,6 +131,7 @@ in
 
         vectorcraft-bridge = {
           type = "local";
+          enabled = false;
           command = [
             "vectorcraft-cli"
             "mcp"
@@ -130,45 +139,125 @@ in
             "127.0.0.1:7979"
           ];
         };
+
+        effectcraft-bridge = {
+          type = "local";
+          enabled = false;
+          command = [
+            "effectcraft-cli"
+            "mcp"
+            "--bridge"
+            "7881"
+          ];
+        };
+
+        lightcraft-bridge = {
+          type = "local";
+          enabled = false;
+          command = [
+            "lightcraft-cli"
+            "mcp"
+            "--connect"
+            "127.0.0.1:7882"
+          ];
+        };
+
+        soundcraft-bridge = {
+          type = "local";
+          enabled = false;
+          command = [
+            "soundcraft-cli"
+            "mcp"
+            "--connect"
+            "127.0.0.1:7883"
+          ];
+        };
+
+        designcraft-bridge = {
+          type = "local";
+          enabled = false;
+          command = [
+            "designcraft-cli"
+            "mcp"
+            "--connect"
+            "7884"
+          ];
+        };
       };
     };
   };
 
-  programs.fish = {
-    functions = {
-      pc-ctrl = {
-        description = "Abre PhotoCraft en modo control (127.0.0.1:7878)";
-        body = ''
-          photocraft --control 7878 --control-token-file "${artcraftTokenPath}" $argv >/dev/null 2>&1 &
-          disown
-        '';
-      };
+  xdg.desktopEntries = {
+    "ai.storyteller.photocraft" = {
+      name = "PhotoCraft";
+      genericName = "Editor de imágenes";
+      exec = "photocraft --control 7878 --control-token-file ${artcraftTokenPath} %U";
+      icon = "ai.storyteller.photocraft";
+      terminal = false;
+      categories = [ "Graphics" "Photography" ];
+    };
 
-      fc-ctrl = {
-        description = "Abre FilmCraft en modo control (127.0.0.1:7879)";
-        body = ''
-          set -lx FILMCRAFT_CONTROL_TOKEN (string trim < "${artcraftTokenPath}")
-          filmcraft --control 7879 $argv >/dev/null 2>&1 &
-          disown
-        '';
-      };
+    "ai.storyteller.filmcraft" = {
+      name = "FilmCraft";
+      genericName = "Editor de video";
+      exec = "${filmcraftControlLauncher} %U";
+      icon = "ai.storyteller.filmcraft";
+      terminal = false;
+      categories = [ "AudioVideo" "Video" ];
+    };
 
-      cc-ctrl = {
-        description = "Abre CADCraft en modo control (127.0.0.1:7880)";
-        body = ''
-          cadcraft --control 7880 $argv >/dev/null 2>&1 &
-          disown
-        '';
-      };
+    "ai.storyteller.cadcraft" = {
+      name = "CADCraft";
+      genericName = "Diseño CAD";
+      exec = "cadcraft --control 7880 %U";
+      icon = "ai.storyteller.cadcraft";
+      terminal = false;
+      categories = [ "Graphics" "Engineering" ];
+    };
 
-      vc-ctrl = {
-        description = "Abre VectorCraft en modo control (127.0.0.1:7979)";
-        body = ''
-          set -lx VECTORCRAFT_CONTROL_PORT 7979
-          vectorcraft --control 7979 $argv >/dev/null 2>&1 &
-          disown
-        '';
-      };
+    "ai.storyteller.vectorcraft" = {
+      name = "VectorCraft";
+      genericName = "Gráficos vectoriales";
+      exec = "${pkgs.coreutils}/bin/env VECTORCRAFT_CONTROL_PORT=7979 vectorcraft --control 7979 %U";
+      icon = "ai.storyteller.vectorcraft";
+      terminal = false;
+      categories = [ "Graphics" "VectorGraphics" ];
+    };
+
+    "ai.storyteller.effectcraft" = {
+      name = "EffectCraft";
+      genericName = "Efectos visuales";
+      exec = "effectcraft --control 7881 %U";
+      icon = "ai.storyteller.effectcraft";
+      terminal = false;
+      categories = [ "Graphics" "Video" ];
+    };
+
+    "ai.storyteller.lightcraft" = {
+      name = "LightCraft";
+      genericName = "Iluminación y render";
+      exec = "lightcraft --control 7882 %U";
+      icon = "ai.storyteller.lightcraft";
+      terminal = false;
+      categories = [ "Graphics" "3DGraphics" ];
+    };
+
+    "ai.storyteller.soundcraft" = {
+      name = "SoundCraft";
+      genericName = "Edición de audio";
+      exec = "soundcraft --control 7883 %U";
+      icon = "ai.storyteller.soundcraft";
+      terminal = false;
+      categories = [ "AudioVideo" "Audio" ];
+    };
+
+    "ai.storyteller.designcraft" = {
+      name = "DesignCraft";
+      genericName = "Diseño gráfico";
+      exec = "designcraft --control 7884 %U";
+      icon = "ai.storyteller.designcraft";
+      terminal = false;
+      categories = [ "Graphics" "2DGraphics" ];
     };
   };
 
