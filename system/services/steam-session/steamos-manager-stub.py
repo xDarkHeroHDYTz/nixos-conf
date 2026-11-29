@@ -155,6 +155,8 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <property name="DefaultLoginMode" type="s" access="readwrite"/>
   </interface>
   <interface name="com.steampowered.SteamOSManager1.PerformanceProfile1">
+    <method name="GetPerformanceProfiles"><arg name="profiles" type="as" direction="out"/></method>
+    <method name="SetPerformanceProfile"><arg name="profile" type="s" direction="in"/></method>
     <property name="AvailablePerformanceProfiles" type="as" access="read" emits_changed_signal="const"/>
     <property name="PerformanceProfile" type="s" access="readwrite"/>
     <property name="SuggestedDefaultPerformanceProfile" type="s" access="read" emits_changed_signal="const"/>
