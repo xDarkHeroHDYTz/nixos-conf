@@ -52,7 +52,7 @@ in
     ./inputplumber/ally-gos-layout.yaml;
 
   # Mapa V2 a nivel de source evdev: el botón X emite BTN_C, que InputPlumber
-  # ignora, y debe convertirse en North para el layout de Legion Go S.
+  # ignora, y debe convertirse en West para el layout de Legion Go S.
   environment.etc."inputplumber/capability_maps.d/ally-gos-evdev.yaml".source =
     ./inputplumber/ally-gos-evdev.yaml;
 
