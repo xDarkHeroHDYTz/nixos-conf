@@ -29,13 +29,20 @@ REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
 BATTERY_IFACE = "com.steampowered.SteamOSManager1.BatteryChargeLimit1"
 TDP_IFACE = "com.steampowered.SteamOSManager1.TdpLimit1"
 GPU_PERF_IFACE = "com.steampowered.SteamOSManager1.GpuPerformanceLevel1"
+GPU_POWER_IFACE = "com.steampowered.SteamOSManager1.GpuPowerProfile1"
 CPU_BOOST_IFACE = "com.steampowered.SteamOSManager1.CpuBoost1"
 FAN_IFACE = "com.steampowered.SteamOSManager1.FanControl1"
 LOW_POWER_IFACE = "com.steampowered.SteamOSManager1.LowPowerMode1"
 AUDIO_IFACE = "com.steampowered.SteamOSManager1.Audio1"
 WIFI_BACKEND_IFACE = "com.steampowered.SteamOSManager1.WifiBackend1"
+WIFI_POWER_IFACE = "com.steampowered.SteamOSManager1.WifiPowerManagement1"
 CPU_SCALING_IFACE = "com.steampowered.SteamOSManager1.CpuScaling1"
 CPU_SCHEDULER_IFACE = "com.steampowered.SteamOSManager1.CpuScheduler1"
+STORAGE_IFACE = "com.steampowered.SteamOSManager1.Storage1"
+SCREEN_READER_IFACE = "com.steampowered.SteamOSManager1.ScreenReader1"
+FACTORY_RESET_IFACE = "com.steampowered.SteamOSManager1.FactoryReset1"
+UPDATE_BIOS_IFACE = "com.steampowered.SteamOSManager1.UpdateBios1"
+UPDATE_DOCK_IFACE = "com.steampowered.SteamOSManager1.UpdateDock1"
 INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
 
 # Host-specific values substituted at build time
@@ -208,6 +215,39 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <property name="AvailableCpuSchedulers" type="as" access="read"/>
     <property name="CpuScheduler" type="s" access="readwrite"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.GpuPowerProfile1">
+    <property name="AvailableGpuPowerProfiles" type="as" access="read"/>
+    <property name="GpuPowerProfile" type="s" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.WifiPowerManagement1">
+    <property name="WifiPowerManagementState" type="u" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.Storage1">
+    <method name="FormatDevice"><arg name="device" type="s" direction="in"/><arg name="label" type="s" direction="in"/><arg name="validate" type="b" direction="in"/><arg name="jobpath" type="o" direction="out"/></method>
+    <method name="TrimDevices"><arg name="jobpath" type="o" direction="out"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.ScreenReader1">
+    <property name="Enabled" type="b" access="readwrite"/>
+    <property name="Rate" type="d" access="readwrite"/>
+    <property name="Pitch" type="d" access="readwrite"/>
+    <property name="Volume" type="d" access="readwrite"/>
+    <property name="Mode" type="s" access="readwrite"/>
+    <property name="VoiceLocales" type="as" access="read"/>
+    <property name="VoiceLocale" type="s" access="readwrite"/>
+    <property name="Voice" type="s" access="readwrite"/>
+    <method name="GetVoices"><arg name="voices" type="as" direction="out"/></method>
+    <method name="GetVoicesForLocale"><arg name="locale" type="s" direction="in"/><arg name="voices" type="as" direction="out"/></method>
+    <method name="TriggerAction"><arg name="action" type="s" direction="in"/><arg name="timestamp" type="t" direction="in"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.FactoryReset1">
+    <method name="PrepareFactoryReset"><arg name="kind" type="u" direction="in"/><arg name="status" type="u" direction="out"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.UpdateBios1">
+    <method name="UpdateBios"><arg name="jobpath" type="o" direction="out"/></method>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.UpdateDock1">
+    <method name="UpdateDock"><arg name="jobpath" type="o" direction="out"/></method>
+  </interface>
 </node>"""
 
 
@@ -304,6 +344,40 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.Array(["none", "scx"], signature="s")
             if name == "CpuScheduler":
                 return dbus.String("none")
+        if interface in (GPU_POWER_IFACE, ""):
+            if name == "AvailableGpuPowerProfiles":
+                return dbus.Array(["balanced", "performance", "power-saver"], signature="s")
+            if name == "GpuPowerProfile":
+                return dbus.String("balanced")
+        if interface in (WIFI_POWER_IFACE, ""):
+            if name == "WifiPowerManagementState":
+                return dbus.UInt32(1)
+        if interface in (STORAGE_IFACE, ""):
+            # No properties, only methods
+            pass
+        if interface in (SCREEN_READER_IFACE, ""):
+            if name == "Enabled":
+                return dbus.Boolean(False)
+            if name == "Rate":
+                return dbus.Double(50.0)
+            if name == "Pitch":
+                return dbus.Double(1.0)
+            if name == "Volume":
+                return dbus.Double(1.0)
+            if name == "Mode":
+                return dbus.String("focus")
+            if name == "VoiceLocales":
+                return dbus.Array(["en_US"], signature="s")
+            if name == "VoiceLocale":
+                return dbus.String("en_US")
+            if name == "Voice":
+                return dbus.String("default")
+        if interface in (FACTORY_RESET_IFACE, ""):
+            pass
+        if interface in (UPDATE_BIOS_IFACE, ""):
+            pass
+        if interface in (UPDATE_DOCK_IFACE, ""):
+            pass
         raise dbus.exceptions.DBusException(
             f"Unknown property {name} on {interface}",
             name="org.freedesktop.DBus.Error.UnknownProperty",
@@ -342,6 +416,20 @@ class SteamOSManager(dbus.service.Object):
             return ("AvailableCpuScalingGovernors", "CpuScalingGovernor")
         if interface == CPU_SCHEDULER_IFACE:
             return ("AvailableCpuSchedulers", "CpuScheduler")
+        if interface == GPU_POWER_IFACE:
+            return ("AvailableGpuPowerProfiles", "GpuPowerProfile")
+        if interface == WIFI_POWER_IFACE:
+            return ("WifiPowerManagementState",)
+        if interface == STORAGE_IFACE:
+            return ()
+        if interface == SCREEN_READER_IFACE:
+            return ("Enabled", "Rate", "Pitch", "Volume", "Mode", "VoiceLocales", "VoiceLocale", "Voice")
+        if interface == FACTORY_RESET_IFACE:
+            return ()
+        if interface == UPDATE_BIOS_IFACE:
+            return ()
+        if interface == UPDATE_DOCK_IFACE:
+            return ()
         raise dbus.exceptions.DBusException(
             f"Unknown interface {interface}",
             name="org.freedesktop.DBus.Error.UnknownInterface",
@@ -467,6 +555,53 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(LOW_POWER_IFACE, in_signature="", out_signature="a{su}")
     def ListDownloadModeHandles(self):
         return dbus.Dictionary({}, signature="su")
+
+    # -- GpuPowerProfile1 -----------------------------------------------
+    @dbus.service.method(GPU_POWER_IFACE, in_signature="", out_signature="as")
+    def GetGpuPowerProfiles(self):
+        return dbus.Array(["balanced", "performance", "power-saver"], signature="s")
+
+    @dbus.service.method(GPU_POWER_IFACE, in_signature="s", out_signature="")
+    def SetGpuPowerProfile(self, profile):
+        log(f"GpuPowerProfile1.SetGpuPowerProfile({profile!r}) - stub")
+
+    # -- WifiPowerManagement1 -------------------------------------------
+    @dbus.service.method(WIFI_POWER_IFACE, in_signature="", out_signature="u")
+    def GetWifiPowerManagementState(self):
+        return dbus.UInt32(1)
+
+    @dbus.service.method(WIFI_POWER_IFACE, in_signature="u", out_signature="")
+    def SetWifiPowerManagementState(self, state):
+        log(f"WifiPowerManagement1.SetWifiPowerManagementState({state!r}) - stub")
+
+    # -- Storage1 -------------------------------------------------------
+    @dbus.service.method(STORAGE_IFACE, in_signature="s s b", out_signature="o")
+    def FormatDevice(self, device, label, validate):
+        log(f"Storage1.FormatDevice({device!r}, {label!r}, {validate!r}) - stub")
+        return dbus.ObjectPath("/com/steampowered/SteamOSManager1/FormatDevice/0")
+
+    @dbus.service.method(STORAGE_IFACE, in_signature="", out_signature="o")
+    def TrimDevices(self):
+        log("Storage1.TrimDevices - stub")
+        return dbus.ObjectPath("/com/steampowered/SteamOSManager1/TrimDevices/0")
+
+    # -- FactoryReset1 --------------------------------------------------
+    @dbus.service.method(FACTORY_RESET_IFACE, in_signature="u", out_signature="u")
+    def PrepareFactoryReset(self, kind):
+        log(f"FactoryReset1.PrepareFactoryReset({kind!r}) - stub")
+        return dbus.UInt32(1)
+
+    # -- UpdateBios1 ----------------------------------------------------
+    @dbus.service.method(UPDATE_BIOS_IFACE, in_signature="", out_signature="o")
+    def UpdateBios(self):
+        log("UpdateBios1.UpdateBios - stub")
+        return dbus.ObjectPath("/com/steampowered/SteamOSManager1/UpdateBios/0")
+
+    # -- UpdateDock1 ----------------------------------------------------
+    @dbus.service.method(UPDATE_DOCK_IFACE, in_signature="", out_signature="o")
+    def UpdateDock(self):
+        log("UpdateDock1.UpdateDock - stub")
+        return dbus.ObjectPath("/com/steampowered/SteamOSManager1/UpdateDock/0")
 
     def _setup_ppd_watcher(self):
         """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""
