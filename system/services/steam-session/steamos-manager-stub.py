@@ -162,11 +162,17 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
 
 
 class SteamOSManager(dbus.service.Object):
-    def __init__(self, bus, bus_name):
+    def __init__(self, bus, bus_name, session_bus):
         super().__init__(bus, OBJECT_PATH)
         self._bus_name = bus_name
+        self._session_bus = session_bus
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
+        # Track last known profile to detect external changes
+        self._last_performance_profile = get_active_profile()
+        # Watch power-profiles-daemon for external changes (only on system bus)
+        if not session_bus:
+            self._setup_ppd_watcher()
 
     # -- Introspectable -----------------------------------------------------
     @dbus.service.method(INTROSPECT_IFACE, in_signature="", out_signature="s")
@@ -245,6 +251,13 @@ class SteamOSManager(dbus.service.Object):
             return
         if name == "PerformanceProfile" and interface in (PP_IFACE, ""):
             if set_active_profile(str(value)):
+                self._last_performance_profile = str(value)
+                self.PropertiesChanged(
+                    PP_IFACE,
+                    {"PerformanceProfile": dbus.String(str(value))},
+                    []
+                )
+                log(f"emitted PropertiesChanged: PerformanceProfile={value}")
                 return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
@@ -303,12 +316,43 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(PP_IFACE, in_signature="s", out_signature="")
     def SetPerformanceProfile(self, profile):
         log(f"SetPerformanceProfile({profile!r})")
-        set_active_profile(str(profile))
+        if set_active_profile(str(profile)):
+            self._last_performance_profile = str(profile)
+            self.PropertiesChanged(
+                PP_IFACE,
+                {"PerformanceProfile": dbus.String(str(profile))},
+                []
+            )
+            log(f"emitted PropertiesChanged: PerformanceProfile={profile}")
 
     # -- Manager2 -----------------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
         pass
+
+    def _setup_ppd_watcher(self):
+        """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""
+        try:
+            bus = dbus.SystemBus()
+            proxy = bus.get_object("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")
+            props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
+            props.connect_to_signal("PropertiesChanged", self._on_ppd_properties_changed)
+            log("PPD watcher connected")
+        except Exception as e:
+            log(f"failed to connect PPD watcher: {e}")
+
+    def _on_ppd_properties_changed(self, interface, changed, invalidated):
+        if "ActiveProfile" in changed:
+            ppd_name = str(changed["ActiveProfile"])
+            steam_name = PPD_TO_STEAMOS.get(ppd_name, ppd_name)
+            if steam_name != self._last_performance_profile:
+                self._last_performance_profile = steam_name
+                self.PropertiesChanged(
+                    PP_IFACE,
+                    {"PerformanceProfile": dbus.String(steam_name)},
+                    []
+                )
+                log(f"emitted PropertiesChanged: PerformanceProfile={steam_name}")
 
 
 def main():
@@ -316,7 +360,7 @@ def main():
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     bus = dbus.SessionBus() if session_bus else dbus.SystemBus()
     bus_name = dbus.service.BusName(BUS_NAME, bus=bus)
-    SteamOSManager(bus, bus_name)
+    SteamOSManager(bus, bus_name, session_bus)
     log(f"ready on the {'session' if session_bus else 'system'} bus")
     GLib.MainLoop().run()
 
