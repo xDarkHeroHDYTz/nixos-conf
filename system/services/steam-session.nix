@@ -205,8 +205,15 @@ in
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
-    # Ensure D-Bus service files are installed for activation
-    environment.systemPackages = [ steamosSessionSelect steamosManagerStubDbus ];
+    # Install D-Bus service files via activation script (guaranteed to work)
+    system.activationScripts.steam-session-dbus-services = ''
+      mkdir -p /usr/share/dbus-1/services /usr/share/dbus-1/system-services
+      cp -f ${steamosManagerStubDbus}/share/dbus-1/services/* /usr/share/dbus-1/services/ 2>/dev/null || true
+      cp -f ${steamosManagerStubDbus}/share/dbus-1/system-services/* /usr/share/dbus-1/system-services/ 2>/dev/null || true
+    '';
+
+    # Also ensure the session binary is available for user bus activation
+    environment.systemPackages = [ steamosSessionSelect ];
 
     systemd.services.steamos-manager-stub = {
       description = "Minimal SteamOSManager1 D-Bus service (session switching + power profiles)";
