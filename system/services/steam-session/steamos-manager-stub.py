@@ -134,8 +134,13 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <method name="SwitchToDesktopMode"/>
     <method name="SwitchToGameMode"/>
     <method name="SwitchToLoginMode"><arg name="type" type="s" direction="in"/></method>
+    <method name="SwitchToDesktopSession"><arg name="session" type="s" direction="in"/></method>
     <method name="ValidDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
     <method name="CleanTemporarySessions"/>
+    <method name="SwitchToDesktop"/>
+    <method name="SwitchToGame"/>
+    <method name="SetDefaultDesktopSession"><arg name="session" type="s" direction="in"/></method>
+    <method name="GetDesktopSessions"><arg name="sessions" type="as" direction="out"/></method>
     <property name="DefaultDesktopSession" type="s" access="readwrite"/>
     <property name="DefaultLoginMode" type="s" access="readwrite"/>
   </interface>
