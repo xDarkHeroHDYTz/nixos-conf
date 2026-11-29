@@ -187,13 +187,13 @@ in
       });
     '';
 
-    # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button) ---
+    # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
     systemd.services.steamos-manager-stub = {
-      description = "Minimal SteamOSManager1 D-Bus service (session switching)";
+      description = "Minimal SteamOSManager1 D-Bus service (session switching + power profiles)";
       wantedBy = [ "multi-user.target" ];
-      after = [ "dbus.service" ];
+      after = [ "dbus.service" "powerstation.service" ];
       requires = [ "dbus.service" ];
       path = [
         pkgs.systemd

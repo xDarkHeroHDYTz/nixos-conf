@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
 """Minimal com.steampowered.SteamOSManager1 D-Bus stub.
 
-Steam's Big Picture "Switch to Desktop" button sends an internal
-``SteamOSManager.SwitchToDesktop`` request to the Steam client.  The client then
-calls ``com.steampowered.SteamOSManager1.SessionManagement1`` on the **system**
-bus (that is what the real ``steamos-manager`` daemon provides on SteamOS).  If
-that interface is missing the client falls back to running
-``steamos-session-select`` -- but it only does so after the D-Bus attempt, and
-on a non-SteamOS system the attempt can leave Big Picture stuck on its
-"switching" screen.
-
-This stub implements just enough of the interface to request a session switch
-through the existing ``steamos-session-select@<target>.service`` unit.  It is
-deliberately tiny: no hardware management, no TDP, no fan control.
+Provides:
+- SessionManagement1: session switching (Gaming <-> Desktop)
+- PerformanceProfile1: power profiles (power-saver, balanced, performance)
+- Manager2: device info
 """
 
 import shutil
@@ -27,11 +19,11 @@ from gi.repository import GLib
 BUS_NAME = "com.steampowered.SteamOSManager1"
 OBJECT_PATH = "/com/steampowered/SteamOSManager1"
 SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
+PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
 
-# Host-specific values are substituted at build time by
-# system/services/steam-session.nix.
+# Host-specific values substituted at build time
 DESKTOP_SESSIONS = ["@desktopSession@"]
 DEVICE_MODEL = ("@deviceModel@", "@deviceVariant@")
 
@@ -43,20 +35,12 @@ def log(message):
 
 
 def request_switch(target):
-    """Ask systemd to run the privileged session switch helper.
-
-    ``steamos-session-select@<target>.service`` records the choice, ends the
-    current graphical session and restarts the display manager with autologin
-    into the requested mode.  We return to the caller immediately so the D-Bus
-    reply is not lost when Steam is killed as part of the switch.
-    """
+    """Queue session switch via systemd (non-blocking)."""
     if target not in ("desktop", "gaming"):
         log(f"refusing invalid switch target {target!r}")
         return
     log(f"requesting session switch to {target}")
     unit = f"steamos-session-select@{target}.service"
-    # --no-block queues the job in PID 1 and returns immediately, so the job
-    # survives even if the requesting user session is terminated right after.
     subprocess.Popen(
         [SYSTEMCTL, "--no-block", "start", unit],
         stdout=subprocess.DEVNULL,
@@ -66,11 +50,56 @@ def request_switch(target):
     )
 
 
+def get_power_profiles():
+    """Query available profiles from power-profiles-daemon."""
+    try:
+        bus = dbus.SystemBus()
+        proxy = bus.get_object(
+            "org.freedesktop.PowerProfiles",
+            "/org/freedesktop/PowerProfiles"
+        )
+        iface = dbus.Interface(proxy, "org.freedesktop.PowerProfiles")
+        return iface.GetProfiles()
+    except Exception as e:
+        log(f"failed to get power profiles: {e}")
+        return []
+
+
+def get_active_profile():
+    """Get current active profile from power-profiles-daemon."""
+    try:
+        bus = dbus.SystemBus()
+        proxy = bus.get_object(
+            "org.freedesktop.PowerProfiles",
+            "/org/freedesktop/PowerProfiles"
+        )
+        props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
+        return props.Get("org.freedesktop.PowerProfiles", "ActiveProfile")
+    except Exception as e:
+        log(f"failed to get active profile: {e}")
+        return "balanced"
+
+
+def set_active_profile(profile):
+    """Set active profile via power-profiles-daemon."""
+    try:
+        bus = dbus.SystemBus()
+        proxy = bus.get_object(
+            "org.freedesktop.PowerProfiles",
+            "/org/freedesktop/PowerProfiles"
+        )
+        iface = dbus.Interface(proxy, "org.freedesktop.PowerProfiles")
+        iface.SetActiveProfile(profile)
+        log(f"set active power profile to {profile}")
+        return True
+    except Exception as e:
+        log(f"failed to set power profile: {e}")
+        return False
+
+
 class SteamOSManager(dbus.service.Object):
     def __init__(self, bus, bus_name):
         super().__init__(bus, OBJECT_PATH)
-        # Keep a reference: if the BusName is garbage collected, the well-known
-        # name is released.
         self._bus_name = bus_name
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
@@ -82,6 +111,14 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.String(self._default_desktop_session)
             if name == "DefaultLoginMode":
                 return dbus.String(self._default_login_mode)
+        if interface in (PP_IFACE, ""):
+            if name == "AvailablePerformanceProfiles":
+                profiles = get_power_profiles()
+                return dbus.Array(profiles, signature="s")
+            if name == "PerformanceProfile":
+                return dbus.String(get_active_profile())
+            if name == "SuggestedDefaultPerformanceProfile":
+                return dbus.String("balanced")
         if interface in (MANAGER2_IFACE, "") and name == "DeviceModel":
             return dbus.Struct(
                 (dbus.String(DEVICE_MODEL[0]), dbus.String(DEVICE_MODEL[1])),
@@ -97,6 +134,12 @@ class SteamOSManager(dbus.service.Object):
     def _property_names(self, interface):
         if interface == SM_IFACE:
             return ("DefaultDesktopSession", "DefaultLoginMode")
+        if interface == PP_IFACE:
+            return (
+                "AvailablePerformanceProfiles",
+                "PerformanceProfile",
+                "SuggestedDefaultPerformanceProfile",
+            )
         if interface == MANAGER2_IFACE:
             return ("DeviceModel",)
         if interface == REMOTE_IFACE:
@@ -131,12 +174,15 @@ class SteamOSManager(dbus.service.Object):
             self._default_login_mode = str(value)
             log(f"DefaultLoginMode set to {self._default_login_mode}")
             return
+        if name == "PerformanceProfile" and interface in (PP_IFACE, ""):
+            if set_active_profile(str(value)):
+                return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
             name="org.freedesktop.DBus.Error.PropertyReadOnly",
         )
 
-    # -- SessionManagement1 (current interface) ----------------------------
+    # -- SessionManagement1 -------------------------------------------------
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="")
     def SwitchToDesktopMode(self):
         request_switch("desktop")
@@ -162,7 +208,7 @@ class SteamOSManager(dbus.service.Object):
     def CleanTemporarySessions(self):
         pass
 
-    # -- SessionManagement1 (legacy names still used by the Steam client) ---
+    # Legacy names
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="")
     def SwitchToDesktop(self):
         request_switch("desktop")
@@ -180,7 +226,17 @@ class SteamOSManager(dbus.service.Object):
     def GetDesktopSessions(self):
         return dbus.Array(DESKTOP_SESSIONS, signature="s")
 
-    # -- Manager2 ----------------------------------------------------------
+    # -- PerformanceProfile1 (power profiles) -------------------------------
+    @dbus.service.method(PP_IFACE, in_signature="", out_signature="as")
+    def GetPerformanceProfiles(self):
+        return dbus.Array(get_power_profiles(), signature="s")
+
+    @dbus.service.method(PP_IFACE, in_signature="s", out_signature="")
+    def SetPerformanceProfile(self, profile):
+        log(f"SetPerformanceProfile({profile!r})")
+        set_active_profile(str(profile))
+
+    # -- Manager2 -----------------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
         pass

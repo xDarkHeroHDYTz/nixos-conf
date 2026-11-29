@@ -102,6 +102,9 @@
     "amd_pstate=active"
     "amdgpu.dcdebugmask=0x10"
     "amdgpu.vm_fragment_size=9"
+    # Brightness control for AMD GPU
+    "amdgpu.backlight=0"
+    "video.use_native_backlight=1"
   ];
 
   boot.kernel.sysctl = {
@@ -111,6 +114,20 @@
     # Better suspend/resume
     "kernel.printk" = "3 3 3 3";
   };
+
+  # --- BRIGHTNESS CONTROL ---
+  # brightnessctl for CLI/DBus control, user in video group for /sys/class/backlight
+  environment.systemPackages = with pkgs; [ brightnessctl ];
+
+  # udev rule for brightness permissions
+  services.udev.extraRules = ''
+    # AMD GPU backlight
+    SUBSYSTEM=="backlight", KERNEL=="amdgpu_bl*", \
+      MODE="0664", GROUP="video", TAG+="uaccess"
+    # ACPI video backlight (fallback)
+    SUBSYSTEM=="backlight", KERNEL=="acpi_video*", \
+      MODE="0664", GROUP="video", TAG+="uaccess"
+  '';
 
   # --- USERS AND HOME MANAGER ---
   users.users = {
