@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ShadowBlip/InputPlumber/main/rootfs/usr/share/inputplumber/schema/capability_map_v1.json
 # Compensa el layout de Legion Go S que Steam aplica al PID 0x12ff.
-# Orden de bits en el HID de Steam (GoS): y->X, l1->Y, options->LB, menu->RB,
+# Orden de bits en el HID de Steam (GoS): x->X, y->Y, options->LB, menu->RB,
 # steam->View, quick_access->Menú, a/b->A/B.
 version: 1
 
@@ -26,6 +26,15 @@ mapping:
     target_event:
       gamepad:
         button: LeftBumper
+  # El mapa V2 del source emite RightTop para BTN_C; aquí se convierte en North
+  # (bit x), que es el que Steam GoS muestra como X.
+  - name: BTN_C (GoS X)
+    source_events:
+      - gamepad:
+          button: RightTop
+    target_event:
+      gamepad:
+        button: North
   - name: LB (GoS LB)
     source_events:
       - gamepad:
