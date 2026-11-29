@@ -179,6 +179,11 @@ class SteamOSManager(dbus.service.Object):
     def Introspect(self):
         return INTROSPECTION_XML
 
+    # PropertiesChanged signal (for org.freedesktop.DBus.Properties)
+    @dbus.service.signal(dbus.PROPERTIES_IFACE, signature="sa{sv}as")
+    def PropertiesChanged(self, interface_name, changed_properties, invalidated_properties):
+        pass
+
     # -- properties ---------------------------------------------------------
     def _get_property(self, interface, name):
         if interface in (SM_IFACE, ""):
