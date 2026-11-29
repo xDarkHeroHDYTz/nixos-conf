@@ -16,7 +16,7 @@ in
         reserved = 4096;
       };
 
-      plugins = [
+      plugin = [
         "opencode-rtk-plugin"
         "@tarquinen/opencode-dcp"
         "opencode-supermemory"
@@ -81,7 +81,7 @@ in
             baseURL = "https://openrouter.ai/api/v1";
             apiKey = "{file:${openrouterKeyPath}}";
             headers = {
-              "HTTP-Referer" = "https://localhost";
+              "HTTP-Referer" = "https://opencode.ai";
               "X-Title" = "OpenCode";
             };
           };
