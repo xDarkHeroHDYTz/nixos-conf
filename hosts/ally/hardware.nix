@@ -116,9 +116,9 @@ StartupNotify=false
 EOF"
   ];
 
-  # Toggle script in PATH
+  # Toggle script in PATH - using writeShellScriptBin with proper escaping
   environment.systemPackages = with pkgs; [
-    (pkgs.writeShellScriptBin "mangohud-toggle" (pkgs.writeText "mangohud-toggle.sh" ''
+    (pkgs.writeShellScriptBin "mangohud-toggle" ''
 #!/usr/bin/env bash
 # Toggle MangoHud on/off for the current session
 # Usage: mangohud-toggle [on|off|toggle]
@@ -154,6 +154,7 @@ case "$${ACTION}" in
     fi
     ;;
 esac
-''))
+''
+    )
   ];
 }

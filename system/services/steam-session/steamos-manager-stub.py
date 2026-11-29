@@ -53,13 +53,23 @@ def request_switch(target):
 def get_power_profiles():
     """Query available profiles from power-profiles-daemon."""
     # power-profiles-daemon registers as net.hadess.PowerProfiles on system bus
+    # It exposes a Profiles property (not a GetProfiles method)
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
-        iface = dbus.Interface(proxy, "net.hadess.PowerProfiles")
-        return iface.GetProfiles()
+        props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
+        profiles_data = props.Get("net.hadess.PowerProfiles", "Profiles")
+        # profiles_data is an array of dicts with profile info
+        # Extract just the profile names
+        profiles = []
+        for profile in profiles_data:
+            if isinstance(profile, dict) and "Profile" in profile:
+                profiles.append(profile["Profile"])
+            elif isinstance(profile, str):
+                profiles.append(profile)
+        return profiles
     except Exception as e:
         log(f"failed to get power profiles: {e}")
         return []
