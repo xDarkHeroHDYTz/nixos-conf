@@ -26,6 +26,11 @@ SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
+BATTERY_IFACE = "com.steampowered.SteamOSManager1.BatteryChargeLimit1"
+TDP_IFACE = "com.steampowered.SteamOSManager1.TdpLimit1"
+GPU_PERF_IFACE = "com.steampowered.SteamOSManager1.GpuPerformanceLevel1"
+CPU_BOOST_IFACE = "com.steampowered.SteamOSManager1.CpuBoost1"
+FAN_IFACE = "com.steampowered.SteamOSManager1.FanControl1"
 INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
 
 # Host-specific values substituted at build time
@@ -156,6 +161,28 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
   <interface name="com.steampowered.SteamOSManager1.RemoteInterface1">
     <property name="RemoteInterfaces" type="as" access="read"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.BatteryChargeLimit1">
+    <property name="MaxChargeLevel" type="i" access="readwrite"/>
+    <property name="SuggestedMinimumLimit" type="i" access="read"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.TdpLimit1">
+    <property name="TdpLimit" type="u" access="readwrite"/>
+    <property name="TdpLimitMin" type="u" access="read"/>
+    <property name="TdpLimitMax" type="u" access="read"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.GpuPerformanceLevel1">
+    <property name="AvailableGpuPerformanceLevels" type="as" access="read"/>
+    <property name="GpuPerformanceLevel" type="s" access="readwrite"/>
+    <property name="ManualGpuClock" type="u" access="readwrite"/>
+    <property name="ManualGpuClockMin" type="u" access="read"/>
+    <property name="ManualGpuClockMax" type="u" access="read"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.CpuBoost1">
+    <property name="CpuBoostState" type="u" access="readwrite"/>
+  </interface>
+  <interface name="com.steampowered.SteamOSManager1.FanControl1">
+    <property name="FanControlState" type="u" access="readwrite"/>
+  </interface>
 </node>"""
 
 
@@ -204,6 +231,35 @@ class SteamOSManager(dbus.service.Object):
             )
         if interface in (REMOTE_IFACE, "") and name == "RemoteInterfaces":
             return dbus.Array([], signature="s")
+        if interface in (BATTERY_IFACE, ""):
+            if name == "MaxChargeLevel":
+                return dbus.Int32(80)
+            if name == "SuggestedMinimumLimit":
+                return dbus.Int32(10)
+        if interface in (TDP_IFACE, ""):
+            if name == "TdpLimit":
+                return dbus.UInt32(15)
+            if name == "TdpLimitMin":
+                return dbus.UInt32(3)
+            if name == "TdpLimitMax":
+                return dbus.UInt32(25)
+        if interface in (GPU_PERF_IFACE, ""):
+            if name == "AvailableGpuPerformanceLevels":
+                return dbus.Array(["auto", "low", "medium", "high", "manual"], signature="s")
+            if name == "GpuPerformanceLevel":
+                return dbus.String("auto")
+            if name == "ManualGpuClock":
+                return dbus.UInt32(0)
+            if name == "ManualGpuClockMin":
+                return dbus.UInt32(0)
+            if name == "ManualGpuClockMax":
+                return dbus.UInt32(2800)
+        if interface in (CPU_BOOST_IFACE, ""):
+            if name == "CpuBoostState":
+                return dbus.UInt32(1)
+        if interface in (FAN_IFACE, ""):
+            if name == "FanControlState":
+                return dbus.UInt32(0)
         raise dbus.exceptions.DBusException(
             f"Unknown property {name} on {interface}",
             name="org.freedesktop.DBus.Error.UnknownProperty",
@@ -222,6 +278,16 @@ class SteamOSManager(dbus.service.Object):
             return ("DeviceModel",)
         if interface == REMOTE_IFACE:
             return ("RemoteInterfaces",)
+        if interface == BATTERY_IFACE:
+            return ("MaxChargeLevel", "SuggestedMinimumLimit")
+        if interface == TDP_IFACE:
+            return ("TdpLimit", "TdpLimitMin", "TdpLimitMax")
+        if interface == GPU_PERF_IFACE:
+            return ("AvailableGpuPerformanceLevels", "GpuPerformanceLevel", "ManualGpuClock", "ManualGpuClockMin", "ManualGpuClockMax")
+        if interface == CPU_BOOST_IFACE:
+            return ("CpuBoostState",)
+        if interface == FAN_IFACE:
+            return ("FanControlState",)
         raise dbus.exceptions.DBusException(
             f"Unknown interface {interface}",
             name="org.freedesktop.DBus.Error.UnknownInterface",
@@ -262,6 +328,11 @@ class SteamOSManager(dbus.service.Object):
                 )
                 log(f"emitted PropertiesChanged: PerformanceProfile={value}")
                 return
+        # Stub writable properties for optional interfaces (read-only in this stub)
+        if name in ("MaxChargeLevel", "TdpLimit", "GpuPerformanceLevel", "ManualGpuClock",
+                    "CpuBoostState", "FanControlState"):
+            log(f"stub Set({interface}.{name}) = {value} (no-op)")
+            return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
             name="org.freedesktop.DBus.Error.PropertyReadOnly",
