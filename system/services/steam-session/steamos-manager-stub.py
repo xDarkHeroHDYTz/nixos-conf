@@ -90,14 +90,16 @@ def get_active_profile():
 
 
 def set_active_profile(profile):
-    """Set active profile via power-profiles-daemon."""
+    """Set active profile via power-profiles-daemon (HoldProfile API)."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
         bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         iface = dbus.Interface(proxy, "net.hadess.PowerProfiles")
-        iface.SetActiveProfile(profile)
+        # HoldProfile(profile_name, reason, uid) - use current user's uid
+        import os
+        iface.HoldProfile(profile, "steamos-manager", os.getuid())
         log(f"set active power profile to {profile}")
         return True
     except Exception as e:

@@ -117,7 +117,8 @@
 
   # --- BRIGHTNESS CONTROL ---
   # brightnessctl for CLI/DBus control, user in video group for /sys/class/backlight
-  environment.systemPackages = with pkgs; [ brightnessctl ];
+  # libnotify provides notify-send for mangohud-toggle
+  environment.systemPackages = with pkgs; [ brightnessctl libnotify ];
 
   # udev rule for brightness permissions (high priority to override systemd-backlight)
   services.udev.extraRules = ''
