@@ -120,6 +120,17 @@ int main(void)
     }
 
     Atom atom = XInternAtom(dpy, "GAMESCOPE_COLOR_NIGHT_MODE", False);
+
+    // gamescope 3.17 does not load --reshade-effect reliably at startup, but it
+    // does load the effect named by this root property. Set it here so the
+    // shader is always present before the uniforms below are sent.
+    Atom reshade_atom = XInternAtom(dpy, "GAMESCOPE_RESHADE_EFFECT", False);
+    const char shader_name[] = "night-mode.fx";
+    XChangeProperty(dpy, DefaultRootWindow(dpy), reshade_atom, XA_STRING, 8,
+                    PropModeReplace, (const unsigned char *)shader_name,
+                    (int)strlen(shader_name));
+    XFlush(dpy);
+
     float last_amount = -1.0f;
 
     for (;;) {
