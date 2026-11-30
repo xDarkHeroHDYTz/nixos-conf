@@ -87,30 +87,23 @@ let
   # atom. It also forces gamescope through the compositor.
   nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
 
-  # Reads GAMESCOPE_COLOR_NIGHT_MODE and sends colorTemperature/enableNightMode
-  # to the shader over gamescope_reshade, because gamescope's own night-mode
-  # LUT needs AMD plane color properties this kernel does not expose.
+  # Reads GAMESCOPE_COLOR_NIGHT_MODE and generates a shader with that
+  # temperature baked in, because gamescope's own night-mode LUT needs AMD
+  # plane color properties this kernel does not expose.
   nightModeBridge = pkgs.stdenv.mkDerivation {
     pname = "gamescope-night-mode-bridge";
     version = "1.0";
     src = assets;
     nativeBuildInputs = with pkgs; [
       pkg-config
-      wayland-scanner
     ];
     buildInputs = with pkgs; [
       libX11
-      wayland
     ];
     buildPhase = ''
       runHook preBuild
-      wayland-scanner client-header gamescope-reshade.xml \
-        gamescope-reshade-client-protocol.h
-      wayland-scanner private-code gamescope-reshade.xml \
-        gamescope-reshade-protocol.c
-      $CC -O2 -Wall -o night-mode-bridge \
-        night-mode-bridge.c gamescope-reshade-protocol.c \
-        $(pkg-config --cflags --libs wayland-client x11)
+      $CC -O2 -Wall -o night-mode-bridge night-mode-bridge.c \
+        $(pkg-config --cflags --libs x11) -lm
       runHook postBuild
     '';
     installPhase = ''
@@ -292,9 +285,8 @@ in
       };
     };
 
-    # Gamescope runs in the same session; WAYLAND_DISPLAY points at its socket.
     systemd.user.services.night-mode-bridge = {
-      description = "Bridge Steam night mode to the gamescope ReShade shader";
+      description = "Generate the gamescope night-mode shader from Steam's slider";
       wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${nightModeBridge}/bin/night-mode-bridge";
@@ -303,8 +295,6 @@ in
       };
       environment = {
         DISPLAY = ":0";
-        WAYLAND_DISPLAY = "gamescope-0";
-        XDG_RUNTIME_DIR = "/run/user/${toString config.users.users.${cfg.user}.uid}";
       };
     };
   };
