@@ -84,6 +84,15 @@ static void set_uniform(const char *key, const void *value, size_t size)
     wl_array_release(&array);
 }
 
+static void set_reshade_effect(Display *dpy, Atom atom)
+{
+    const char shader_name[] = "night-mode.fx";
+    XChangeProperty(dpy, DefaultRootWindow(dpy), atom, XA_STRING, 8,
+                    PropModeReplace, (const unsigned char *)shader_name,
+                    (int)strlen(shader_name));
+    XFlush(dpy);
+}
+
 static float read_amount(Display *dpy, Atom atom)
 {
     Atom type;
@@ -125,15 +134,19 @@ int main(void)
     // does load the effect named by this root property. Set it here so the
     // shader is always present before the uniforms below are sent.
     Atom reshade_atom = XInternAtom(dpy, "GAMESCOPE_RESHADE_EFFECT", False);
-    const char shader_name[] = "night-mode.fx";
-    XChangeProperty(dpy, DefaultRootWindow(dpy), reshade_atom, XA_STRING, 8,
-                    PropModeReplace, (const unsigned char *)shader_name,
-                    (int)strlen(shader_name));
-    XFlush(dpy);
+    set_reshade_effect(dpy, reshade_atom);
 
     float last_amount = -1.0f;
+    int tick = 0;
 
     for (;;) {
+        // The first set can land before gamescope's Xwayland has finished
+        // starting, which drops it. Re-assert every 2 s so gamescope sees it.
+        if (++tick >= 4) {
+            tick = 0;
+            set_reshade_effect(dpy, reshade_atom);
+        }
+
         if (!reshade && wayland_connect() < 0) {
             wayland_disconnect();
             sleep(1);
@@ -141,7 +154,7 @@ int main(void)
         }
 
         float amount = read_amount(dpy, atom);
-        if (amount != last_amount) {
+        if (amount != last_amount || tick == 0) {
             last_amount = amount;
 
             float temperature = 6500.0f - 3000.0f * amount;
