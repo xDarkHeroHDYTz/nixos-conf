@@ -62,6 +62,17 @@
         config.allowUnfree = true;
       };
 
+      # Overlay to add custom ReShade shaders to gamescope
+      gamescopeOverlay = final: prev: {
+        gamescope = prev.gamescope.overrideAttrs (oldAttrs: {
+          postInstall = (oldAttrs.postInstall or "") + ''
+            mkdir -p $out/share/gamescope/reshade/Shaders
+            cp ${self}/system/services/steam-session/night-mode.fx \
+              $out/share/gamescope/reshade/Shaders/night-mode.fx
+          '';
+        });
+      };
+
       mkSystem =
         configurationPath:
         nixpkgs.lib.nixosSystem {
@@ -75,6 +86,7 @@
               nixpkgs.overlays = [
                 inputs.artcraft.overlays.default
                 inputs.nur.overlays.default
+                gamescopeOverlay
               ];
             }
 

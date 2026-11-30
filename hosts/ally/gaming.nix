@@ -23,6 +23,8 @@ let
     "-r"
     "120"
     "--adaptive-sync"
+    "--reshade-effect"
+    "night-mode"
   ];
 
   gamescopeEnv = {

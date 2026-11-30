@@ -24,6 +24,7 @@ OBJECT_PATH = "/com/steampowered/SteamOSManager1"
 SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
 BATTERY_IFACE = "com.steampowered.SteamOSManager1.BatteryChargeLimit1"
+DISPLAY_IFACE = "com.steampowered.SteamOSManager1.Display1"
 MANAGER_IFACE = "com.steampowered.SteamOSManager1.Manager"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
@@ -37,12 +38,16 @@ MANAGED_INTERFACES = (
     SM_IFACE,
     PP_IFACE,
     BATTERY_IFACE,
+    DISPLAY_IFACE,
     MANAGER2_IFACE,
     REMOTE_IFACE,
 )
 
 # Sysfs path for battery charge limit (ROG Ally X)
 CHARGE_LIMIT_PATH = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
+
+# Night mode shader path (installed via Nix)
+NIGHT_MODE_SHADER = "/run/current-system/sw/share/gamescope/reshade/Shaders/night-mode.fx"
 
 OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
 "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
@@ -183,6 +188,13 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <property name="MaxChargeLevel" type="i" access="readwrite"/>
     <property name="SuggestedMinimumLimit" type="i" access="read"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.Display1">
+    <method name="GetColorProfiles"><arg name="profiles" type="as" direction="out"/></method>
+    <method name="GetColorProfile"><arg name="profile" type="s" direction="out"/></method>
+    <method name="SetColorProfile"><arg name="profile" type="s" direction="in"/></method>
+    <property name="AvailableColorProfiles" type="as" access="read"/>
+    <property name="ColorProfile" type="s" access="readwrite"/>
+  </interface>
   <interface name="com.steampowered.SteamOSManager1.Manager">
     <property name="Version" type="u" access="read"/>
   </interface>
@@ -239,6 +251,11 @@ class SteamOSManager(dbus.service.Object):
                 return self.GetMaxChargeLevel()
             if name == "SuggestedMinimumLimit":
                 return self.GetSuggestedMinimumLimit()
+        if interface in (DISPLAY_IFACE, ""):
+            if name == "AvailableColorProfiles":
+                return dbus.Array(["default", "night"], signature="s")
+            if name == "ColorProfile":
+                return dbus.String(getattr(self, "_color_profile", "default"))
         if interface in (MANAGER_IFACE, ""):
             if name == "Version":
                 return dbus.UInt32(9)
@@ -265,6 +282,8 @@ class SteamOSManager(dbus.service.Object):
             )
         if interface == BATTERY_IFACE:
             return ("MaxChargeLevel", "SuggestedMinimumLimit")
+        if interface == DISPLAY_IFACE:
+            return ("AvailableColorProfiles", "ColorProfile")
         if interface == MANAGER_IFACE:
             return ("Version",)
         if interface == MANAGER2_IFACE:
@@ -412,6 +431,32 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
     def GetSuggestedMinimumLimit(self):
         return dbus.Int32(10)
+
+    # -- Display1 (night mode / color profiles) -----------------------------
+    @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="as")
+    def GetColorProfiles(self):
+        return dbus.Array(["default", "night"], signature="s")
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="s")
+    def GetColorProfile(self):
+        # Default to "default" if no night mode active
+        return dbus.String(getattr(self, "_color_profile", "default"))
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="s", out_signature="")
+    def SetColorProfile(self, profile):
+        log(f"SetColorProfile({profile!r})")
+        if profile not in ("default", "night"):
+            log(f"unknown color profile {profile!r}, ignoring")
+            return
+        self._color_profile = str(profile)
+        # In a real implementation, this would apply the shader via gamescope
+        # For now, we just track the state; gamescope restart applies the shader
+        log(f"color profile set to {profile} (requires gamescope restart)")
+        self.PropertiesChanged(
+            DISPLAY_IFACE,
+            {"ColorProfile": dbus.String(profile)},
+            []
+        )
 
     # -- Manager2 -----------------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
