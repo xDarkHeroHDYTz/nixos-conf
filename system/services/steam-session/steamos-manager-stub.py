@@ -23,6 +23,7 @@ BUS_NAME = "com.steampowered.SteamOSManager1"
 OBJECT_PATH = "/com/steampowered/SteamOSManager1"
 SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
 PP_IFACE = "com.steampowered.SteamOSManager1.PerformanceProfile1"
+BATTERY_IFACE = "com.steampowered.SteamOSManager1.BatteryChargeLimit1"
 MANAGER_IFACE = "com.steampowered.SteamOSManager1.Manager"
 MANAGER2_IFACE = "com.steampowered.SteamOSManager1.Manager2"
 REMOTE_IFACE = "com.steampowered.SteamOSManager1.RemoteInterface1"
@@ -35,9 +36,13 @@ ROOT_PATH = "/"
 MANAGED_INTERFACES = (
     SM_IFACE,
     PP_IFACE,
+    BATTERY_IFACE,
     MANAGER2_IFACE,
     REMOTE_IFACE,
 )
+
+# Sysfs path for battery charge limit (ROG Ally X)
+CHARGE_LIMIT_PATH = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
 
 OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
 "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
@@ -172,6 +177,12 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <property name="PerformanceProfile" type="s" access="readwrite"/>
     <property name="SuggestedDefaultPerformanceProfile" type="s" access="read"/>
   </interface>
+  <interface name="com.steampowered.SteamOSManager1.BatteryChargeLimit1">
+    <method name="GetMaxChargeLevel"><arg name="level" type="i" direction="out"/></method>
+    <method name="SetMaxChargeLevel"><arg name="level" type="i" direction="in"/></method>
+    <property name="MaxChargeLevel" type="i" access="readwrite"/>
+    <property name="SuggestedMinimumLimit" type="i" access="read"/>
+  </interface>
   <interface name="com.steampowered.SteamOSManager1.Manager">
     <property name="Version" type="u" access="read"/>
   </interface>
@@ -223,6 +234,11 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.String(get_active_profile())
             if name == "SuggestedDefaultPerformanceProfile":
                 return dbus.String("balanced")
+        if interface in (BATTERY_IFACE, ""):
+            if name == "MaxChargeLevel":
+                return self.GetMaxChargeLevel()
+            if name == "SuggestedMinimumLimit":
+                return self.GetSuggestedMinimumLimit()
         if interface in (MANAGER_IFACE, ""):
             if name == "Version":
                 return dbus.UInt32(9)
@@ -247,6 +263,8 @@ class SteamOSManager(dbus.service.Object):
                 "PerformanceProfile",
                 "SuggestedDefaultPerformanceProfile",
             )
+        if interface == BATTERY_IFACE:
+            return ("MaxChargeLevel", "SuggestedMinimumLimit")
         if interface == MANAGER_IFACE:
             return ("Version",)
         if interface == MANAGER2_IFACE:
@@ -362,6 +380,38 @@ class SteamOSManager(dbus.service.Object):
                 []
             )
             log(f"emitted PropertiesChanged: PerformanceProfile={profile}")
+
+    # -- BatteryChargeLimit1 --------------------------------------------------
+    @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
+    def GetMaxChargeLevel(self):
+        try:
+            with open(CHARGE_LIMIT_PATH, "r") as f:
+                return dbus.Int32(int(f.read().strip()))
+        except Exception as e:
+            log(f"failed to read charge limit: {e}")
+            return dbus.Int32(100)
+
+    @dbus.service.method(BATTERY_IFACE, in_signature="i", out_signature="")
+    def SetMaxChargeLevel(self, level):
+        level = int(level)
+        if level < 10 or level > 100:
+            log(f"invalid charge limit {level}, ignoring")
+            return
+        try:
+            with open(CHARGE_LIMIT_PATH, "w") as f:
+                f.write(str(level))
+            log(f"set charge limit to {level}%")
+            self.PropertiesChanged(
+                BATTERY_IFACE,
+                {"MaxChargeLevel": dbus.Int32(level)},
+                []
+            )
+        except Exception as e:
+            log(f"failed to set charge limit: {e}")
+
+    @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
+    def GetSuggestedMinimumLimit(self):
+        return dbus.Int32(10)
 
     # -- Manager2 -----------------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
