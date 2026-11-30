@@ -1,12 +1,14 @@
 {
+  config,
   pkgs,
   lib,
   ...
 }:
 
 let
-  # ACPI call module for ASUS WMI (TDP/fan control)
-  acpiCallPkg = pkgs.linuxPackages_cachyos.acpi_call;
+  # ACPI call module for ASUS WMI (TDP/fan control). It must be built against
+  # the kernel actually in use (AMD color enabled), not the stock CachyOS one.
+  acpiCallPkg = config.boot.kernelPackages.acpi_call;
 
   # Upstream's rog_ally driver only accepts the out-of-tree asus_rog_ally /
   # asus_ally_hid driver and opens the rumble interface only on models with
