@@ -87,9 +87,10 @@ let
 
   # systemd oneshot service to install the shader into gamescope's reshade directory
   # gamescope looks in $HOME/.local/share/gamescope/reshade/Shaders/ first (user-writable)
+  # Use absolute path since $HOME is not set in systemd user services
   nightModeShaderInstall = pkgs.writeShellScriptBin "install-night-mode-shader" ''
-    mkdir -p $HOME/.local/share/gamescope/reshade/Shaders
-    cp ${nightModeShader} $HOME/.local/share/gamescope/reshade/Shaders/night-mode.fx
+    mkdir -p /home/${cfg.user}/.local/share/gamescope/reshade/Shaders
+    cp ${nightModeShader} /home/${cfg.user}/.local/share/gamescope/reshade/Shaders/night-mode.fx
   '';
 
 in
