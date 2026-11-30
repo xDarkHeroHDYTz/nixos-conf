@@ -82,6 +82,15 @@ let
     install -Dm644 ${steamosManagerStubSessionService} \
       "$out/share/dbus-1/services/com.steampowered.SteamOSManager1.service"
   '';
+  # Night mode shader for gamescope (installed at runtime to avoid rebuilding gamescope)
+  nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
+
+  # systemd oneshot service to install the shader into gamescope's reshade directory
+  nightModeShaderInstall = pkgs.writeShellScriptBin "install-night-mode-shader" ''
+    mkdir -p /usr/share/gamescope/reshade/Shaders
+    cp ${nightModeShader} /usr/share/gamescope/reshade/Shaders/night-mode.fx
+  '';
+
 in
 {
   options.services.steam-session = {
@@ -211,6 +220,18 @@ in
 
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
+
+    # Install night mode shader at runtime (avoids rebuilding gamescope from source)
+    systemd.services.install-night-mode-shader = {
+      description = "Install night mode ReShade shader for gamescope";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "local-fs.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${nightModeShaderInstall}";
+        RemainAfterExit = true;
+      };
+    };
 
     # Also ensure the session binary is available for user bus activation
     environment.systemPackages = [ steamosSessionSelect ];

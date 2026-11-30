@@ -62,16 +62,9 @@
         config.allowUnfree = true;
       };
 
-      # Overlay to add custom ReShade shaders to gamescope
-      gamescopeOverlay = final: prev: {
-        gamescope = prev.gamescope.overrideAttrs (oldAttrs: {
-          postInstall = (oldAttrs.postInstall or "") + ''
-            mkdir -p $out/share/gamescope/reshade/Shaders
-            cp ${self}/system/services/steam-session/night-mode.fx \
-              $out/share/gamescope/reshade/Shaders/night-mode.fx
-          '';
-        });
-      };
+      # No gamescope overlay - avoid rebuilding from source on mobile device.
+      # Shader is installed at runtime via systemd-tmpfiles (see steam-session.nix).
+      gamescopeOverlay = final: prev: { };
 
       mkSystem =
         configurationPath:
