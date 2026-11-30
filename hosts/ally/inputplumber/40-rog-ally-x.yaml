@@ -103,6 +103,8 @@ options:
 
 target_devices:
   - deck-uhid
+  # Plasma's Game Controller KCM needs a normal SDL gamepad.
+  - gamepad
   - mouse
   - keyboard
 
