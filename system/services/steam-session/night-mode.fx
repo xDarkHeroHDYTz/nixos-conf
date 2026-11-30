@@ -2,6 +2,7 @@
 // Reduces blue light by shifting color temperature warmer
 
 uniform float colorTemperature <
+    source = "colorTemperature";
     ui_type = "drag";
     ui_min = 1000;
     ui_max = 10000;
@@ -10,6 +11,7 @@ uniform float colorTemperature <
 > = 6500.0;
 
 uniform bool enableNightMode <
+    source = "enableNightMode";
     ui_type = "checkbox";
     ui_label = "Enable Night Mode";
 > = false;
