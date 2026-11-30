@@ -1,6 +1,10 @@
-_:
+{ lib, ... }:
 
 {
+  # WARP: su check DNS interno (connectivity-check.warp-svc.) solo lo responde
+  # su proxy en 127.0.2.2; "resolve" primero lo manda al DNS del router y falla.
+  system.nssDatabases.hosts = lib.mkForce [ "files" "dns" "mymachines" "resolve" "myhostname" ];
+
   networking = {
     wireguard.enable = true;
     # Permisos seguros y nombre corto (límite de 15 caracteres en interfaz)
