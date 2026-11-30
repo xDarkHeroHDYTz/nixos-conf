@@ -192,8 +192,13 @@ INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object I
     <method name="GetColorProfiles"><arg name="profiles" type="as" direction="out"/></method>
     <method name="GetColorProfile"><arg name="profile" type="s" direction="out"/></method>
     <method name="SetColorProfile"><arg name="profile" type="s" direction="in"/></method>
+    <method name="GetColorTemperature"><arg name="temperature" type="i" direction="out"/></method>
+    <method name="SetColorTemperature"><arg name="temperature" type="i" direction="in"/></method>
     <property name="AvailableColorProfiles" type="as" access="read"/>
     <property name="ColorProfile" type="s" access="readwrite"/>
+    <property name="ColorTemperature" type="i" access="readwrite"/>
+    <property name="ColorTemperatureMin" type="i" access="read"/>
+    <property name="ColorTemperatureMax" type="i" access="read"/>
   </interface>
   <interface name="com.steampowered.SteamOSManager1.Manager">
     <property name="Version" type="u" access="read"/>
@@ -256,6 +261,12 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.Array(["default", "night"], signature="s")
             if name == "ColorProfile":
                 return dbus.String(getattr(self, "_color_profile", "default"))
+            if name == "ColorTemperature":
+                return dbus.Int32(getattr(self, "_color_temperature", 4000))
+            if name == "ColorTemperatureMin":
+                return dbus.Int32(1000)
+            if name == "ColorTemperatureMax":
+                return dbus.Int32(10000)
         if interface in (MANAGER_IFACE, ""):
             if name == "Version":
                 return dbus.UInt32(9)
@@ -283,7 +294,13 @@ class SteamOSManager(dbus.service.Object):
         if interface == BATTERY_IFACE:
             return ("MaxChargeLevel", "SuggestedMinimumLimit")
         if interface == DISPLAY_IFACE:
-            return ("AvailableColorProfiles", "ColorProfile")
+            return (
+                "AvailableColorProfiles",
+                "ColorProfile",
+                "ColorTemperature",
+                "ColorTemperatureMin",
+                "ColorTemperatureMax",
+            )
         if interface == MANAGER_IFACE:
             return ("Version",)
         if interface == MANAGER2_IFACE:
@@ -457,6 +474,32 @@ class SteamOSManager(dbus.service.Object):
             {"ColorProfile": dbus.String(profile)},
             []
         )
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="i")
+    def GetColorTemperature(self):
+        return dbus.Int32(getattr(self, "_color_temperature", 4000))
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="i", out_signature="")
+    def SetColorTemperature(self, temperature):
+        temperature = int(temperature)
+        if temperature < 1000 or temperature > 10000:
+            log(f"invalid color temperature {temperature}, ignoring")
+            return
+        self._color_temperature = temperature
+        log(f"color temperature set to {temperature}K")
+        self.PropertiesChanged(
+            DISPLAY_IFACE,
+            {"ColorTemperature": dbus.Int32(temperature)},
+            []
+        )
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="i")
+    def GetColorTemperatureMin(self):
+        return dbus.Int32(1000)
+
+    @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="i")
+    def GetColorTemperatureMax(self):
+        return dbus.Int32(10000)
 
     # -- Manager2 -----------------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
