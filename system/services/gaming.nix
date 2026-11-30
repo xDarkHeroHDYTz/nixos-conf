@@ -61,7 +61,7 @@
   # PROTON_DLSS_UPGRADE=1 # En juegos puede provocar crasheos
   # PROTON_ENABLE_NVAPI=1
   # DXVK_NVAPI_VKREFLEX=1
-  # PROTON_ENABLE_NTSYNC=1
+  # PROTON_ENABLE_NTSYNC=1 # Con secure boot y el kernel de CachyOS no funciona (Modulo no firmado)
   # mangohud gamemoderun %command%
 
   services.wivrn = {
