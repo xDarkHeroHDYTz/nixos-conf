@@ -49,8 +49,10 @@ log "Switch requested: ${TARGET} (${SESSION}) for ${USER_NAME}"
 # autologin override right away (SDDM may re-login before the restart below).
 printf '%s\n' "$TARGET" > "$STATE_FILE"
 if [ -n "$CONF_SCRIPT" ]; then
-  "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
-    log "WARNING: could not write SDDM session override"
+  "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" || {
+    log "ERROR: could not write SDDM session override"
+    exit 1
+  }
 fi
 
 # Stop Plasma's systemd user targets first: kwin/plasmashell live in the user
@@ -100,6 +102,9 @@ fi
 # Restart the display manager. ExecStartPre rewrites the SDDM autologin
 # session based on /run/steam-session, and Relogin=true logs the user in again.
 log "Restarting display-manager for ${SESSION}"
-systemctl restart display-manager.service
+systemctl restart display-manager.service || {
+  log "ERROR: could not restart display-manager"
+  exit 1
+}
 
 log "Switch to ${TARGET} complete"

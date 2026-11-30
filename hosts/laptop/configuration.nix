@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   imports = [
@@ -25,7 +25,6 @@
     ../../system/hardware/network-hardened.nix
     ../../system/hardware/nuphy.nix
     ../../system/hardware/nvidia.nix
-    ../../system/hardware/power.nix
 
     # Services
     ../../system/services/audio.nix
@@ -72,6 +71,7 @@
     };
 
     fstrim.enable = true;
+    upower.enable = true;
 
     # --- ENERGÍA, TÉRMICA Y CPU (i7-8750H + TLP) ---
     undervolt = {
@@ -83,7 +83,6 @@
     };
 
     thermald.enable = true;
-    power-profiles-daemon.enable = lib.mkForce false;
 
     tlp = {
       enable = true;

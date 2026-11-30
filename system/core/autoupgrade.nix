@@ -5,9 +5,10 @@ _:
     enable = true;
     operation = "boot"; # Construye y prepara el arranque sin tocar la sesión en curso
 
-    flake = "github:xDarkHeroHDYTz/nixos-conf/main";
+    # El repo local es el que sincroniza deploy-ally.sh; GitHub no se usa aquí.
+    flake = "path:/home/lisandro/.nixos-conf";
     flags = [
-      "--no-write-lock-file" # Evita que intente escribir el lockfile en el repositorio remoto
+      "--no-write-lock-file"
       "-L" # Muestra los logs de compilación en el journal
     ];
 

@@ -51,10 +51,6 @@
     deviceVariant = "RC72LA";
   };
 
-  # Permite `nix copy` desde el PC: sin esto el daemon exige rutas firmadas y
-  # hay que compilar en la Ally lo que ya está compilado allí (inputplumber).
-  nix.settings.trusted-users = [ "@wheel" ];
-
   # --- IDENTITY, NETWORK AND LOCALIZATION ---
   networking = {
     hostName = "ally";

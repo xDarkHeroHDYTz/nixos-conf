@@ -8,8 +8,8 @@ _:
         "flakes"
       ];
       # Cache con paquetes NVIDIA CUDA.
+      # cache.nixos.org ya viene por defecto; solo agregamos la de CUDA.
       substituters = [
-        "https://cache.nixos.org"
         "https://cache.nixos-cuda.org"
       ];
       trusted-public-keys = [

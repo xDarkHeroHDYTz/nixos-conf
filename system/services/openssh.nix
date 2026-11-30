@@ -6,7 +6,9 @@ _:
     settings = {
       # Seguridad básica
       PermitRootLogin = "no";
-      PasswordAuthentication = true;  # Permitir password para acceso inicial
+      PasswordAuthentication = true;
+      # PasswordAuthentication = false;
+      # KbdInteractiveAuthentication = false;
       PubkeyAuthentication = true;
       AuthorizedKeysFile = ".ssh/authorized_keys";
 
@@ -70,16 +72,9 @@ _:
       }
     ];
 
-    # Configuración extra para acceso inicial sin llaves
-    extraConfig = ''
-      # Permitir acceso temporal por password para primer boot
-      # Cambiar a "no" después de configurar llaves SSH
-      PasswordAuthentication yes
-      PubkeyAuthentication yes
-    '';
   };
 
-  # Asegurar que el usuario tenga directorio .ssh
+  # Llave de la PC que usa deploy-ally.sh; agregar aquí otras llaves reales.
   users.users.lisandro = {
     openssh = {
       authorizedKeys.keys = [

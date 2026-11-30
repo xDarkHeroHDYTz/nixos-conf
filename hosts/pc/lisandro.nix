@@ -23,6 +23,7 @@ in
     ../../home/pkgconf/terminal.nix
     ../../home/pkgconf/vesktop.nix
     ../../home/pkgconf/xdg.nix
+    ../../home/pkgconf/desktop-defaults.nix
     ../../home/pkgconf/zed-editor.nix
 
     # Secretos

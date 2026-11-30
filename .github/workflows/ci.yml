@@ -34,3 +34,6 @@ jobs:
 
       - name: Deadnix check
         run: nix run nixpkgs#deadnix -- .
+
+      - name: Session switch test
+        run: bash tests/session-switch-test.sh

@@ -93,8 +93,8 @@ in
   };
 
   # --- CPU / P-STATE ---
-  # amd_pstate=active is set in kernel params (hosts/ally/configuration.nix)
-  # PowerStation manages platform_profile via ASUS WMI
+  # amd_pstate=active is set in kernel params (hosts/ally/configuration.nix).
+  # PowerStation handles TDP/fan via ASUS WMI; PPD exposes profiles to Steam.
 
   # --- BATTERY / SUSPEND OPTIMIZATION ---
   powerManagement = {

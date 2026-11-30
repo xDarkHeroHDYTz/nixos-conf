@@ -94,6 +94,7 @@ in
       };
 
       mcp = {
+        # MCPs por defecto "enabled = false" para ahorrar tokens y activarlos en demanda.
         photocraft-bridge = {
           type = "local";
           enabled = false;

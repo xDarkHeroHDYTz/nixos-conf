@@ -53,10 +53,7 @@ in
       # Gamescope is system-level
 
       # --- TERMINAL & CLI ---
-      ghostty
       zellij
-      fish
-      # neovim: se instala via programs.neovim.enable en terminal.nix (ver importación abajo)
       btop
       fastfetch
       lazygit
@@ -92,32 +89,9 @@ in
   xdg.dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming;
 
   programs = {
-    # --- GHOSTTY (Terminal) ---
-    ghostty = {
-      enable = true;
-      enableFishIntegration = true;
-      settings = {
-        command = "${pkgs.fish}/bin/fish --login";
-        gtk-single-instance = true;
-        window-decoration = false;
-      };
-    };
-
-    # --- FISH SHELL ---
-    fish = {
-      enable = true;
-      shellAliases = {
-        nfu = "nix flake update --flake ~/.nixos-conf";
-        nrt = "sudo nixos-rebuild test --flake ~/.nixos-conf#$hostname";
-        nrs = "sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname";
-        ncg = "sudo nix-collect-garbage -d";
-        nso = "sudo nix-store --optimise -vv";
-        gaming-mode = "steamos-session-select gaming";
-        desktop-mode = "steamos-session-select desktop";
-      };
-      shellInit = ''
-        set -g fish_greeting ""
-      '';
+    fish.shellAliases = {
+      gaming-mode = "steamos-session-select gaming";
+      desktop-mode = "steamos-session-select desktop";
     };
 
     # --- NEOVIM ---

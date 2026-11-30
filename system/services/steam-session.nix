@@ -50,6 +50,13 @@ let
           (builtins.readFile "${assets}/steamos-manager-stub.py")
       );
 
+  # Only the graphical user may call the privileged root service.
+  steamosManagerStubDbusPolicy = pkgs.writeText "com.steampowered.SteamOSManager1.conf" (
+    builtins.replaceStrings [ "@user@" ] [ cfg.user ] (
+      builtins.readFile "${assets}/com.steampowered.SteamOSManager1.conf"
+    )
+  );
+
   # D-Bus activation files, so a call works even if the daemon is not running.
   steamosManagerStubDbusService = pkgs.writeText "com.steampowered.SteamOSManager1.service" ''
     [D-BUS Service]
@@ -68,7 +75,7 @@ let
   '';
 
   steamosManagerStubDbus = pkgs.runCommand "steamos-manager-stub-dbus" { } ''
-    install -Dm644 ${assets}/com.steampowered.SteamOSManager1.conf \
+    install -Dm644 ${steamosManagerStubDbusPolicy} \
       "$out/share/dbus-1/system.d/com.steampowered.SteamOSManager1.conf"
     install -Dm644 ${steamosManagerStubDbusService} \
       "$out/share/dbus-1/system-services/com.steampowered.SteamOSManager1.service"
@@ -205,20 +212,16 @@ in
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
-    # Install D-Bus service files via activation script (guaranteed to work)
-    system.activationScripts.steam-session-dbus-services = ''
-      mkdir -p /usr/share/dbus-1/services /usr/share/dbus-1/system-services
-      cp -f ${steamosManagerStubDbus}/share/dbus-1/services/* /usr/share/dbus-1/services/ 2>/dev/null || true
-      cp -f ${steamosManagerStubDbus}/share/dbus-1/system-services/* /usr/share/dbus-1/system-services/ 2>/dev/null || true
-    '';
-
     # Also ensure the session binary is available for user bus activation
     environment.systemPackages = [ steamosSessionSelect ];
 
     systemd.services.steamos-manager-stub = {
       description = "Minimal SteamOSManager1 D-Bus service (session switching + power profiles)";
       wantedBy = [ "multi-user.target" ];
-      after = [ "dbus.service" "powerstation.service" ];
+      after = [
+        "dbus.service"
+        "powerstation.service"
+      ];
       requires = [ "dbus.service" ];
       path = [
         pkgs.systemd

@@ -25,7 +25,6 @@
     # ../../system/hardware/network-hardened.nix
     ../../system/hardware/nuphy.nix
     ../../system/hardware/nvidia.nix
-    ../../system/hardware/power.nix
 
     # Services
     ../../system/services/audio.nix
@@ -66,6 +65,8 @@
     };
 
     fstrim.enable = true;
+    upower.enable = true;
+    power-profiles-daemon.enable = true;
 
     # Control de curva/ventilación de GPU y RGB
     lact.enable = true;
