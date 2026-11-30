@@ -8,7 +8,6 @@ _:
 
     packages = [
       "org.vinegarhq.Sober"
-      "org.blender.Blender"
     ];
   };
 }

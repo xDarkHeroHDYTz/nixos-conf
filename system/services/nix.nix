@@ -1,4 +1,4 @@
-_:
+_: 
 
 {
   nix = {
@@ -6,14 +6,6 @@ _:
       experimental-features = [
         "nix-command"
         "flakes"
-      ];
-      # Cache con paquetes NVIDIA CUDA.
-      # cache.nixos.org ya viene por defecto; solo agregamos la de CUDA.
-      substituters = [
-        "https://cache.nixos-cuda.org"
-      ];
-      trusted-public-keys = [
-        "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
       ];
     };
 

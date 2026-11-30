@@ -63,6 +63,7 @@ in
 
       # --- MULTIMEDIA (AUDIO, VIDEO, IMAGEN Y EDICIÓN) ---
       audacity
+      blender
       cadcraft
       cliamp
       designcraft
@@ -102,10 +103,7 @@ in
   };
 
   programs = {
-    btop = {
-      enable = true;
-      package = pkgs.btop.override { cudaSupport = true; };
-    };
+    btop.enable = true;
     cava.enable = true;
     lazygit.enable = true;
     mpv.enable = true;
@@ -115,9 +113,6 @@ in
     gh.enable = true;
     imv.enable = true;
     yt-dlp.enable = true;
-    obs-studio = {
-      enable = true;
-      package = pkgs.obs-studio.override { cudaSupport = true; };
-    };
+    obs-studio.enable = true;
   };
 }
