@@ -72,7 +72,7 @@ run_switch() {
 run_switch 0
 grep -q '^restart display-manager.service$' "$tmp/calls"
 grep -q 'Switch to desktop complete' "$tmp/log"
-grep -q 'TargetDevices as gamepad mouse keyboard' "$tmp/targets"
+grep -q 'SetTargetDevices as 3 gamepad mouse keyboard' "$tmp/targets"
 
 # Gaming Mode: Steam gets its single deck-uhid controller again.
 : > "$tmp/log"
@@ -81,7 +81,7 @@ grep -q 'TargetDevices as gamepad mouse keyboard' "$tmp/targets"
 MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
   PATH="$mock:$PATH" \
   bash "$test_script" gaming "" plasma steam lisandro
-grep -q 'TargetDevices as deck-uhid mouse keyboard' "$tmp/targets"
+grep -q 'SetTargetDevices as 3 deck-uhid mouse keyboard' "$tmp/targets"
 
 # Failure: no success message and a non-zero exit code.
 : > "$tmp/log"

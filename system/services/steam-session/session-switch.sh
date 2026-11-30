@@ -106,10 +106,10 @@ case "$TARGET" in
   gaming) TARGETS=(deck-uhid mouse keyboard) ;;
 esac
 log "Setting InputPlumber targets for ${TARGET}: ${TARGETS[*]}"
-busctl set-property org.shadowblip.InputPlumber \
+busctl call org.shadowblip.InputPlumber \
   /org/shadowblip/InputPlumber/CompositeDevice0 \
-  org.shadowblip.Input.CompositeDevice TargetDevices as \
-  "${TARGETS[@]}" || log "WARNING: could not set InputPlumber targets"
+  org.shadowblip.Input.CompositeDevice SetTargetDevices as \
+  "${#TARGETS[@]}" "${TARGETS[@]}" || log "WARNING: could not set InputPlumber targets"
 
 # Restart the display manager. ExecStartPre rewrites the SDDM autologin
 # session based on /run/steam-session, and Relogin=true logs the user in again.
