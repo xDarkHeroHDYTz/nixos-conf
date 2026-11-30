@@ -10,7 +10,9 @@ Provides:
 Introspection XML lists only the interfaces implemented here.
 """
 
+import os
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -18,6 +20,14 @@ import dbus
 import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
+
+# Wayland protocol for gamescope reshade
+try:
+    from wayland.client import Display, Protocol
+    from wayland.protocol import wayland
+    WAYLAND_AVAILABLE = True
+except ImportError:
+    WAYLAND_AVAILABLE = False
 
 BUS_NAME = "com.steampowered.SteamOSManager1"
 OBJECT_PATH = "/com/steampowered/SteamOSManager1"
@@ -48,6 +58,71 @@ CHARGE_LIMIT_PATH = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
 
 # Night mode shader path (installed via Nix)
 NIGHT_MODE_SHADER = "/run/current-system/sw/share/gamescope/reshade/Shaders/night-mode.fx"
+
+# Wayland protocol XML for gamescope_reshade (embedded to avoid file dependency)
+RESHADE_PROTOCOL_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="gamescope_reshade">
+  <interface name="gamescope_reshade" version="1">
+    <request name="destroy" type="destructor"></request>
+    <request name="set_effect"><arg name="path" type="string"/></request>
+    <event name="effect_ready"><arg name="effect_path" type="string"/></event>
+    <request name="enable_effect"></request>
+    <request name="set_uniform_variable"><arg name="key" type="string"/><arg name="value" type="array"/></request>
+    <request name="disable_effect"></request>
+  </interface>
+</protocol>"""
+
+
+def _set_gamescope_reshade_uniform(key: str, value: float) -> bool:
+    """Send a uniform value to gamescope via the gamescope_reshade Wayland protocol."""
+    if not WAYLAND_AVAILABLE:
+        log("pywayland not available, cannot set gamescope reshade uniform")
+        return False
+
+    wayland_display = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+    try:
+        display = Display(wayland_display)
+        display.connect()
+
+        # Create protocol from XML
+        protocol = Protocol(display)
+        protocol.add_xml(RESHADE_PROTOCOL_XML)
+
+        # Get registry and bind to gamescope_reshade
+        registry = display.get_registry()
+        reshade_global = None
+
+        def registry_global(name, interface, version):
+            nonlocal reshade_global
+            if interface == "gamescope_reshade":
+                reshade_global = registry.bind(name, protocol.gamescope_reshade, version)
+
+        registry.dispatcher["global"] = registry_global
+        display.dispatch(block=True)
+        display.roundtrip()
+
+        if reshade_global is None:
+            log("gamescope_reshade global not found")
+            display.disconnect()
+            return False
+
+        # Pack float value as array (wl_array format: 4-byte size + data)
+        value_bytes = struct.pack("f", value)
+        wl_array = bytearray(4 + len(value_bytes))
+        struct.pack_into("I", wl_array, 0, len(value_bytes))
+        wl_array[4:] = value_bytes
+
+        reshade_global.set_uniform_variable(key, wl_array)
+        display.dispatch(block=True)
+        display.roundtrip()
+
+        log(f"sent {key}={value} to gamescope via Wayland")
+        display.disconnect()
+        return True
+
+    except Exception as e:
+        log(f"failed to set gamescope reshade uniform: {e}")
+        return False
 
 OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
 "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
@@ -466,9 +541,12 @@ class SteamOSManager(dbus.service.Object):
             log(f"unknown color profile {profile!r}, ignoring")
             return
         self._color_profile = str(profile)
-        # In a real implementation, this would apply the shader via gamescope
-        # For now, we just track the state; gamescope restart applies the shader
-        log(f"color profile set to {profile} (requires gamescope restart)")
+        # Enable/disable night mode shader via Wayland
+        if profile == "night":
+            _set_gamescope_reshade_uniform("enableNightMode", 1.0)
+        else:
+            _set_gamescope_reshade_uniform("enableNightMode", 0.0)
+        log(f"color profile set to {profile}")
         self.PropertiesChanged(
             DISPLAY_IFACE,
             {"ColorProfile": dbus.String(profile)},
@@ -487,6 +565,8 @@ class SteamOSManager(dbus.service.Object):
             return
         self._color_temperature = temperature
         log(f"color temperature set to {temperature}K")
+        # Push to gamescope via Wayland protocol so shader updates immediately
+        _set_gamescope_reshade_uniform("colorTemperature", float(temperature))
         self.PropertiesChanged(
             DISPLAY_IFACE,
             {"ColorTemperature": dbus.Int32(temperature)},
