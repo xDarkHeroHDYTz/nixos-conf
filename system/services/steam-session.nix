@@ -83,16 +83,9 @@ let
     install -Dm644 ${steamosManagerStubSessionService} \
       "$out/share/dbus-1/services/com.steampowered.SteamOSManager1.service"
   '';
-  # Night mode shader for gamescope (installed at runtime to avoid rebuilding gamescope)
+  # No-op shader used only to force gamescope through the compositor, where
+  # its native night-mode LUT works (direct scan-out bypasses it).
   nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
-
-  # systemd oneshot service to install the shader into gamescope's reshade directory
-  # gamescope looks in $HOME/.local/share/gamescope/reshade/Shaders/ first (user-writable)
-  # Use absolute path since $HOME is not set in systemd user services
-  nightModeShaderInstall = pkgs.writeShellScriptBin "install-night-mode-shader" ''
-    mkdir -p /home/${cfg.user}/.local/share/gamescope/reshade/Shaders
-    cp ${nightModeShader} /home/${cfg.user}/.local/share/gamescope/reshade/Shaders/night-mode.fx
-  '';
 
 in
 {
@@ -224,17 +217,11 @@ in
     # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
-    # Install night mode shader at runtime (avoids rebuilding gamescope from source)
-    # Runs as user service to write to $HOME/.local/share/gamescope/reshade/Shaders/
-    systemd.user.services.install-night-mode-shader = {
-      description = "Install night mode ReShade shader for gamescope";
-      wantedBy = [ "default.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${nightModeShaderInstall}";
-        RemainAfterExit = true;
-      };
-    };
+    # Place the shader where gamescope searches for ReShade effects.
+    systemd.tmpfiles.rules = [
+      "d /home/${cfg.user}/.local/share/gamescope/reshade/Shaders 0755 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+      "L+ /home/${cfg.user}/.local/share/gamescope/reshade/Shaders/night-mode.fx - - - - ${nightModeShader}"
+    ];
 
     # Also ensure the session binary is available for user bus activation
     environment.systemPackages = [ steamosSessionSelect ];

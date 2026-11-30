@@ -7,12 +7,12 @@ uniform float colorTemperature <
     ui_max = 10000;
     ui_step = 100;
     ui_label = "Color Temperature (K)";
-> = 4000.0;
+> = 6500.0;
 
 uniform bool enableNightMode <
     ui_type = "checkbox";
     ui_label = "Enable Night Mode";
-> = true;
+> = false;
 
 float3 temperatureToRGB(float temp) {
     temp = temp / 100.0;

@@ -23,9 +23,11 @@ let
     "-r"
     "120"
     "--adaptive-sync"
-    # Direct scan-out bypasses gamescope's color management, so night mode
-    # only works when everything goes through the compositor.
-    "--force-composition"
+    # Direct scan-out bypasses gamescope's color management. Loading any
+    # ReShade effect forces composition, which lets the native night-mode LUT
+    # apply; this shader itself is a no-op.
+    "--reshade-effect"
+    "night-mode.fx"
   ];
 
   gamescopeEnv = {
