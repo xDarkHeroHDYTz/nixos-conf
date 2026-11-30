@@ -12,7 +12,6 @@ in
 
     # Configuracion de programas
     ../../home/pkgconf/cybersecurity.nix
-    ../../home/pkgconf/gaming-variables.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix
