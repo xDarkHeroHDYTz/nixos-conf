@@ -134,7 +134,7 @@ int main(void)
             last_amount = amount;
 
             float temperature = 6500.0f - 3000.0f * amount;
-            uint8_t enabled = amount > 0.001f;
+            uint32_t enabled = amount > 0.001f;
 
             set_uniform("colorTemperature", &temperature, sizeof(temperature));
             set_uniform("enableNightMode", &enabled, sizeof(enabled));
