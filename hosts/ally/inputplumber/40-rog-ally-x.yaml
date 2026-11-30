@@ -102,9 +102,9 @@ options:
   auto_manage: true
 
 target_devices:
+  # Gaming Mode default. Desktop Mode adds a normal SDL gamepad in
+  # system/services/steam-session/session-switch.sh.
   - deck-uhid
-  # Plasma's Game Controller KCM needs a normal SDL gamepad.
-  - gamepad
   - mouse
   - keyboard
 

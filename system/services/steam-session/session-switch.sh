@@ -99,6 +99,18 @@ if [ "$TARGET" = "desktop" ]; then
   pkill -KILL -u "$USER_NAME" -f 'steamwebhelper' >/dev/null 2>&1 || true
 fi
 
+# Expose exactly one gamepad identity. Steam needs deck-uhid in Gaming Mode;
+# Plasma needs a standard SDL gamepad in Desktop Mode.
+case "$TARGET" in
+  desktop) TARGETS=(gamepad mouse keyboard) ;;
+  gaming) TARGETS=(deck-uhid mouse keyboard) ;;
+esac
+log "Setting InputPlumber targets for ${TARGET}: ${TARGETS[*]}"
+busctl set-property org.shadowblip.InputPlumber \
+  /org/shadowblip/InputPlumber/CompositeDevice0 \
+  org.shadowblip.Input.CompositeDevice TargetDevices as \
+  "${TARGETS[@]}" || log "WARNING: could not set InputPlumber targets"
+
 # Restart the display manager. ExecStartPre rewrites the SDDM autologin
 # session based on /run/steam-session, and Relogin=true logs the user in again.
 log "Restarting display-manager for ${SESSION}"

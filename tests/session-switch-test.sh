@@ -47,6 +47,10 @@ if [ "${FAIL_RESTART:-0}" = "1" ] && [ "${1:-}" = "restart" ]; then
   exit 1
 fi
 EOF
+cat > "$mock/busctl" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_TARGETS"
+EOF
 chmod +x "$mock"/*
 
 cat > "$tmp/fail-conf" <<'EOF'
@@ -58,7 +62,8 @@ chmod +x "$tmp/fail-conf"
 run_switch() {
   : > "$tmp/log"
   : > "$tmp/calls"
-  MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" \
+  : > "$tmp/targets"
+  MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
     PATH="$mock:$PATH" FAIL_RESTART="$1" \
     bash "$test_script" desktop "" plasma steam lisandro
 }
@@ -67,11 +72,22 @@ run_switch() {
 run_switch 0
 grep -q '^restart display-manager.service$' "$tmp/calls"
 grep -q 'Switch to desktop complete' "$tmp/log"
+grep -q 'TargetDevices as gamepad mouse keyboard' "$tmp/targets"
+
+# Gaming Mode: Steam gets its single deck-uhid controller again.
+: > "$tmp/log"
+: > "$tmp/calls"
+: > "$tmp/targets"
+MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
+  PATH="$mock:$PATH" \
+  bash "$test_script" gaming "" plasma steam lisandro
+grep -q 'TargetDevices as deck-uhid mouse keyboard' "$tmp/targets"
 
 # Failure: no success message and a non-zero exit code.
 : > "$tmp/log"
 : > "$tmp/calls"
-if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" PATH="$mock:$PATH" FAIL_RESTART=1 \
+: > "$tmp/targets"
+if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" FAIL_RESTART=1 \
   bash "$test_script" desktop "" plasma steam lisandro; then
   echo "switch should fail when display-manager restart fails" >&2
   exit 1
@@ -85,7 +101,8 @@ fi
 # Failure: SDDM override write fails and no service is touched.
 : > "$tmp/log"
 : > "$tmp/calls"
-if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" PATH="$mock:$PATH" \
+: > "$tmp/targets"
+if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" \
   bash "$test_script" desktop "$tmp/fail-conf" plasma steam lisandro; then
   echo "switch should fail when SDDM override write fails" >&2
   exit 1
