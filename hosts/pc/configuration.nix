@@ -86,6 +86,8 @@
   boot.resumeDevice = "/dev/mapper/luks-2cf93f25-4b7b-4667-ba82-c2c25890cd2c";
 
   boot.kernelParams = [
+    # Evita que el NVMe entre en estados APST de los que tarda ~20-40s en despertar.
+    "nvme_core.default_ps_max_latency_us=0"
     "split_lock_detect=off"
     # El fbdev de nvidia-drm reserva el framebuffer con el modo más grande
     # (3840x2160 del LG) pero dibuja la consola con el modo más chico
