@@ -21,9 +21,8 @@
     # Hardware
     ../../system/hardware/audient.nix
     ../../system/hardware/bluetooth.nix
-    # ../../system/hardware/network-hardened.nix
+    ../../system/hardware/network-hardened.nix
     # ../../system/hardware/nuphy.nix
-    # ../../system/hardware/nvidia.nix
 
     # Services
     ../../system/services/audio.nix
