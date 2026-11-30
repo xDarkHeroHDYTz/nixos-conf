@@ -23,8 +23,9 @@ let
     "-r"
     "120"
     "--adaptive-sync"
-    "--reshade-effect"
-    "night-mode"
+    # Direct scan-out bypasses gamescope's color management, so night mode
+    # only works when everything goes through the compositor.
+    "--force-composition"
   ];
 
   gamescopeEnv = {

@@ -1,24 +1,5 @@
 { pkgs, ... }:
 
-let
-  cachyos = pkgs.linuxPackages_cachyos;
-  # SteamOS/Bazzite enable the AMD private color properties, which gamescope
-  # needs for night mode. CachyOS ships them disabled, so re-enable the option
-  # in its generated kernel config.
-  amdColorConfig = (pkgs.runCommand "linux-cachyos-config-amd-color" { } ''
-    sed 's/^# CONFIG_AMD_PRIVATE_COLOR is not set$/CONFIG_AMD_PRIVATE_COLOR=y/' \
-      ${cachyos.kernel.configfile} > $out
-  '').overrideAttrs (_: {
-    src = cachyos.kernel.configfile.src;
-    extraVerPatch = cachyos.kernel.configfile.extraVerPatch;
-    meta = cachyos.kernel.configfile.meta;
-    passthru = cachyos.kernel.configfile.passthru;
-  });
-  amdColorKernel = cachyos.kernel.override {
-    configfile = amdColorConfig;
-    config = cachyos.kernel.config // { CONFIG_AMD_PRIVATE_COLOR = "y"; };
-  };
-in
 {
   imports = [
     ./hardware-configuration.nix
@@ -113,9 +94,6 @@ in
   };
 
   # --- KERNEL AND SYSCTL ---
-  boot.kernelPackages = pkgs.lib.mkForce (
-    cachyos.extend (_final: _prev: { kernel = amdColorKernel; })
-  );
   boot.kernelParams = [
     "mem_sleep_default=deep"
     "amd_pstate=active"
