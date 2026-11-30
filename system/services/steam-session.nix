@@ -86,9 +86,10 @@ let
   nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
 
   # systemd oneshot service to install the shader into gamescope's reshade directory
+  # gamescope looks in $HOME/.local/share/gamescope/reshade/Shaders/ first (user-writable)
   nightModeShaderInstall = pkgs.writeShellScriptBin "install-night-mode-shader" ''
-    mkdir -p /usr/share/gamescope/reshade/Shaders
-    cp ${nightModeShader} /usr/share/gamescope/reshade/Shaders/night-mode.fx
+    mkdir -p $HOME/.local/share/gamescope/reshade/Shaders
+    cp ${nightModeShader} $HOME/.local/share/gamescope/reshade/Shaders/night-mode.fx
   '';
 
 in
@@ -222,10 +223,10 @@ in
     services.dbus.packages = [ steamosManagerStubDbus ];
 
     # Install night mode shader at runtime (avoids rebuilding gamescope from source)
-    systemd.services.install-night-mode-shader = {
+    # Runs as user service to write to $HOME/.local/share/gamescope/reshade/Shaders/
+    systemd.user.services.install-night-mode-shader = {
       description = "Install night mode ReShade shader for gamescope";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "local-fs.target" ];
+      wantedBy = [ "default.target" ];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${nightModeShaderInstall}";
