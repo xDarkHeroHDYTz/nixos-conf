@@ -3,7 +3,13 @@
 {
   # WARP: su check DNS interno (connectivity-check.warp-svc.) solo lo responde
   # su proxy en 127.0.2.2; "resolve" primero lo manda al DNS del router y falla.
-  system.nssDatabases.hosts = lib.mkForce [ "files" "dns" "mymachines" "resolve" "myhostname" ];
+  system.nssDatabases.hosts = lib.mkForce [
+    "files"
+    "dns"
+    "mymachines"
+    "resolve"
+    "myhostname"
+  ];
 
   networking = {
     wireguard.enable = true;
@@ -76,13 +82,12 @@
               return 1
             end
             set -l ssid (nmcli -g 802-11-wireless.ssid connection show "$conn" | head -1)
-            echo "▸ Marcando '"$conn"' como SEGURA (trusted + MAC permanente)..."
+            echo "▸ Marcando '"$conn"' como SEGURA (nixos-fw-default + MAC permanente)..."
             nmcli connection modify "$conn" connection.zone nixos-fw-default
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address permanent
-            nmcli connection modify "$conn" wifi.mac-address-randomization 0
             nmcli connection down "$conn"; and nmcli connection up "$conn"
             echo "✓ '"$conn"' ahora es SEGURA"
-            echo "  Zona: nixos-fw-default (trusted)"
+            echo "  Zona: nixos-fw-default"
             echo "  MAC: permanente (aleatorización desactivada)"
             firewall-cmd --get-active-zones
             if command -q warp-cli
@@ -103,7 +108,6 @@
             echo "▸ Marcando '"$conn"' como INSEGURA (drop + MAC aleatoria)..."
             nmcli connection modify "$conn" connection.zone ""
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address ""
-            nmcli connection modify "$conn" wifi.mac-address-randomization 1
             nmcli connection down "$conn"; and nmcli connection up "$conn"
             echo "✓ '"$conn"' ahora es INSEGURA"
             echo "  Zona: drop (pública)"
@@ -125,13 +129,12 @@
             end
             set -l zone (nmcli -g connection.zone connection show "$conn")
             set -l mac_mode (nmcli -g 802-11-wireless.cloned-mac-address connection show "$conn")
-            set -l rand_mode (nmcli -g wifi.mac-address-randomization connection show "$conn")
             echo "Conexión: "$conn
             echo "Zona firewalld: "$zone
             if test "$mac_mode" = "permanent"
-              echo "MAC: permanente (aleatorización: "$rand_mode")"
+              echo "MAC: permanente"
             else
-              echo "MAC: aleatoria (aleatorización: "$rand_mode")"
+              echo "MAC: aleatoria (global)"
             end
             firewall-cmd --get-active-zones
           '';
