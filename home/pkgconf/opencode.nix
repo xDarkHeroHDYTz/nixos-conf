@@ -3,6 +3,7 @@
 let
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
+  geminiKeyPath = config.sops.secrets."gemini_api_key".path;
 
   filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
@@ -89,6 +90,14 @@ in
               "HTTP-Referer" = "https://opencode.ai";
               "X-Title" = "OpenCode";
             };
+          };
+        };
+
+        google = {
+          npm = "@ai-sdk/google";
+          name = "Google";
+          options = {
+            apiKey = "{file:${geminiKeyPath}}";
           };
         };
       };
