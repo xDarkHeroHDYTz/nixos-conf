@@ -1,5 +1,9 @@
-{ ... }:
+{ lib, ... }:
 
+let
+  homeFile = ./lisandro.nix;
+  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -100,27 +104,23 @@
   ];
 
   # --- USUARIOS Y HOME MANAGER ---
-  users.users = {
-    "lisandro" = {
-      isNormalUser = true;
-      description = "Lisandro Julian Roldán Barbato";
-      extraGroups = [
-        "wheel"
-        "networkmanager"
-        "kvm"
-        "libvirtd"
-        "render"
-        "video"
-        "audio"
-        "gamemode"
-        "i2c"
-      ];
-    };
+  users.users.${usuario} = {
+    isNormalUser = true;
+    description = "Lisandro Julian Roldán Barbato";
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "kvm"
+      "libvirtd"
+      "render"
+      "video"
+      "audio"
+      "gamemode"
+      "i2c"
+    ];
   };
 
-  home-manager.users = {
-    lisandro = import ./lisandro.nix;
-  };
+  home-manager.users.${usuario} = import homeFile;
 
   system.stateVersion = "26.05";
 }

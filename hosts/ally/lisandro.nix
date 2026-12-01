@@ -1,7 +1,12 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-  usuario = "lisandro";
+  usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
 
   # Single definition for the "Return to Gaming Mode" launcher, installed both
   # in the application menu and on the Plasma desktop. It must be executable:

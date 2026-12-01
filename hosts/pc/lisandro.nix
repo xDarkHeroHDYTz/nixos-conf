@@ -1,7 +1,12 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-  usuario = "lisandro";
+  usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
 in
 {
   imports = [

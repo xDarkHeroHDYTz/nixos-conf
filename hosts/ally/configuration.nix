@@ -1,5 +1,9 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
+let
+  homeFile = ./lisandro.nix;
+  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -43,7 +47,7 @@
   # from the "Return to Gaming Mode" desktop icon.
   services.steam-session = {
     enable = true;
-    user = "lisandro";
+    user = usuario;
     gamingSession = "steam";
     desktopSession = "plasma";
     deviceModel = "ROG Ally X";
@@ -133,27 +137,23 @@
   };
 
   # --- USERS AND HOME MANAGER ---
-  users.users = {
-    "lisandro" = {
-      isNormalUser = true;
-      description = "Lisandro Julian Roldán Barbato";
-      extraGroups = [
-        "wheel"
-        "networkmanager"
-        "kvm"
-        "render"
-        "video"
-        "audio"
-        "gamemode"
-        "i2c"
-        "input"
-      ];
-    };
+  users.users.${usuario} = {
+    isNormalUser = true;
+    description = "Lisandro Julian Roldán Barbato";
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "kvm"
+      "render"
+      "video"
+      "audio"
+      "gamemode"
+      "i2c"
+      "input"
+    ];
   };
 
-  home-manager.users = {
-    lisandro = import ./lisandro.nix;
-  };
+  home-manager.users.${usuario} = import homeFile;
 
   system.stateVersion = "26.05";
 }

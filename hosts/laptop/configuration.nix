@@ -1,5 +1,9 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
+let
+  homeFile = ./lisandro.nix;
+  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -184,28 +188,24 @@
   };
 
   # --- USUARIOS Y PROGRAMAS ---
-  users.users = {
-    "lisandro" = {
-      isNormalUser = true;
-      description = "Lisandro Julian Roldán Barbato";
-      extraGroups = [
-        "wheel"
-        "networkmanager"
-        "kvm"
-        "libvirtd"
-        "render"
-        "video"
-        "audio"
-        "gamemode"
-        "i2c"
-        "wireshark"
-      ];
-    };
+  users.users.${usuario} = {
+    isNormalUser = true;
+    description = "Lisandro Julian Roldán Barbato";
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "kvm"
+      "libvirtd"
+      "render"
+      "video"
+      "audio"
+      "gamemode"
+      "i2c"
+      "wireshark"
+    ];
   };
 
-  home-manager.users = {
-    lisandro = import ./lisandro.nix;
-  };
+  home-manager.users.${usuario} = import homeFile;
 
   programs.wireshark = {
     enable = true;
