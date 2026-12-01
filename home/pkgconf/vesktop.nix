@@ -12,8 +12,7 @@ _:
       enableSplashScreen = false;
       splashTheming = false;
       arRPC = true;
-      # "Microphone workaround": comparte el audio del escritorio al compartir pantalla.
-      audio.workaround = true;
+      audio.workaround = true; # No comparte el microfono al compartir pantalla con el audio del escritorio.
     };
 
     vencord = {
