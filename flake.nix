@@ -37,11 +37,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # nixos-millennium = {
-    #   url = "github:re1n0/nixos-millennium";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-
     nur.url = "github:nix-community/NUR";
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
@@ -86,7 +81,6 @@
             inputs.chaotic.nixosModules.default
             inputs.lanzaboote.nixosModules.lanzaboote
             inputs.stylix.nixosModules.stylix
-            # inputs.nixos-millennium.nixosModules.default
             inputs.nix-flatpak.nixosModules.nix-flatpak
 
             home-manager.nixosModules.home-manager
