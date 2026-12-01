@@ -164,7 +164,7 @@ in
 
       autoLogin = {
         enable = true;
-        user = cfg.user;
+        inherit (cfg) user;
       };
 
       sddm = {
@@ -245,7 +245,9 @@ in
 
     # Place the shader where gamescope searches for ReShade effects.
     systemd.tmpfiles.rules = [
-      "d /home/${cfg.user}/.local/share/gamescope/reshade/Shaders 0755 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+      "d /home/${cfg.user}/.local/share/gamescope/reshade/Shaders 0755 ${cfg.user} ${
+        config.users.users.${cfg.user}.group
+      } -"
       "L+ /home/${cfg.user}/.local/share/gamescope/reshade/Shaders/night-mode.fx - - - - ${nightModeShader}"
     ];
 

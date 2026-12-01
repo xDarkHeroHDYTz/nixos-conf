@@ -32,7 +32,9 @@
   nixpkgs.config.cudaSupport = true;
 
   nix.settings.substituters = [ "https://cache.nixos-cuda.org" ];
-  nix.settings.trusted-public-keys = [ "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=" ];
+  nix.settings.trusted-public-keys = [
+    "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+  ];
 
   programs.gamemode.settings.gpu.nv_powermizer_mode = 1; # Fuerza "Prefer Maximum Performance" en GPU dedicada solo al jugar
 }

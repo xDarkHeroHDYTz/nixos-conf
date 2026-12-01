@@ -204,7 +204,10 @@ in
       exec = "photocraft --control 7878 --control-token-file ${artcraftTokenPath} %U";
       icon = "ai.storyteller.photocraft";
       terminal = false;
-      categories = [ "Graphics" "Photography" ];
+      categories = [
+        "Graphics"
+        "Photography"
+      ];
     };
 
     "ai.storyteller.filmcraft" = {
@@ -213,7 +216,10 @@ in
       exec = "${filmcraftControlLauncher} %U";
       icon = "ai.storyteller.filmcraft";
       terminal = false;
-      categories = [ "AudioVideo" "Video" ];
+      categories = [
+        "AudioVideo"
+        "Video"
+      ];
     };
 
     "ai.storyteller.cadcraft" = {
@@ -222,7 +228,10 @@ in
       exec = "cadcraft --control 7880 %U";
       icon = "ai.storyteller.cadcraft";
       terminal = false;
-      categories = [ "Graphics" "Engineering" ];
+      categories = [
+        "Graphics"
+        "Engineering"
+      ];
     };
 
     "ai.storyteller.vectorcraft" = {
@@ -231,7 +240,10 @@ in
       exec = "${pkgs.coreutils}/bin/env VECTORCRAFT_CONTROL_PORT=7979 vectorcraft --control 7979 %U";
       icon = "ai.storyteller.vectorcraft";
       terminal = false;
-      categories = [ "Graphics" "VectorGraphics" ];
+      categories = [
+        "Graphics"
+        "VectorGraphics"
+      ];
     };
 
     "ai.storyteller.effectcraft" = {
@@ -240,7 +252,10 @@ in
       exec = "effectcraft --control 7881 %U";
       icon = "ai.storyteller.effectcraft";
       terminal = false;
-      categories = [ "Graphics" "Video" ];
+      categories = [
+        "Graphics"
+        "Video"
+      ];
     };
 
     "ai.storyteller.lightcraft" = {
@@ -249,7 +264,10 @@ in
       exec = "lightcraft --control 7882 %U";
       icon = "ai.storyteller.lightcraft";
       terminal = false;
-      categories = [ "Graphics" "3DGraphics" ];
+      categories = [
+        "Graphics"
+        "3DGraphics"
+      ];
     };
 
     "ai.storyteller.soundcraft" = {
@@ -258,7 +276,10 @@ in
       exec = "soundcraft --control 7883 %U";
       icon = "ai.storyteller.soundcraft";
       terminal = false;
-      categories = [ "AudioVideo" "Audio" ];
+      categories = [
+        "AudioVideo"
+        "Audio"
+      ];
     };
 
     "ai.storyteller.designcraft" = {
@@ -267,7 +288,10 @@ in
       exec = "designcraft --control 7884 %U";
       icon = "ai.storyteller.designcraft";
       terminal = false;
-      categories = [ "Graphics" "2DGraphics" ];
+      categories = [
+        "Graphics"
+        "2DGraphics"
+      ];
     };
   };
 
