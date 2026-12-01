@@ -179,7 +179,25 @@ in
     "i915.enable_psr=1"
     "i915.fastboot=1"
     "nmi_watchdog=0"
+    # Fix brillo teclado baja brillo pantalla (Acer Predator PT515-51)
+    "video.use_native_backlight=1"
+    "acpi_backlight=native"
   ];
+
+  # --- UDEV HWDB: Fix teclas brillo teclado (Predator PT515-51) ---
+  # Subir brillo teclado emitía bajar brillo pantalla (0x87)
+  # Bajar brillo teclado no emitía nada
+  # Re-mapea scancodes a kbdillumup/kbdillumdown e ignora los que chocan
+  # Códigos inferidos de entrada PH 315-52; verificado en esta unidad
+  services.udev.extraHwdb = ''
+    # Acer Predator PT515-51
+    evdev:atkbd:dmi:bvn*:bvr*:bd*:svnAcer*:pnPredatorPT515-51:*
+     KEYBOARD_KEY_ef=kbdillumup       # Fn+F10 / subir brillo teclado (era brightnessdown)
+     KEYBOARD_KEY_f0=kbdillumdown     # Fn+F9 / bajar brillo teclado
+     KEYBOARD_KEY_ce=unknown          # Fn+Right - también emitido por acpi-video, ignorar
+     KEYBOARD_KEY_d9=unknown          # también brightnessup, ignorar
+     KEYBOARD_KEY_ee=unknown          # también brightnessup, ignorar
+  '';
 
   boot.kernel.sysctl = {
     # Agrupa escrituras para reducir despertares del SSD en batería
