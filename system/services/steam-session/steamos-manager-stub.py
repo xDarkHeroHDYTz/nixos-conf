@@ -55,9 +55,13 @@ MANAGED_INTERFACES = (
 
 # Sysfs path for battery charge limit (ROG Ally X)
 CHARGE_LIMIT_PATH = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
+CHARGE_LIMIT_MIN = 10
+CHARGE_LIMIT_MAX = 100
 
-# Night mode shader path (installed via Nix)
-NIGHT_MODE_SHADER = "/run/current-system/sw/share/gamescope/reshade/Shaders/night-mode.fx"
+
+def valid_charge_limit(level):
+    """Steam only accepts a charge limit between 10 and 100 percent."""
+    return CHARGE_LIMIT_MIN <= int(level) <= CHARGE_LIMIT_MAX
 
 # Wayland protocol XML for gamescope_reshade (embedded to avoid file dependency)
 RESHADE_PROTOCOL_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -505,7 +509,7 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(BATTERY_IFACE, in_signature="i", out_signature="")
     def SetMaxChargeLevel(self, level):
         level = int(level)
-        if level < 10 or level > 100:
+        if not valid_charge_limit(level):
             log(f"invalid charge limit {level}, ignoring")
             return
         try:
@@ -522,7 +526,7 @@ class SteamOSManager(dbus.service.Object):
 
     @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
     def GetSuggestedMinimumLimit(self):
-        return dbus.Int32(10)
+        return dbus.Int32(CHARGE_LIMIT_MIN)
 
     # -- Display1 (night mode / color profiles) -----------------------------
     @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="as")

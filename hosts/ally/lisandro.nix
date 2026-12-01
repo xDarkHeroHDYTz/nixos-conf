@@ -24,7 +24,6 @@ in
 {
   imports = [
     # Program configurations
-    ../../home/pkgconf/gaming-variables.nix
     ../../home/pkgconf/mangohud.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/terminal.nix
@@ -107,10 +106,7 @@ in
     };
 
     # --- BTOP ---
-    btop = {
-      enable = true;
-      package = pkgs.btop.override { cudaSupport = false; };
-    };
+    btop.enable = true;
 
     # --- DIRENV ---
     direnv = {

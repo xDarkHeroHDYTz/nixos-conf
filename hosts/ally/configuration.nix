@@ -89,7 +89,6 @@
     extraPackages = with pkgs; [
       vulkan-loader
       libva
-      intel-media-driver
     ];
   };
 

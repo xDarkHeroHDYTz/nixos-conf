@@ -48,12 +48,6 @@ let
     # writable temp config that Steam rewrites to show/hide the QAM overlay.
   };
 
-  # Steam's Game Mode volume OSD reacts to the volume keys but its CEF audio
-  # service only implements the actual change on SteamOS, so nothing happens
-  # here. The EC reports the keys as ordinary keys on the AT keyboard, which
-  # nothing grabs, so we can adjust the sink ourselves.
-  # shortcut: the device is found by the AT keyboard's name and needs the user
-  # in the "input" group; revisit if the EC ever moves the keys elsewhere.
   volumeKeys = pkgs.writeShellApplication {
     name = "volume-keys";
     runtimeInputs = with pkgs; [
@@ -61,68 +55,7 @@ let
       coreutils
       procps
     ];
-    text = ''
-      dev=
-      for name in /sys/class/input/event*/device/name; do
-        if [ "$(< "$name")" = "AT Translated Set 2 keyboard" ]; then
-          dev=/dev/input/$(basename "$(dirname "$(dirname "$name")")")
-        fi
-      done
-      [ -n "$dev" ] || { echo "no AT keyboard found" >&2; exit 1; }
-
-      # steam-gamescope is the Gaming Mode session script; in Desktop Mode
-      # Plasma already handles these keys.
-      in_gaming_mode() { pgrep -x steam-gamescope > /dev/null; }
-
-      step() {
-        case $1 in
-          115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
-          114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
-        esac
-      }
-
-      # od keeps the 24-byte input_event structs aligned and line buffering
-      # makes each one readable on its own, so the read timeout below doubles as
-      # a "still held" tick. The EC sends one press and one release only, hence
-      # the software ramp instead of relying on kernel autorepeat.
-      exec 3< <(stdbuf -oL od -An -v -tu1 -w24 < "$dev")
-
-      held=0
-      delay=3600 # effectively blocking; shortened only while a key is held
-      while :; do
-        if IFS= read -r -t "$delay" -u 3 row; then
-          read -r -a f <<< "$row"
-          [ "''${#f[@]}" -eq 24 ] || continue
-          [ $(( f[16] + f[17] * 256 )) -eq 1 ] || continue # EV_KEY
-          code=$(( f[18] + f[19] * 256 ))
-          if [ "''${f[20]}" -eq 0 ]; then # release
-            held=0
-            delay=3600
-            continue
-          fi
-          case $code in
-            113 | 114 | 115) in_gaming_mode || continue ;;
-            *) continue ;;
-          esac
-          if [ "$code" -eq 113 ]; then
-            wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
-            continue
-          fi
-          held=$code
-          delay=0.15
-          step "$code"
-        else
-          rc=$?
-          [ "$rc" -gt 128 ] || break # EOF: device gone, systemd restarts us
-          if [ "$held" -ne 0 ] && in_gaming_mode; then
-            step "$held"
-          else
-            held=0
-            delay=3600
-          fi
-        fi
-      done
-    '';
+    text = builtins.readFile ./volume-keys.sh;
   };
 in
 {
@@ -145,7 +78,6 @@ in
         pkgsi686Linux.mangohud
         goverlay
         vkbasalt
-        protonup-qt
       ]
     );
 
@@ -190,8 +122,6 @@ in
 
   # --- FLATPAK GAMING APPS (complement the nixpkgs Steam install) ---
   services.flatpak.packages = lib.mkAfter [
-    "com.valvesoftware.Steam" # Flatpak Steam (alternative)
-    "net.davidotek.pupgui2" # ProtonUp-Qt
     "com.heroicgameslauncher.hgl" # Heroic
   ];
 

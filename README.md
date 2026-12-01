@@ -22,20 +22,24 @@ Configuración modular para tres hosts: **PC** (Ryzen + RTX 4070), **Laptop** (i
 │       ├── hardware-configuration.nix
 │       ├── lisandro.nix
 │       ├── theme.nix
-│       ├── ally-hardware.nix    # Hardware específico (audio, BT, touchscreen, etc.)
-│       ├── ally-gaming.nix      # Gaming stack (Gamescope, Steam, GameMode, MangoHud)
-│       ├── ally-power.nix       # Gestión energía (HHD: TDP, fan, RGB, power button)
-│       └── ally-session.nix     # Session switching (SDDM, Plasma, Gamescope, Maliit)
+│       ├── gaming.nix        # Gamescope, Steam Game Mode, teclas de volumen
+│       ├── power.nix         # PowerStation, InputPlumber, OpenGamepadUI
+│       ├── session.nix       # SDDM, Plasma de escritorio, teclado virtual
+│       └── volume-keys.sh    # Volumen en Game Mode (script con test)
+├── home/                     # Módulos de usuario
+│   ├── niri/
+│   ├── pkgconf/
+│   └── secrets/
 ├── system/                   # Módulos de sistema
 │   ├── core/
 │   ├── desktop/
 │   ├── greeter/
 │   ├── hardware/
 │   └── services/
-├── home/                     # Módulos de usuario
-│   ├── niri/
-│   ├── pkgconf/
-│   └── secrets/
+│       └── steam-session/    # Cambio Gaming/Desktop del Ally (D-Bus + scripts)
+├── scripts/
+│   └── deploy-ally.sh        # rsync + rebuild remoto del Ally
+├── tests/                    # Smoke tests de los scripts
 └── wallpapers/
 ```
 
@@ -66,8 +70,14 @@ sudo cp /etc/nixos/hardware-configuration.nix hosts/ally/
 sudo nixos-rebuild switch --flake .#pc
 # Laptop:
 sudo nixos-rebuild switch --flake .#laptop
-# Ally:
-sudo nixos-rebuild switch --flake .#ally
+# Ally (desde la PC):
+scripts/deploy-ally.sh
+```
+
+`deploy-ally.sh` usa `~/.ssh/ally_temp` por defecto y sincroniza con `rsync --delete`, así que borra en el Ally los archivos que ya no existen en el repo. La primera vez, con el SSH del Ally todavía aceptando contraseña:
+
+```bash
+ssh-copy-id -i ~/.ssh/ally_temp.pub lisandro@192.168.68.124
 ```
 
 ## Secure Boot + TPM2 (LUKS)
@@ -90,7 +100,7 @@ sbctl verify
 ## Comandos útiles
 
 ```bash
-# Actualizar flake
+# Actualizar inputs del flake (después commitear flake.lock)
 nfu         # nix flake update --flake ~/.nixos-conf
 
 # Rebuild
@@ -100,6 +110,9 @@ nrs         # nixos-rebuild switch --flake ~/.nixos-conf#$HOST
 # Limpieza
 ncg         # nix-collect-garbage -d
 nso         # nix-store --optimise -vv
+
+# Ally desde la PC
+scripts/deploy-ally.sh
 
 # Con nh (recomendado): muestra diff, limpia generaciones viejas
 nh os switch
@@ -115,14 +128,14 @@ nh os switch
 
 ## Características principales
 
-- **WM**: Niri (scrollable-tiling) con Noctalia (launcher/paneles)
-- **Estilo**: Stylix (Gruvbox-warm en PC, Nord en Laptop)
-- **Seguridad**: sops/age para secrets, firewall nftables (zona drop), DNS-over-TLS, LibreWolf hardened
-- **Gaming**: Steam + WIVRN + gamemode + mangohud + Proton (NVAPI, NTSync)
-- **Creatividad**: Artcraft suite (Photo/Film/CAD/Vector) vía MCP en OpenCode
-- **IA local**: Ollama (CUDA) en 127.0.0.1:11434
-- **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA
-- **Autoupgrade**: Diario 05:00 (solo con AC), desde este repo
+- **WM**: Niri (scrollable-tiling) con Noctalia en PC/Laptop; Plasma 6 en el Ally.
+- **Estilo**: Stylix (Gruvbox-warm en PC, Nord en Laptop y Ally).
+- **Seguridad**: sops/age para secrets, SSH solo con clave en el Ally, firewall NixOS en las tres máquinas y firewalld con zona `drop` en Laptop/Ally, DNS-over-TLS, LibreWolf hardened.
+- **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync cuando el módulo está firmado).
+- **Creatividad**: Artcraft suite (Photo/Film/CAD/Vector) vía MCP en OpenCode.
+- **IA local**: Ollama con CUDA en la PC (`127.0.0.1:11434`). Laptop y Ally no lo importan.
+- **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA en PC/Laptop.
+- **Autoupgrade**: diario 05:00 (solo con AC), desde GitHub. Los inputs se actualizan con `nfu` y se commitea `flake.lock`; un flake remoto es de solo lectura, así que hay que pushear los cambios o las máquinas siguen con `main`.
 
 ## Diferencias PC vs Laptop vs Ally
 
@@ -132,34 +145,34 @@ nh os switch
 | Monitores | 2 (1440p 180/280Hz) | 1 (1080p 144Hz) | 1 (1080p 120Hz, 7") |
 | GPU | NVIDIA RTX 4070 | RTX 2060 + Intel UHD 630 | AMD RDNA 3 (integrada) |
 | NVIDIA | open = true | open = true | N/A |
-| Energía | power-profiles-daemon | TLP + undervolt + thermald | **HHD** (TDP 5-30W, fan, RGB, power button) |
+| Energía | power-profiles-daemon | TLP + undervolt + thermald | **PowerStation** (TDP/fan/RGB) + PPD |
 | Cybersecurity tools | No | Sí | No |
 | Network Hardened | No | Sí | Sí |
 | Desktop | Niri + Noctalia | Niri + Noctalia | **Plasma 6** (touch-optimized) |
-| Gaming Session | Steam en Niri | Steam en Niri | **Gamescope** (Steam Gaming Mode) |
-| Virtual Keyboard | N/A | N/A | **Maliit** (KWin integration) |
-| Session Switching | N/A | N/A | **SDDM + DBus script** (Gaming↔Desktop) |
+| Gaming Session | Steam en Niri | Steam en Niri | **Gamescope** (Steam Game Mode) |
+| Virtual Keyboard | N/A | N/A | **SDDM qtvirtualkeyboard + plasma-keyboard** |
+| Session Switching | N/A | N/A | **steamos-session-select** (Gaming↔Desktop) |
 | Kernel | CachyOS | CachyOS | CachyOS (ASUS Armoury nativo) |
-| Sleep | deep (S3) | deep (S3) | **deep (mem_sleep_default=deep)** |
-| Audio | PipeWire | PipeWire | **CS35L41 Smart Amp (SPI)** |
-| Bluetooth | N/A | Sí | **MT7922 (Wi-Fi 6E + BT)** |
+| Sleep | — | deep (S3) | deep (`mem_sleep_default=deep`) |
+| Audio | PipeWire + Audient | PipeWire + Audient | **PipeWire + Audient** |
+| Bluetooth | No (NuPhy USB) | Sí | Sí |
 
 ## Troubleshooting
 
 - **Niri no inicia**: revisa `journalctl --user -u niri`
 - **Noctalia no aparece**: `systemctl --user status noctalia`
-- **Audio Audient**: script en `system/hardware/audient.nix` maneja suspend/resume
+- **Audio Audient**: `system/hardware/audient.nix` maneja suspend/resume del USB
 - **Teclado NuPhy**: reglas udev en `system/hardware/nuphy.nix`
 - **LUKS no desbloquea con TPM**: `systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --wipe-slot=X /dev/...` y re-enroll
 
 ### Ally-specific
 
-- **HHD no inicia / TDP no aplica**: `journalctl -u hhd@lisandro` — verifica `acpi_call` cargado (`lsmod | grep acpi_call`)
-- **Gamescope no arranca**: `journalctl --user -u steam-gamescope` — verifica `capSysNice` en `programs.gamescope`
-- **Maliit no aparece**: `KWIN_IM_SHOW_ALWAYS=1` en `environment.variables` + `qtvirtualkeyboard` instalado
-- **Audio CS35L41 silencioso**: firmware `cirrus/cs35l41-dsp1-spk-prot-*.wmfw` en `linux-firmware` + `alsa-firmware`
-- **Bluetooth MT7922 no empareja**: `btmtk` firmware en `linux-firmware` + `bluez` + experimental enabled
-- **Session switch falla**: `ally-session-switch <gaming|desktop>` manual + revisa `journalctl --user -u steam-session-switch`
-- **Power button no suspende**: HHD powerbutton plugin (logind fallback) — revisa `journalctl -u hhd@lisandro`
-- **RGB anillos no responde**: HHD controla `ally:rgb:joystick_rings` via LED class — `hhdctl get/set rgb.handheld.mode`
-- **Suspend/resume high drain**: `mem_sleep_default=deep` en kernel params — verifica `cat /sys/power/mem_sleep` = `[deep]`
+- **PowerStation no aplica TDP/fan/RGB**: `journalctl -u powerstation` — PowerStation usa ASUS WMI y `acpi_call`.
+- **Gamescope no arranca**: `journalctl --user -u gamescope-session` — verifica `capSysNice` en `programs.gamescope`.
+- **Teclado virtual no aparece**: SDDM usa `InputMethod=virtualkeyboard`; en Plasma están `qtvirtualkeyboard` y `plasma-keyboard`.
+- **Session switch falla**: `steamos-session-select gaming` o `steamos-session-select desktop` a mano; logs con `journalctl -t steam-session-switch` y el unit `steamos-session-select@<target>.service`. El icono "Return to Gaming Mode" está en el menú y en el escritorio de Plasma.
+- **Teclas de volumen no hacen nada**: solo actúan en Game Mode y el usuario debe estar en el grupo `input`; el script es `hosts/ally/volume-keys.sh` y tiene test en `tests/volume-keys-test.sh`.
+- **Power button no suspende**: logind usa `HandlePowerKey=suspend`; revisa `journalctl -u systemd-logind`.
+- **Suspend/resume con mucho consumo**: `mem_sleep_default=deep` en kernel params — verifica `cat /sys/power/mem_sleep` = `[deep]`. El autosuspend USB se guarda antes de suspender y se restaura al volver; revisa `/sys/bus/usb/devices/*/power/control` si un dispositivo queda despierto.
+- **Bluetooth no empareja**: revisa `dmesg | grep -i blue` y `systemctl status bluetooth`.
+- **Deploy del Ally falla por SSH**: la config ya es solo-clave; instala `~/.ssh/ally_temp.pub` con `ssh-copy-id` mientras la contraseña siga activa.

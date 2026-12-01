@@ -98,16 +98,23 @@ in
 
   # --- BATTERY / SUSPEND OPTIMIZATION ---
   powerManagement = {
+    # Save the current autosuspend setting before forcing devices to sleep, so
+    # resume restores it instead of leaving every USB device permanently on.
     powerDownCommands = ''
+      : > /run/usb-power-control.state
       for dev in /sys/bus/usb/devices/*/power/control; do
+        [ -e "$dev" ] || continue
+        printf '%s %s\n' "$dev" "$(cat "$dev")" >> /run/usb-power-control.state
         echo auto > "$dev" 2>/dev/null || true
       done
       iw dev wlan0 set power_save on 2>/dev/null || true
     '';
     resumeCommands = ''
-      for dev in /sys/bus/usb/devices/*/power/control; do
-        echo on > "$dev" 2>/dev/null || true
-      done
+      if [ -r /run/usb-power-control.state ]; then
+        while read -r dev value; do
+          [ -e "$dev" ] && echo "$value" > "$dev" 2>/dev/null || true
+        done < /run/usb-power-control.state
+      fi
     '';
   };
 }

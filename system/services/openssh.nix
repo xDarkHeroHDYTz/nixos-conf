@@ -6,9 +6,9 @@ _:
     settings = {
       # Seguridad básica
       PermitRootLogin = "no";
-      PasswordAuthentication = true;
-      # PasswordAuthentication = false;
-      # KbdInteractiveAuthentication = false;
+      # Solo con clave: no hay contraseña que adivinar desde la LAN.
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
       PubkeyAuthentication = true;
       AuthorizedKeysFile = ".ssh/authorized_keys";
 
@@ -78,7 +78,7 @@ _:
   users.users.lisandro = {
     openssh = {
       authorizedKeys.keys = [
-        # Las llaves se agregan via authorized_keys file o deployment
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINo6RiROXHJSqhykGtLSjmvqw400GK2VPMbBfjyZtPGL lisandro@pc"
       ];
     };
   };

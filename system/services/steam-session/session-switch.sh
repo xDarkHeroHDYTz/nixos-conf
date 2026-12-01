@@ -76,8 +76,9 @@ sid="$(loginctl list-sessions --no-legend 2>/dev/null |
 # (instead of every compositor name) avoids killing a session that SDDM may
 # already have restarted.
 case "$TARGET" in
-  desktop) OLD_COMPOSITOR='gamescope|gamescopereaper|steam-gamescope' ;;
-  gaming) OLD_COMPOSITOR='kwin_wayland|plasmashell|startplasma-wayland' ;;
+  desktop) OLD_COMPOSITOR='gamescope|gamescope-wl|gamescopereaper' ;;
+  # comm is truncated to 15 chars, so startplasma-wayland appears as startplasma-way.
+  gaming) OLD_COMPOSITOR='kwin_wayland|plasmashell|startplasma-way' ;;
 esac
 
 if [ -n "${sid:-}" ]; then
@@ -88,15 +89,16 @@ if [ -n "${sid:-}" ]; then
   loginctl terminate-session "$sid" >/dev/null 2>&1 &
   terminate_pid=$!
   sleep 1
-  pkill -KILL -u "$USER_NAME" -f "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
+  # -x matches the process name only, so a path containing "gamescope" is safe.
+  pkill -KILL -u "$USER_NAME" -x "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
   wait "$terminate_pid" 2>/dev/null || true
 fi
 
 # Belt and braces: make sure nothing from the old session keeps DRM busy.
-pkill -KILL -u "$USER_NAME" -f "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
+pkill -KILL -u "$USER_NAME" -x "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
 if [ "$TARGET" = "desktop" ]; then
   pkill -KILL -u "$USER_NAME" -x steam >/dev/null 2>&1 || true
-  pkill -KILL -u "$USER_NAME" -f 'steamwebhelper' >/dev/null 2>&1 || true
+  pkill -KILL -u "$USER_NAME" -x steamwebhelper >/dev/null 2>&1 || true
 fi
 
 # Expose exactly one gamepad identity. Steam needs deck-uhid in Gaming Mode;

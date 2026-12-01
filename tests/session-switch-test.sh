@@ -34,6 +34,7 @@ exit 0
 EOF
 cat > "$mock/pkill" <<'EOF'
 #!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_CALLS"
 exit 0
 EOF
 cat > "$mock/sleep" <<'EOF'
@@ -71,6 +72,11 @@ run_switch() {
 # Success: display-manager is restarted and the switch is reported complete.
 run_switch 0
 grep -q '^restart display-manager.service$' "$tmp/calls"
+grep -Fq -- '-KILL -u lisandro -x gamescope|gamescope-wl|gamescopereaper' "$tmp/calls"
+if grep -Fq -- ' -f ' "$tmp/calls"; then
+  echo "pkill must use -x, not -f" >&2
+  exit 1
+fi
 grep -q 'Switch to desktop complete' "$tmp/log"
 grep -q 'SetTargetDevices as 3 gamepad mouse keyboard' "$tmp/targets"
 

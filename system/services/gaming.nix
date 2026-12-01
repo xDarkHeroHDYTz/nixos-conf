@@ -31,8 +31,6 @@
       pkgsi686Linux.libva
       vulkan-loader
       pkgsi686Linux.vulkan-loader
-      vdpauinfo
-      pkgsi686Linux.vdpauinfo
 
       # Codecs / video (gstreamer 1.x)
       gst_all_1.gstreamer
