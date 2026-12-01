@@ -2,8 +2,8 @@
 """Verifica la lógica riesgosa de steamos-manager-stub.py sin D-Bus.
 
 El módulo importa dbus/gi al cargarse, así que primero se stubean. Se prueban
-constantes, helpers de validación, request_switch y el límite de carga; el
-resto de las clases D-Bus no se instancia.
+constantes, helpers de validación, request_switch y el límite de carga; las
+clases D-Bus se instancian sin __init__.
 """
 import importlib.util
 import sys
@@ -91,6 +91,7 @@ with tempfile.TemporaryDirectory() as td:
     charge = Path(td) / "charge_limit"
     charge.write_text("80")
     manager = object.__new__(stub.SteamOSManager)
+    manager._session_bus = False
     with patch.object(stub, "CHARGE_LIMIT_PATH", str(charge)):
         check(
             stub.SteamOSManager.GetMaxChargeLevel(manager).value == 80,
@@ -105,6 +106,43 @@ with tempfile.TemporaryDirectory() as td:
         check(
             charge.read_text() == "60",
             "SetMaxChargeLevel must not write an invalid limit",
+        )
+        stub.SteamOSManager.Set(
+            manager, stub.BATTERY_IFACE, "MaxChargeLevel", 70
+        )
+        check(
+            charge.read_text() == "70",
+            "Properties.Set should accept MaxChargeLevel",
+        )
+
+        # La instancia de sesión delega la escritura en el bus de sistema.
+        class FakeIface:
+            def __init__(self):
+                self.levels = []
+
+            def SetMaxChargeLevel(self, level):
+                self.levels.append(level)
+
+        class FakeBus:
+            def __init__(self, iface):
+                self.iface = iface
+
+            def get_object(self, name, path):
+                return self.iface
+
+        fake_iface = FakeIface()
+        manager._session_bus = True
+        with patch.object(
+            stub.dbus, "SystemBus", return_value=FakeBus(fake_iface), create=True
+        ), patch.object(
+            stub.dbus, "Interface", side_effect=lambda obj, iface: obj, create=True
+        ):
+            stub.SteamOSManager.Set(
+                manager, stub.BATTERY_IFACE, "MaxChargeLevel", 65
+            )
+        check(
+            fake_iface.levels == [65],
+            "session instance should forward the charge limit",
         )
 
 # Nombres de SteamOS <-> nombres de power-profiles-daemon.

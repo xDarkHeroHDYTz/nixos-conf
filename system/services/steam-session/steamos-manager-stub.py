@@ -296,6 +296,8 @@ class SteamOSManager(dbus.service.Object):
     def __init__(self, bus, bus_name, session_bus):
         super().__init__(bus, OBJECT_PATH)
         self._bus_name = bus_name
+        # La instancia de sesión no puede escribir sysfs: deriva esas llamadas
+        # al servicio del bus de sistema, que corre como root.
         self._session_bus = session_bus
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
@@ -426,6 +428,9 @@ class SteamOSManager(dbus.service.Object):
                 )
                 log(f"emitted PropertiesChanged: PerformanceProfile={value}")
                 return
+        if name == "MaxChargeLevel" and interface in (BATTERY_IFACE, ""):
+            self.SetMaxChargeLevel(int(value))
+            return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
             name="org.freedesktop.DBus.Error.PropertyReadOnly",
@@ -512,6 +517,9 @@ class SteamOSManager(dbus.service.Object):
         if not valid_charge_limit(level):
             log(f"invalid charge limit {level}, ignoring")
             return
+        if self._session_bus:
+            self._forward_charge_limit(level)
+            return
         try:
             with open(CHARGE_LIMIT_PATH, "w") as f:
                 f.write(str(level))
@@ -523,6 +531,21 @@ class SteamOSManager(dbus.service.Object):
             )
         except Exception as e:
             log(f"failed to set charge limit: {e}")
+
+    def _forward_charge_limit(self, level):
+        """La instancia de sesión delega en la de sistema, que corre como root."""
+        try:
+            bus = dbus.SystemBus()
+            proxy = bus.get_object(BUS_NAME, OBJECT_PATH)
+            dbus.Interface(proxy, BATTERY_IFACE).SetMaxChargeLevel(level)
+            log(f"forwarded charge limit {level}% to the system bus")
+            self.PropertiesChanged(
+                BATTERY_IFACE,
+                {"MaxChargeLevel": dbus.Int32(level)},
+                []
+            )
+        except Exception as e:
+            log(f"failed to forward charge limit: {e}")
 
     @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
     def GetSuggestedMinimumLimit(self):
