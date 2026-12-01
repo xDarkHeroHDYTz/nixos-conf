@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Checks the risky pure logic of steamos-manager-stub.py without D-Bus.
+"""Verifica la lógica riesgosa de steamos-manager-stub.py sin D-Bus.
 
-The module imports dbus/gi at load time, so stub them first. Only constants,
-validation helpers and request_switch are exercised; the D-Bus classes are
-defined but never instantiated.
+El módulo importa dbus/gi al cargarse, así que primero se stubean. Se prueban
+constantes, helpers de validación, request_switch y el límite de carga; el
+resto de las clases D-Bus no se instancia.
 """
 import importlib.util
 import sys
+import tempfile
 import types
 
 sys.dont_write_bytecode = True
 from pathlib import Path
 from unittest.mock import patch
 
-# --- minimum dbus/gi stubs -------------------------------------------------
+# --- stubs mínimos de dbus/gi ----------------------------------------------
 dbus = types.ModuleType("dbus")
 dbus.PROPERTIES_IFACE = "org.freedesktop.DBus.Properties"
 service = types.ModuleType("dbus.service")
@@ -67,7 +68,7 @@ gi.repository = repository
 sys.modules["gi"] = gi
 sys.modules["gi.repository"] = repository
 
-# --- load the real module --------------------------------------------------
+# --- carga el módulo real --------------------------------------------------
 path = Path(__file__).resolve().parent.parent / "system/services/steam-session/steamos-manager-stub.py"
 spec = importlib.util.spec_from_file_location("steamos_manager_stub", path)
 stub = importlib.util.module_from_spec(spec)
@@ -79,19 +80,40 @@ def check(condition, message):
         raise SystemExit(f"FAIL: {message}")
 
 
-# Charge limit bounds: 10..100, both ends included.
+# Límites de carga: 10..100, ambos extremos incluidos.
 for level in (10, 55, 100):
     check(stub.valid_charge_limit(level), f"{level} should be a valid charge limit")
 for level in (0, 9, 101, 1000):
     check(not stub.valid_charge_limit(level), f"{level} should be rejected")
 
-# SteamOS names <-> power-profiles-daemon names.
+# Lectura/escritura del límite de carga con ruta temporal (sin root).
+with tempfile.TemporaryDirectory() as td:
+    charge = Path(td) / "charge_limit"
+    charge.write_text("80")
+    manager = object.__new__(stub.SteamOSManager)
+    with patch.object(stub, "CHARGE_LIMIT_PATH", str(charge)):
+        check(
+            stub.SteamOSManager.GetMaxChargeLevel(manager).value == 80,
+            "GetMaxChargeLevel should read the charge limit file",
+        )
+        stub.SteamOSManager.SetMaxChargeLevel(manager, 60)
+        check(
+            charge.read_text() == "60",
+            "SetMaxChargeLevel should write the charge limit file",
+        )
+        stub.SteamOSManager.SetMaxChargeLevel(manager, 5)
+        check(
+            charge.read_text() == "60",
+            "SetMaxChargeLevel must not write an invalid limit",
+        )
+
+# Nombres de SteamOS <-> nombres de power-profiles-daemon.
 check(stub.PPD_TO_STEAMOS["power-saver"] == "low-power", "power-saver mapping")
 check(stub.PPD_TO_STEAMOS["balanced"] == "balanced", "balanced mapping")
 check(stub.PPD_TO_STEAMOS["performance"] == "performance", "performance mapping")
 check(stub.STEAMOS_TO_PPD["low-power"] == "power-saver", "low-power reverse mapping")
 
-# An unknown switch target must not start a unit; a known one must.
+# Un target desconocido no debe iniciar una unit; uno conocido sí.
 with patch.object(stub.subprocess, "Popen") as popen:
     stub.request_switch("bogus")
     popen.assert_not_called()

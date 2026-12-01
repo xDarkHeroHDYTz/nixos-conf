@@ -1,16 +1,16 @@
 # shellcheck shell=bash
-# Volume keys for Gaming Mode. Included by writeShellApplication, which
-# provides bash, wireplumber, coreutils and procps in PATH.
+# Teclas de volumen para Gaming Mode. Lo incluye writeShellApplication, que
+# provee bash, wireplumber, coreutils y procps en PATH.
 #
-# Steam's Game Mode volume OSD reacts to the keys but its CEF audio service
-# only implements the actual change on SteamOS, so nothing happens here. The EC
-# reports the keys as ordinary keys on the AT keyboard, which nothing grabs, so
-# we adjust the sink ourselves.
+# El OSD de volumen de Game Mode de Steam reacciona a las teclas, pero su
+# servicio de audio CEF solo implementa el cambio real en SteamOS, así que acá
+# no pasa nada. El EC reporta las teclas como teclas comunes en el teclado AT,
+# que nadie captura, así que ajustamos el sink nosotros.
 #
-# shortcut: the device is found by the AT keyboard's name and needs the user in
-# the "input" group; revisit if the EC ever moves the keys elsewhere.
+# shortcut: el dispositivo se busca por el nombre del teclado AT y requiere que
+# el usuario esté en el grupo "input"; revisar si el EC mueve las teclas.
 
-# Gamescope's process name is gamescope-wl on the Ally, not gamescope.
+# En la Ally el proceso de Gamescope se llama gamescope-wl, no gamescope.
 in_gaming_mode() { pgrep -x 'gamescope|gamescope-wl' > /dev/null; }
 
 step() {
@@ -20,7 +20,7 @@ step() {
   esac
 }
 
-# Holding the key for ~0.6s jumps to the top/bottom instead of stepping.
+# Mantener la tecla ~0.6s salta al máximo/mínimo en vez de ir paso a paso.
 hold_full() {
   case $1 in
     115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1.0 ;;
@@ -28,12 +28,12 @@ hold_full() {
   esac
 }
 
-# od keeps the 24-byte input_event structs aligned and line buffering makes
-# each one readable on its own, so the read timeout in main doubles as a
-# "still held" tick. The EC sends one press and one release only, hence the
-# software ramp instead of relying on kernel autorepeat.
+# od mantiene alineadas las structs input_event de 24 bytes y el line buffering
+# hace que cada una se lea sola, así que el timeout de lectura en main también
+# sirve como tick de "sigue apretada". El EC manda un press y un release, de ahí
+# el ramp por software en vez de depender del autorepeat del kernel.
 #
-# Fields: sec(0-7) usec(8-15) type(16-17) code(18-19) value(20-23).
+# Campos: sec(0-7) usec(8-15) type(16-17) code(18-19) value(20-23).
 parse_event() {
   local -a f
   read -r -a f <<< "$1"
@@ -52,8 +52,8 @@ main() {
   done
   [ -n "$dev" ] || { echo "no AT keyboard found" >&2; exit 1; }
 
-  # The gamescope process only exists in Gaming Mode; in Desktop Mode Plasma
-  # already handles these keys.
+  # El proceso de gamescope solo existe en Gaming Mode; en Desktop Mode Plasma
+  # ya maneja estas teclas.
   exec 3< <(stdbuf -oL od -An -v -tu1 -w24 < "$dev")
 
   while :; do
@@ -62,7 +62,7 @@ main() {
         continue
       fi
       read -r code value <<< "$parsed"
-      if [ "$value" -eq 0 ]; then # release
+      if [ "$value" -eq 0 ]; then # soltar
         held=0
         ticks=0
         delay=3600
@@ -82,7 +82,7 @@ main() {
       step "$code"
     else
       rc=$?
-      [ "$rc" -gt 128 ] || break # EOF: device gone, systemd restarts us
+      [ "$rc" -gt 128 ] || break # EOF: el dispositivo desapareció, systemd nos reinicia
       if [ "$held" -ne 0 ] && in_gaming_mode; then
         ticks=$((ticks + 1))
         if [ "$ticks" -ge 4 ]; then

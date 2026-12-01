@@ -1,19 +1,19 @@
-# Replaces the stock 50-rog_ally_x.yaml (this file sorts first).
+# Reemplaza el 50-rog_ally_x.yaml stock (este archivo ordena primero).
 #
-# - evdev + the gamepad hidraw interface: mainline hid-asus binds the
-#   controller as "asus", which InputPlumber's rog_ally driver rejects (it only
-#   knows asus_rog_ally / asus_ally_hid), so power.nix patches the driver to
-#   accept "asus" and to open interface 05 for rumble on the Ally X.
-# - name must stay "Lenovo Legion Go S": the deck-uhid target derives the
-#   emulated USB product id from this string, and Steam then sees a Legion Go S
-#   controller (SteamOS does the same trick for the Ally). The `aly_gos` capability
-#   map compensates for Steam's Legion Go S button layout so the physical Ally X
-#   buttons still trigger the right Steam functions.
-# - volume keys are added to the include list, otherwise grabbing the keyboard
-#   interface swallows them.
+# - evdev + la interfaz hidraw del gamepad: el hid-asus mainline enlaza el
+#   controlador como "asus", que el driver rog_ally de InputPlumber rechaza (solo
+#   conoce asus_rog_ally / asus_ally_hid), así que configuration.nix parchea el
+#   driver para aceptar "asus" y abrir la interfaz 05 para rumble en la Ally X.
+# - name debe seguir siendo "Lenovo Legion Go S": el target deck-uhid deriva el
+#   product id USB emulado de este string, y Steam ve una Legion Go S
+#   (SteamOS hace lo mismo con la Ally). El capability map `aly_gos`
+#   compensa el layout de botones de Legion Go S para que los botones físicos
+#   de la Ally X sigan disparando las funciones correctas de Steam.
+# - las teclas de volumen se agregan a la lista include; si no, capturar la
+#   interfaz del teclado se las come.
 #
-# shortcut: no RGB (needs asus_rog_ally); rumble works through the patched
-# rog_ally driver, which is the only thing that talks to interface 05.
+# shortcut: sin RGB (necesita asus_rog_ally); el rumble funciona con el driver
+# rog_ally parcheado, que es lo único que habla con la interfaz 05.
 version: 1
 
 kind: CompositeDevice
@@ -28,15 +28,16 @@ matches:
       sys_vendor: ASUSTeK COMPUTER INC.
 
 source_devices:
-  # This list must cover every device the stock 50-rog_ally_x.yaml claims,
-  # otherwise the stock profile grabs the controller first (it is matched per
-  # source device) and the Legion Go S emulation never starts.
+  # Esta lista debe cubrir todos los dispositivos que reclama el
+  # 50-rog_ally_x.yaml stock, si no el perfil stock agarra el controlador
+  # primero (se matchea por dispositivo fuente) y la emulación Legion Go S
+  # nunca arranca.
   - group: gamepad # Used for setting attributes on load
     hidraw:
       vendor_id: 0x0b05
       product_id: 0x1b4c
       interface_num: 2
-  # Output device: the rog_ally driver writes the 0x0d rumble report here.
+  # Dispositivo de salida: el driver rog_ally escribe acá el report de rumble 0x0d.
   - group: gamepad
     hidraw:
       vendor_id: 0x0b05
@@ -102,7 +103,7 @@ options:
   auto_manage: true
 
 target_devices:
-  # Gaming Mode default. Desktop Mode adds a normal SDL gamepad in
+  # Predeterminado de Gaming Mode. Desktop Mode agrega un gamepad SDL normal en
   # system/services/steam-session/session-switch.sh.
   - deck-uhid
   - mouse

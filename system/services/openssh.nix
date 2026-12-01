@@ -19,20 +19,20 @@ _:
       ClientAliveCountMax = 2;
       LoginGraceTime = 60;
 
-      # Logging
+      # Registro
       SyslogFacility = "AUTH";
       LogLevel = "INFO";
 
-      # Subsystems
+      # Subsistemas
       Subsystem = "sftp internal-sftp";
 
-      # Hardening
+      # Endurecimiento
       X11Forwarding = false;
       AllowAgentForwarding = false;
       AllowTcpForwarding = false;
       PermitTunnel = "no";
 
-      # Ciphers y algoritmos modernos (listas)
+      # Cifrados y algoritmos modernos (listas)
       Ciphers = [
         "chacha20-poly1305@openssh.com"
         "aes256-gcm@openssh.com"
@@ -59,7 +59,7 @@ _:
     # Firewall
     openFirewall = true;
 
-    # Generar host keys automáticamente si no existen
+    # Generar claves de host automáticamente si no existen
     hostKeys = [
       {
         type = "ed25519";

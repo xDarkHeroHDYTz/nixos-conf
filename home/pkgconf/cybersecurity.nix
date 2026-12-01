@@ -3,7 +3,7 @@
 {
   home.packages = with pkgs; [
     # ==========================================
-    # RED TEAM: Reconocimiento y Escaneo
+    # EQUIPO ROJO: Reconocimiento y Escaneo
     # ==========================================
     nmap # Escáner de redes y puertos clásico
     masscan # Escáner de puertos TCP a alta velocidad
@@ -13,7 +13,7 @@
     whois # Consulta de información de dominios e IPs
 
     # ==========================================
-    # RED TEAM: Explotación y Redes
+    # EQUIPO ROJO: Explotación y Redes
     # ==========================================
     metasploit # Framework de pruebas de penetración
     sqlmap # Automatización de detección y explotación de SQLi
@@ -24,7 +24,7 @@
     proxychains-ng # Enrutamiento de conexiones a través de proxies (SOCKS4/5, Tor)
 
     # ==========================================
-    # RED TEAM: Análisis Web y API
+    # EQUIPO ROJO: Análisis Web y API
     # ==========================================
     burpsuite # Plataforma integrada para pruebas de seguridad web
     gobuster # Herramienta de fuerza bruta para directorios/DNS escrita en Go
@@ -32,7 +32,7 @@
     nikto # Escáner de vulnerabilidades web
 
     # ==========================================
-    # BLUE TEAM: Análisis Forense e Incidentes (DFIR)
+    # EQUIPO AZUL: Análisis Forense e Incidentes (DFIR)
     # ==========================================
     tcpdump # Analizador de tráfico de red por línea de comandos
     # tshark        # Versión de Wireshark para línea de comandos
@@ -41,7 +41,7 @@
     binwalk # Herramienta para análisis y extracción de firmware
 
     # ==========================================
-    # BLUE TEAM: Análisis de Malware y Monitoreo
+    # EQUIPO AZUL: Análisis de Malware y Monitoreo
     # ==========================================
     yara # Herramienta de identificación y clasificación de malware
     strace # Diagnóstico y depuración de llamadas al sistema (syscalls)

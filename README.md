@@ -18,13 +18,13 @@ Configuración modular para tres hosts: **PC** (Ryzen + RTX 4070), **Laptop** (i
 │   │   ├── lisandro.nix
 │   │   └── theme.nix
 │   └── ally/                 # Configuración ASUS ROG Ally X
-│       ├── configuration.nix
-│       ├── hardware-configuration.nix
-│       ├── lisandro.nix
-│       ├── theme.nix
+│       ├── configuration.nix # Entrada: imports, sesión, hardware e InputPlumber
 │       ├── gaming.nix        # Gamescope, Steam Game Mode, teclas de volumen
-│       ├── power.nix         # PowerStation, InputPlumber, OpenGamepadUI
-│       ├── session.nix       # SDDM, Plasma de escritorio, teclado virtual
+│       ├── desktop.nix       # SDDM y paquetes Plasma
+│       ├── hardware-configuration.nix
+│       ├── lisandro.nix      # Home Manager + apps por defecto (ratón/táctil)
+│       ├── theme.nix         # Stylix
+│       ├── inputplumber/     # Perfiles y mapas del gamepad
 │       └── volume-keys.sh    # Volumen en Game Mode (script con test)
 ├── home/                     # Módulos de usuario
 │   ├── niri/
@@ -39,7 +39,10 @@ Configuración modular para tres hosts: **PC** (Ryzen + RTX 4070), **Laptop** (i
 │       └── steam-session/    # Cambio Gaming/Desktop del Ally (D-Bus + scripts)
 ├── scripts/
 │   └── deploy-ally.sh        # rsync + rebuild remoto del Ally
-├── tests/                    # Smoke tests de los scripts
+├── tests/
+│   ├── session-switch-test.sh       # Cambio Gaming/Desktop con mocks
+│   ├── volume-keys-test.sh          # Parser de teclas de volumen del Ally
+│   └── steamos-manager-stub-test.py # Lógica de batería/perfiles sin D-Bus
 └── wallpapers/
 ```
 
@@ -118,6 +121,16 @@ scripts/deploy-ally.sh
 nh os switch
 ```
 
+## Pruebas
+
+```bash
+bash tests/session-switch-test.sh
+bash tests/volume-keys-test.sh
+python3 tests/steamos-manager-stub-test.py
+```
+
+Los tests mockean systemd, D-Bus y sysfs; no necesitan root ni hardware real.
+
 ## Hosts
 
 | Host | CPU | GPU | Desktop |
@@ -130,11 +143,13 @@ nh os switch
 
 - **WM**: Niri (scrollable-tiling) con Noctalia en PC/Laptop; Plasma 6 en el Ally.
 - **Estilo**: Stylix (Gruvbox-warm en PC, Nord en Laptop y Ally).
-- **Seguridad**: sops/age para secrets, SSH solo con clave en el Ally, firewall NixOS en las tres máquinas y firewalld con zona `drop` en Laptop/Ally, DNS-over-TLS, LibreWolf hardened.
+- **Seguridad**: sops/age para secrets, SSH solo con clave en el Ally, firewall NixOS en las tres máquinas, firewalld con `nixos-fw-default` para redes confiables y `drop` por defecto en Laptop/Ally, DNS-over-TLS, LibreWolf hardened.
+- **Extensiones**: LibreWolf usa el flake `firefox-addons` (mismo origen que NUR rycee) en vez de NUR completo.
 - **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync cuando el módulo está firmado).
 - **Creatividad**: Artcraft suite (Photo/Film/CAD/Vector) vía MCP en OpenCode.
 - **IA local**: Ollama con CUDA en la PC (`127.0.0.1:11434`). Laptop y Ally no lo importan.
-- **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA en PC/Laptop.
+- **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA en PC/Laptop; `cgroup_device_acl` expone los nodos de render para aceleración 3D.
+- **Sesión del Ally**: cambio Gaming/Desktop con rollback y reintento si falla `display-manager`.
 - **Autoupgrade**: diario 05:00 (solo con AC), desde GitHub. Los inputs se actualizan con `nfu` y se commitea `flake.lock`; un flake remoto es de solo lectura, así que hay que pushear los cambios o las máquinas siguen con `main`.
 
 ## Diferencias PC vs Laptop vs Ally
@@ -170,9 +185,14 @@ nh os switch
 - **PowerStation no aplica TDP/fan/RGB**: `journalctl -u powerstation` — PowerStation usa ASUS WMI y `acpi_call`.
 - **Gamescope no arranca**: `journalctl --user -u gamescope-session` — verifica `capSysNice` en `programs.gamescope`.
 - **Teclado virtual no aparece**: SDDM usa `InputMethod=virtualkeyboard`; en Plasma están `qtvirtualkeyboard` y `plasma-keyboard`.
-- **Session switch falla**: `steamos-session-select gaming` o `steamos-session-select desktop` a mano; logs con `journalctl -t steam-session-switch` y el unit `steamos-session-select@<target>.service`. El icono "Return to Gaming Mode" está en el menú y en el escritorio de Plasma.
+- **Session switch falla**: `steamos-session-select gaming` o `steamos-session-select desktop` a mano; logs con `journalctl -t steam-session-switch` y el unit `steamos-session-select@<target>.service`. Si falla el reinicio de `display-manager`, el script restaura la sesión anterior y reintenta una vez. El icono "Return to Gaming Mode" está en el menú y en el escritorio de Plasma.
 - **Teclas de volumen no hacen nada**: solo actúan en Game Mode y el usuario debe estar en el grupo `input`; mantenerlas ~0.6 s salta al mínimo/máximo. El script es `hosts/ally/volume-keys.sh` y tiene test en `tests/volume-keys-test.sh`.
 - **Power button no suspende**: logind usa `HandlePowerKey=suspend`; revisa `journalctl -u systemd-logind`.
 - **Suspend/resume con mucho consumo**: `mem_sleep_default=deep` en kernel params — verifica `cat /sys/power/mem_sleep` = `[deep]`. El autosuspend USB se guarda antes de suspender y se restaura al volver; revisa `/sys/bus/usb/devices/*/power/control` si un dispositivo queda despierto.
 - **Bluetooth no empareja**: revisa `dmesg | grep -i blue` y `systemctl status bluetooth`.
 - **Deploy del Ally falla por SSH**: la config ya es solo-clave; instala `~/.ssh/ally_temp.pub` con `ssh-copy-id` mientras la contraseña siga activa.
+
+## Mantenimiento
+
+- `nix flake update` actualiza también el input `firefox-addons` (extensiones de LibreWolf).
+- Los comentarios de código están en español; los nombres propios y términos técnicos se mantienen, y los `shortcut:` marcan límites conocidos y cuándo revisarlos.

@@ -20,7 +20,7 @@ let
         config = ''
           ${cfg.finalConfig}
 
-          // Additional KDL effects.
+          // Efectos KDL adicionales.
           include "${effectsFile}"
         '';
       }

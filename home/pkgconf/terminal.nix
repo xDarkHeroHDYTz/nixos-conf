@@ -1,6 +1,8 @@
 { config, pkgs, ... }:
 
 {
+  home.sessionVariables.TERMINAL = "ghostty";
+
   programs = {
     ghostty = {
       enable = true;
@@ -25,9 +27,6 @@
       shellInit = ''
         set -g fish_greeting ""
       '';
-      # interactiveShellInit = ''
-      #   fastfetch
-      # '';
     };
 
     direnv = {
@@ -173,31 +172,6 @@
             type = "custom";
             format = "└────────────────────────────────────────────────────┘";
           }
-          # "break"
-          # {
-          #   type = "custom";
-          #   format = "┌───────────────────────Tiempo───────────────────────┐";
-          # }
-          # {
-          #   type = "command";
-          #   key = "  ›  Edad OS ";
-          #   keyColor = "${config.lib.stylix.colors.withHashtag.base0E}";
-          #   text = "birth_install=$(stat -c %W /); current=$(date +%s); time_progression=$((current - birth_install)); days_difference=$((time_progression / 86400)); echo $days_difference días";
-          # }
-          # {
-          #   type = "uptime";
-          #   key = "  ›  Encendido ";
-          #   keyColor = "${config.lib.stylix.colors.withHashtag.base0E}";
-          # }
-          # {
-          #   type = "battery";
-          #   key = "  ›  Batería ";
-          #   keyColor = "${config.lib.stylix.colors.withHashtag.base0E}";
-          # }
-          # {
-          #   type = "custom";
-          #   format = "└────────────────────────────────────────────────────┘";
-          # }
           {
             type = "colors";
             paddingLeft = 2;

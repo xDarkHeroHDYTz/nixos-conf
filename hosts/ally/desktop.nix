@@ -1,9 +1,10 @@
+# SDDM y paquetes del escritorio Plasma del Ally.
 { pkgs, ... }:
 
 {
-  # --- SDDM GREETER (Plasma / touch friendly) ---
-  # `services.steam-session` enables SDDM and its autologin; these settings
-  # only affect the greeter, which is only shown if autologin is ever lost.
+  # --- GREETER SDDM (Plasma / táctil) ---
+  # `services.steam-session` habilita SDDM y su autologin; estos ajustes solo
+  # afectan al greeter, que solo se muestra si se pierde el autologin.
   services.displayManager.sddm = {
     extraPackages = with pkgs; [ kdePackages.qtvirtualkeyboard ];
 
@@ -21,26 +22,20 @@
     };
   };
 
-  # Remove the runtime SDDM override used before the module refactor.
-  systemd.tmpfiles.rules = [ "r /etc/sddm.conf.d/zzz-ally-session.conf" ];
-
-  # --- DESKTOP MODE PACKAGES ---
-  # system/desktop/plasma.nix removes most KDE applications to keep the base
-  # system small; a handheld desktop is more usable with the essentials.
+  # --- PAQUETES DE DESKTOP MODE ---
+  # system/desktop/plasma.nix quita la mayoría de apps KDE para mantener el
+  # sistema chico; un escritorio handheld es más usable con lo esencial.
   environment.systemPackages = with pkgs; [
-    # Touchscreen / virtual keyboard (Plasma's built-in input method)
+    # Pantalla táctil / teclado virtual (método de entrada integrado de Plasma)
     kdePackages.plasma-keyboard
     kdePackages.qtvirtualkeyboard
 
-    # Desktop utilities
-    kdePackages.konsole
+    # Utilidades de escritorio
     kdePackages.dolphin
     kdePackages.ark
-    kdePackages.kate
     kdePackages.okular
     kdePackages.gwenview
     kdePackages.spectacle
-    firefox
     kdePackages.plasma-nm
     kdePackages.plasma-pa
     kdePackages.plasma-systemmonitor

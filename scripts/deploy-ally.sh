@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Sync the flake to the Ally and rebuild there. Nix uses binary caches, so only
-# paths missing from the caches are compiled on the Ally.
+# Sincroniza el flake a la Ally y reconstruye allá. Nix usa cachés binarias, así
+# que solo se compilan en la Ally las rutas que faltan en las cachés.
 #
 #   scripts/deploy-ally.sh [user@host]
 #   SSH_KEY=/path/to/key scripts/deploy-ally.sh
 #
-# First deploy after enabling key-only SSH: the running system still accepts
-# passwords, so install the key once with
+# Primer deploy después de habilitar SSH solo con clave: el sistema en ejecución
+# todavía acepta contraseñas, así que instalá la clave una vez con
 #   ssh-copy-id -i ~/.ssh/ally_temp.pub lisandro@192.168.68.124
 set -euo pipefail
 host=${1:-lisandro@192.168.68.124}
@@ -15,7 +15,7 @@ key=${SSH_KEY:-$HOME/.ssh/ally_temp}
 ssh_opts=(-o IdentitiesOnly=yes -i "$key")
 
 ssh "${ssh_opts[@]}" "$host" 'mkdir -p ~/.nixos-conf'
-# --delete removes files deleted locally; excluded .git/result are left alone.
+# --delete borra archivos eliminados localmente; .git y result quedan excluidos.
 rsync -a --delete --exclude=.git --exclude=result \
   -e "ssh -o IdentitiesOnly=yes -i $key" \
   "$flake/" "$host:~/.nixos-conf/"

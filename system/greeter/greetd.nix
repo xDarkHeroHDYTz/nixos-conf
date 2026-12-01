@@ -6,20 +6,18 @@
     settings = {
       default_session = {
         command = "${pkgs.tuigreet}/bin/tuigreet --remember --remember-user-session --asterisks --container-padding 3 --width 60 --window-padding 2 --time --battery --no-xsession-wrapper --cmd niri-session";
-        # Starts niri session logged in automatically without prompt
+        # Inicia la sesión de niri con login automático, sin prompt
         # command = "niri-session";
         # user = "lisandro";
       };
     };
   };
 
-  # this is a life saver.
-  # literally no documentation about this anywhere.
-  # might be good to write about this...
-  # https://www.reddit.com/r/NixOS/comments/u0cdpi/tuigreet_with_xmonad_how/
+  # Evita que greetd se quede colgado al apagar.
+  # Referencia: https://www.reddit.com/r/NixOS/comments/u0cdpi/tuigreet_with_xmonad_how/
 
   systemd = {
-    # To prevent getting stuck at shutdown
+    # Evita que se quede colgado al apagar
     settings = {
       Manager = {
         DefaultTimeoutStopSec = "10s";

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Checks the evdev row parser used by the Ally volume keys.
+# Verifica el parser de filas evdev que usan las teclas de volumen de la Ally.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/hosts/ally/volume-keys.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# 24-byte input_event: 16 fields of timestamp, type, code, value.
+# input_event de 24 bytes: 16 campos de timestamp, type, code, value.
 event() {
   printf '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 %s %s %s %s %s 0 0 0\n' "$1" "$2" "$3" "$4" "$5"
 }
@@ -30,18 +30,18 @@ assert_reject() {
   fi
 }
 
-# EV_KEY press/release for volume up, down and mute.
+# pulsación/liberación EV_KEY para volumen arriba, abajo y mute.
 assert_event "$(event 1 0 115 0 1)" "115 1"
 assert_event "$(event 1 0 114 0 1)" "114 1"
 assert_event "$(event 1 0 113 0 1)" "113 1"
 assert_event "$(event 1 0 115 0 0)" "115 0"
 
-# Not EV_KEY (type 2 = EV_REL), short row, empty row.
+# No EV_KEY (type 2 = EV_REL), fila corta, fila vacía.
 assert_reject "$(event 2 0 115 0 1)"
 assert_reject "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 115 0 1 0 0"
 assert_reject ""
 
-# in_gaming_mode must look for the gamescope process, not the wrapper script.
+# in_gaming_mode debe buscar el proceso de gamescope, no el script wrapper.
 pgrep() {
   printf '%s\n' "$*" >> "$tmp/pgrep-calls"
   return "${PGREP_RC:-1}"
@@ -61,7 +61,7 @@ if in_gaming_mode; then
   exit 1
 fi
 
-# Holding must jump to the end, not just keep stepping.
+# Mantener debe saltar al extremo, no solo seguir paso a paso.
 wpctl() {
   printf '%s\n' "$*" >> "$tmp/wpctl-calls"
 }

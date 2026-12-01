@@ -1,17 +1,22 @@
-{ pkgs, lib, ... }:
+# Gamescope, Steam Gaming Mode y teclas de volumen.
+{
+  pkgs,
+  lib,
+  ...
+}:
 
 let
-  # Gamescope session configuration for 7" 1920x1080 120Hz. The nixpkgs session
-  # wrapper already adds `--steam`, so it must not be repeated here.
+  # Configuración de la sesión de Gamescope para 7" 1920x1080 120Hz. El wrapper
+  # de nixpkgs ya agrega `--steam`, así que no debe repetirse aquí.
   gamescopeArgs = [
-    # Spawns mangoapp, which is what Steam's QAM performance overlay controls.
+    # Lanza mangoapp, que es lo que controla el overlay de rendimiento del QAM de Steam.
     "--mangoapp"
     "--prefer-output"
     "*,eDP-1"
     "--xwayland-count"
     "2"
     "--default-touch-mode"
-    "4" # 4 = gamepad navigation
+    "4" # 4 = navegación con gamepad
     "--hide-cursor-delay"
     "3000"
     "--fade-out-duration"
@@ -23,15 +28,15 @@ let
     "-r"
     "120"
     "--adaptive-sync"
-    # Direct scan-out bypasses gamescope's color management. Loading any
-    # ReShade effect forces composition, which lets the native night-mode LUT
-    # apply; this shader itself is a no-op.
+    # El scan-out directo evita la gestión de color de gamescope. Cargar cualquier
+    # efecto ReShade fuerza la composición, lo que permite aplicar el LUT nativo
+    # de modo nocturno; este shader en sí no hace nada.
     "--reshade-effect"
     "night-mode.fx"
   ];
 
   gamescopeEnv = {
-    # Fix intel color corruption (not applicable to AMD but harmless)
+    # Corrige corrupción de color de Intel (no aplica a AMD, pero es inofensivo)
     INTEL_DEBUG = "norbc";
     mesa_glthread = "true";
     ENABLE_GAMESCOPE_WSI = "1";
@@ -41,11 +46,11 @@ let
     WINEDLLOVERRIDES = "dxgi=n";
     vk_xwayland_wait_ready = "false";
     GAMESCOPE_DISABLE_ASYNC_FLIPS = "1";
-    # AMD-specific
+    # Específico de AMD
     RADV_PERFTEST = "aco,nggc,rbplus,rt,sqtt";
     AMD_DEBUG = "nodcc,nodma";
-    # MANGOHUD_CONFIGFILE is left unset on purpose: gamescope creates a
-    # writable temp config that Steam rewrites to show/hide the QAM overlay.
+    # MANGOHUD_CONFIGFILE queda sin definir a propósito: gamescope crea una
+    # config temporal escribible que Steam reescribe para mostrar/ocultar el overlay del QAM.
   };
 
   volumeKeys = pkgs.writeShellApplication {
@@ -60,16 +65,16 @@ let
 in
 {
   # --- GAMESCOPE ---
-  # args/env live in `gamescopeSession` below; setting them here too would make
-  # the wrapper apply them twice (the session command line ended up with
-  # duplicated flags before).
+  # args/env viven en `gamescopeSession` abajo; definirlos también aquí haría
+  # que el wrapper los aplique dos veces (antes la línea de la sesión terminaba
+  # con flags duplicados).
   programs.gamescope = {
     enable = true;
     capSysNice = true;
     enableWsi = true;
   };
 
-  # --- STEAM (base configuration lives in system/services/gaming.nix) ---
+  # --- STEAM (la configuración base vive en system/services/gaming.nix) ---
   programs.steam = {
     extraPackages = lib.mkAfter (
       with pkgs;
@@ -85,10 +90,10 @@ in
       enable = true;
       args = gamescopeArgs;
       env = gamescopeEnv;
-      # `-steamos3` is what Valve's own gamescope session uses; it enables the
-      # SteamOS client controller that provides Big Picture's "Switch to
-      # Desktop" action. Without it the menu item exists but its request has no
-      # handler and the dialog never progresses.
+      # `-steamos3` es lo que usa la sesión de gamescope de Valve; habilita el
+      # controlador cliente de SteamOS que da la acción "Switch to Desktop" de Big
+      # Picture. Sin él el menú existe pero su petición no tiene handler y el
+      # diálogo nunca avanza.
       steamArgs = [
         "-steamos3"
         "-tenfoot"
@@ -97,21 +102,21 @@ in
     };
   };
 
-  # --- GAMESCOPE SESSION ENVIRONMENT ---
+  # --- ENTORNO DE LA SESIÓN DE GAMESCOPE ---
   environment.sessionVariables = {
     GAMESCOPE_PREFER_OUTPUT = "*,eDP-1";
     GAMESCOPE_DEFAULT_TOUCH_MODE = "4";
     SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS = "0";
-    # Force Wayland for Qt/GTK in gamescope
+    # Fuerza Wayland para Qt/GTK en gamescope
     QT_QPA_PLATFORM = "wayland;xcb";
     GDK_BACKEND = "wayland,x11";
-    # Disable CSD in gamescope
+    # Desactiva CSD en gamescope
     GTK_CSD = "0";
   };
 
-  # --- VOLUME KEYS ---
+  # --- TECLAS DE VOLUMEN ---
   systemd.user.services.volume-keys = {
-    description = "Volume keys for Gaming Mode";
+    description = "Teclas de volumen para Gaming Mode";
     wantedBy = [ "default.target" ];
     serviceConfig = {
       ExecStart = lib.getExe volumeKeys;
@@ -120,16 +125,22 @@ in
     };
   };
 
-  # --- FLATPAK GAMING APPS (complement the nixpkgs Steam install) ---
+  # --- OPEN GAMEPAD UI ---
+  programs.opengamepadui = {
+    enable = true;
+    package = pkgs.opengamepadui;
+  };
+
+  # --- STEAM HARDWARE (reglas udev para controles) ---
+  hardware.steam-hardware.enable = true;
+
+  # --- APPS DE GAMING FLATPAK (complementan el Steam de nixpkgs) ---
   services.flatpak.packages = lib.mkAfter [
     "com.heroicgameslauncher.hgl" # Heroic
   ];
 
-  # --- STEAM HARDWARE (udev rules for controllers) ---
-  hardware.steam-hardware.enable = true;
-
-  # --- XWAYLAND SATELLITE (for gamescope) ---
-  # mangohud provides mangoapp, which gamescope --mangoapp launches from PATH.
+  # --- XWAYLAND SATELLITE (para gamescope) ---
+  # mangohud provee mangoapp, que gamescope --mangoapp lanza desde PATH.
   environment.systemPackages = with pkgs; [
     xwayland-satellite
     mangohud

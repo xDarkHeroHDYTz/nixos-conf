@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test for session-switch.sh with mocked external commands.
+# Smoke test de session-switch.sh con comandos externos mockeados.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -9,10 +9,8 @@ trap 'rm -rf "$tmp"' EXIT
 mock="$tmp/bin"
 mkdir -p "$mock"
 
-# The real script writes /run; redirect that one state file into the temp dir.
-test_script="$tmp/session-switch.sh"
-sed "s#STATE_FILE=\"/run/steam-session\"#STATE_FILE=\"$tmp/steam-session\"#" \
-  "$script" > "$test_script"
+# El script real usa /run por defecto; los tests sobreescriben STATE_FILE por llamada.
+test_script="$script"
 
 cat > "$mock/id" <<'EOF'
 #!/usr/bin/env bash
@@ -47,6 +45,11 @@ printf '%s\n' "$*" >> "$MOCK_CALLS"
 if [ "${FAIL_RESTART:-0}" = "1" ] && [ "${1:-}" = "restart" ]; then
   exit 1
 fi
+if [ "${FAIL_RESTART_ONCE:-0}" = "1" ] && [ "${1:-}" = "restart" ] \
+  && [ ! -e "$MOCK_ONCE" ]; then
+  : > "$MOCK_ONCE"
+  exit 1
+fi
 EOF
 cat > "$mock/busctl" <<'EOF'
 #!/usr/bin/env bash
@@ -65,11 +68,11 @@ run_switch() {
   : > "$tmp/calls"
   : > "$tmp/targets"
   MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
-    PATH="$mock:$PATH" FAIL_RESTART="$1" \
+    PATH="$mock:$PATH" FAIL_RESTART="$1" STATE_FILE="$tmp/steam-session" \
     bash "$test_script" desktop "" plasma steam lisandro
 }
 
-# Success: display-manager is restarted and the switch is reported complete.
+# Éxito: se reinicia display-manager y se reporta el switch completo.
 run_switch 0
 grep -q '^restart display-manager.service$' "$tmp/calls"
 grep -Fq -- '-KILL -u lisandro -x gamescope|gamescope-wl|gamescopereaper' "$tmp/calls"
@@ -79,22 +82,31 @@ if grep -Fq -- ' -f ' "$tmp/calls"; then
 fi
 grep -q 'Switch to desktop complete' "$tmp/log"
 grep -q 'SetTargetDevices as 3 gamepad mouse keyboard' "$tmp/targets"
+[ "$(cat "$tmp/steam-session")" = "desktop" ] || {
+  echo "state file should record desktop" >&2
+  exit 1
+}
 
-# Gaming Mode: Steam gets its single deck-uhid controller again.
+# Gaming Mode: Steam vuelve a tener su único controlador deck-uhid.
 : > "$tmp/log"
 : > "$tmp/calls"
 : > "$tmp/targets"
 MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
-  PATH="$mock:$PATH" \
+  PATH="$mock:$PATH" STATE_FILE="$tmp/steam-session" \
   bash "$test_script" gaming "" plasma steam lisandro
 grep -q 'SetTargetDevices as 3 deck-uhid mouse keyboard' "$tmp/targets"
+[ "$(cat "$tmp/steam-session")" = "gaming" ] || {
+  echo "state file should record gaming" >&2
+  exit 1
+}
 
-# Failure: no success message and a non-zero exit code.
+# Fallo: sin mensaje de éxito y con código de salida distinto de cero.
+printf 'gaming\n' > "$tmp/steam-session"
 : > "$tmp/log"
 : > "$tmp/calls"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" FAIL_RESTART=1 \
-  bash "$test_script" desktop "" plasma steam lisandro; then
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam lisandro; then
   echo "switch should fail when display-manager restart fails" >&2
   exit 1
 fi
@@ -103,13 +115,40 @@ if grep -q 'complete' "$tmp/log"; then
   echo "switch reported success after failure" >&2
   exit 1
 fi
+[ "$(cat "$tmp/steam-session")" = "gaming" ] || {
+  echo "failed switch should restore the previous state" >&2
+  exit 1
+}
 
-# Failure: SDDM override write fails and no service is touched.
+# Un fallo transitorio de restart se reintenta con la sesión anterior.
+printf 'gaming\n' > "$tmp/steam-session"
+rm -f "$tmp/restart-once"
+: > "$tmp/log"
+: > "$tmp/calls"
+: > "$tmp/targets"
+if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
+  MOCK_ONCE="$tmp/restart-once" PATH="$mock:$PATH" FAIL_RESTART_ONCE=1 \
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam lisandro; then
+  echo "switch should still fail after a transient restart failure" >&2
+  exit 1
+fi
+grep -q 'Switch to desktop failed; previous session restored' "$tmp/log"
+[ "$(cat "$tmp/steam-session")" = "gaming" ] || {
+  echo "transient failure should restore the previous state" >&2
+  exit 1
+}
+[ "$(grep -c '^restart display-manager.service$' "$tmp/calls")" = "2" ] || {
+  echo "transient failure should retry display-manager once" >&2
+  exit 1
+}
+
+# Fallo: escribir el override de SDDM falla y no se toca ningún servicio.
+printf 'gaming\n' > "$tmp/steam-session"
 : > "$tmp/log"
 : > "$tmp/calls"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" \
-  bash "$test_script" desktop "$tmp/fail-conf" plasma steam lisandro; then
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "$tmp/fail-conf" plasma steam lisandro; then
   echo "switch should fail when SDDM override write fails" >&2
   exit 1
 fi
@@ -118,5 +157,9 @@ if [ -s "$tmp/calls" ]; then
   echo "switch continued after SDDM override failure" >&2
   exit 1
 fi
+[ "$(cat "$tmp/steam-session")" = "gaming" ] || {
+  echo "SDDM override failure should restore the previous state" >&2
+  exit 1
+}
 
 echo "session-switch smoke test OK"

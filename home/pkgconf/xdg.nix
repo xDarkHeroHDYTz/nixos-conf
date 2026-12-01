@@ -1,8 +1,5 @@
 { config, ... }:
 
-let
-  terminal = "ghostty";
-in
 {
   xdg = {
     enable = true;
@@ -20,98 +17,30 @@ in
       videos = "${config.home.homeDirectory}/Videos";
     };
 
-    desktopEntries = {
-      nvim = {
-        name = "Neovim";
-        exec = "nvim";
-        noDisplay = true;
-      };
-      nvim-terminal = {
-        name = "Neovim (Terminal)";
-        genericName = "Editor de Texto";
-        exec = "${terminal} -e nvim %F";
-        icon = "nvim";
-        terminal = false;
-        categories = [
-          "Utility"
-          "TextEditor"
-        ];
-        mimeType = [
-          "text/plain"
-          "application/x-shellscript"
-        ];
-      };
-      bat-viewer = {
-        name = "BAT Viewer (Terminal)";
-        exec = "${terminal} -e bat --paging=always %F";
-        icon = "text-editor";
-        terminal = false;
-        categories = [
-          "Utility"
-          "TextEditor"
-        ];
-        mimeType = [ "text/x-log" ];
-      };
-      cliamp = {
-        name = "Cliamp";
-        genericName = "Reproductor de Música";
-        exec = "${terminal} -e cliamp ${config.xdg.userDirs.music}";
-        icon = "multimedia-audio-player";
-        terminal = false;
-        categories = [
-          "AudioVideo"
-          "Audio"
-          "Player"
-        ];
-        mimeType = [
-          "audio/mpeg"
-          "audio/flac"
-          "audio/wav"
-          "audio/ogg"
-        ];
-      };
-      wiremix = {
-        name = "Wiremix";
-        genericName = "Control de Volumen";
-        exec = "${terminal} -e wiremix";
-        icon = "multimedia-volume-control";
-        terminal = false;
-        categories = [
-          "AudioVideo"
-          "Audio"
-          "Mixer"
-        ];
-      };
-      librewolf-private = {
-        name = "LibreWolf (Privado)";
-        genericName = "Navegador Web Privado";
-        exec = "librewolf -p private";
-        icon = "librewolf";
-        terminal = false;
-        categories = [
-          "Network"
-          "WebBrowser"
-        ];
-        mimeType = [
-          "text/html"
-          "x-scheme-handler/http"
-          "x-scheme-handler/https"
-        ];
-      };
+    desktopEntries.librewolf-private = {
+      name = "LibreWolf (Privado)";
+      genericName = "Navegador Web Privado";
+      exec = "librewolf -p private";
+      icon = "librewolf";
+      terminal = false;
+      categories = [
+        "Network"
+        "WebBrowser"
+      ];
+      mimeType = [
+        "text/html"
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+      ];
     };
 
+    # Solo lo que existe en los tres hosts: mpv, librewolf y vesktop.
+    # Lo de PC/laptop (nvim, bat, cliamp, wiremix, imv, file-roller) está en
+    # desktop-defaults.nix; lo del Ally (zed, ark, gwenview, okular) en
+    # hosts/ally/lisandro.nix.
     mimeApps = {
       enable = true;
       defaultApplications = {
-        # --- Texto, Código y Configuración (Neovim / Terminal) ---
-        "text/plain" = [ "nvim-terminal.desktop" ];
-        "application/x-shellscript" = [ "nvim-terminal.desktop" ];
-        "application/x-yaml" = [ "nvim-terminal.desktop" ];
-        "application/json" = [ "nvim-terminal.desktop" ];
-        "application/xml" = [ "nvim-terminal.desktop" ];
-        "text/css" = [ "nvim-terminal.desktop" ];
-        # --- Visualización de Texto por Terminal (bat) ---
-        "text/x-log" = [ "bat-viewer.desktop" ];
         # --- Multimedia (Audio y Video) ---
         "video/mp4" = [ "mpv.desktop" ];
         "video/x-matroska" = [ "mpv.desktop" ];
@@ -122,17 +51,6 @@ in
         "audio/wav" = [ "mpv.desktop" ];
         "audio/ogg" = [ "mpv.desktop" ];
         "audio/x-wav" = [ "mpv.desktop" ];
-        # --- Imágenes ---
-        "image/jpeg" = [ "imv-dir.desktop" ];
-        "image/png" = [ "imv-dir.desktop" ];
-        "image/webp" = [ "imv-dir.desktop" ];
-        "image/gif" = [ "imv-dir.desktop" ];
-        "image/heif" = [ "imv-dir.desktop" ];
-        # --- Archivos Comprimidos ---
-        "application/zip" = [ "org.gnome.FileRoller.desktop" ];
-        "application/x-7z-compressed" = [ "org.gnome.FileRoller.desktop" ];
-        "application/x-tar" = [ "org.gnome.FileRoller.desktop" ];
-        "application/x-compressed-tar" = [ "org.gnome.FileRoller.desktop" ];
         # --- Navegación y Protocolos ---
         "text/html" = [ "librewolf.desktop" ];
         "x-scheme-handler/http" = [ "librewolf.desktop" ];

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# steamos-session-select: request a switch between Gaming Mode and Desktop Mode.
+# steamos-session-select: pide un cambio entre Gaming Mode y Desktop Mode.
 #
-# Called by Steam (Big Picture -> Power -> Switch to Desktop) and usable
-# manually. The real work is done by the root unit
-# steamos-session-select@<target>.service, because switching sessions requires
-# restarting the display manager (and therefore root privileges).
+# Lo llama Steam (Big Picture -> Power -> Switch to Desktop) y se puede usar a
+# mano. El trabajo real lo hace la unit de root
+# steamos-session-select@<target>.service, porque cambiar de sesión requiere
+# reiniciar el display manager (y por lo tanto privilegios de root).
 set -euo pipefail
 
 usage() {

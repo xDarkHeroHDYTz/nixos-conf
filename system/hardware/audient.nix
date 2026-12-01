@@ -15,7 +15,7 @@ let
         for dev_path in /sys/bus/usb/devices/*; do
             if [ -d "$dev_path" ]; then
                 base="''${dev_path##*/}"
-                # Skip directories with colon in name (e.g., usb1:1.0)
+                # Ignora directorios con dos puntos en el nombre (ej. usb1:1.0)
                 case "$base" in
                     *:* ) continue ;;
                 esac

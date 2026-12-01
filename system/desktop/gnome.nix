@@ -44,7 +44,7 @@
         gnome-extension-manager
       ]
       ++ (with pkgs.gnomeExtensions; [
-        # GNOME extensions, reboot to apply.
+        # Extensiones de GNOME; reiniciar para aplicar.
         appindicator
         blur-my-shell
         clipboard-indicator

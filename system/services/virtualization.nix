@@ -13,11 +13,10 @@
         ];
         swtpm.enable = true;
 
-        # Permisos de dispositivos NVIDIA y de renderizado para EGL/VirtIO-3D
-        # namespaces = [] desactiva el aislamiento de namespaces de QEMU
-        # necesario para passthrough de GPU (VirGL/EGL) y acceso a dispositivos de render
+        # Dispositivos NVIDIA y nodos de render para EGL/VirtIO-3D.
+        # cgroup_device_acl es lo que da acceso a /dev/dri/renderD*; no hace
+        # falta desactivar los namespaces de QEMU para la aceleración 3D.
         verbatimConfig = ''
-          namespaces = []
           cgroup_device_acl = [
               "/dev/null", "/dev/full", "/dev/zero",
               "/dev/random", "/dev/urandom",

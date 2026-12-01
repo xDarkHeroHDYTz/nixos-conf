@@ -1,7 +1,7 @@
 { lib, ... }:
 
 {
-  # WARP: su check DNS interno (connectivity-check.warp-svc.) solo lo responde
+  # WARP: su chequeo DNS interno (connectivity-check.warp-svc.) solo lo responde
   # su proxy en 127.0.2.2; "resolve" primero lo manda al DNS del router y falla.
   system.nssDatabases.hosts = lib.mkForce [
     "files"
@@ -17,7 +17,7 @@
     #   chmod 600 ~/.config/vpn/nixos-wg-US-FREE-72.conf && cp ~/.config/vpn/nixos-wg-US-FREE-72.conf ~/.config/vpn/pvpn-us72.conf
     # Importar Proton VPN en NetworkManager
     #   nmcli connection import type wireguard file ~/.config/vpn/pvpn-us72.conf
-    #  Quitar autoconnect
+    #  Quitar autocononexión
     #   nmcli connection modify pvpn-us72 connection.autoconnect no
     networkmanager = {
       wifi.scanRandMacAddress = true;
@@ -48,7 +48,7 @@
     };
 
     cloudflare-warp.enable = true;
-    # --- WARP: Setup ---
+    # --- WARP: Configuración ---
     #   warp-cli registration new
     #   warp-cli tunnel protocol set WireGuard && warp-cli mode warp
     # Para que no choque con el VPN:

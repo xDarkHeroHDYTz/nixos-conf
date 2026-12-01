@@ -9,10 +9,10 @@ let
   cfg = config.services.steam-session;
   assets = ./steam-session;
 
-  # User-facing switch command. Steam's Big Picture "Switch to Desktop" calls
-  # `steamos-session-select <target>` on the legacy path, and it is also
-  # available in PATH for manual use. The configured session names are
-  # substituted so any desktop session can be used.
+  # Comando de cambio para el usuario. El "Switch to Desktop" de Steam Big Picture
+  # llama a `steamos-session-select <target>` en el camino legacy, y también
+  # está disponible en PATH para uso manual. Los nombres de sesión configurados
+  # se sustituyen para poder usar cualquier sesión de escritorio.
   steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" (
     builtins.replaceStrings
       [ "@desktopSession@" "@gamingSession@" ]
@@ -20,19 +20,19 @@ let
       (builtins.readFile "${assets}/steamos-session-select.sh")
   );
 
-  # Privileged helper, executed by steamos-session-select@<target>.service.
+  # Helper privilegiado, ejecutado por steamos-session-select@<target>.service.
   sessionSwitch = pkgs.writeShellScript "steam-session-switch" (
     builtins.readFile "${assets}/session-switch.sh"
   );
 
-  # ExecStartPre for display-manager: writes the SDDM autologin override.
+  # ExecStartPre de display-manager: escribe el override de autologin de SDDM.
   sddmSessionConf = pkgs.writeShellScript "steam-session-sddm-conf" (
     builtins.readFile "${assets}/sddm-session-conf.sh"
   );
 
-  # Minimal com.steampowered.SteamOSManager1 implementation. Host-specific
-  # values are substituted at build time so the systemd unit and the D-Bus
-  # activation files always agree.
+  # Implementación mínima de com.steampowered.SteamOSManager1. Los valores del
+  # host se sustituyen en build time para que la unit de systemd y los archivos
+  # de activación D-Bus siempre coincidan.
   steamosManagerStub =
     pkgs.writers.writePython3 "steamos-manager-stub"
       {
@@ -51,14 +51,14 @@ let
           (builtins.readFile "${assets}/steamos-manager-stub.py")
       );
 
-  # Only the graphical user may call the privileged root service.
+  # Solo el usuario gráfico puede llamar al servicio privilegiado de root.
   steamosManagerStubDbusPolicy = pkgs.writeText "com.steampowered.SteamOSManager1.conf" (
     builtins.replaceStrings [ "@user@" ] [ cfg.user ] (
       builtins.readFile "${assets}/com.steampowered.SteamOSManager1.conf"
     )
   );
 
-  # D-Bus activation files, so a call works even if the daemon is not running.
+  # Archivos de activación D-Bus, para que una llamada funcione aunque el daemon no esté corriendo.
   steamosManagerStubDbusService = pkgs.writeText "com.steampowered.SteamOSManager1.service" ''
     [D-BUS Service]
     Name=com.steampowered.SteamOSManager1
@@ -67,8 +67,8 @@ let
     SystemdService=steamos-manager-stub.service
   '';
 
-  # Same name on the *session* bus, which is where steamos-manager's user
-  # instance lives on SteamOS.
+  # Mismo nombre en el bus *de sesión*, que es donde vive la instancia de usuario
+  # de steamos-manager en SteamOS.
   steamosManagerStubSessionService = pkgs.writeText "com.steampowered.SteamOSManager1.session-service" ''
     [D-BUS Service]
     Name=com.steampowered.SteamOSManager1
@@ -83,13 +83,13 @@ let
     install -Dm644 ${steamosManagerStubSessionService} \
       "$out/share/dbus-1/services/com.steampowered.SteamOSManager1.service"
   '';
-  # Neutral ReShade shader; the bridge below feeds it the Steam night-mode
-  # atom. It also forces gamescope through the compositor.
+  # Shader ReShade neutro; el bridge de abajo le pasa el atom de modo nocturno
+  # de Steam. También fuerza a gamescope a pasar por el compositor.
   nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
 
-  # Reads GAMESCOPE_COLOR_NIGHT_MODE and generates a shader with that
-  # temperature baked in, because gamescope's own night-mode LUT needs AMD
-  # plane color properties this kernel does not expose.
+  # Lee GAMESCOPE_COLOR_NIGHT_MODE y genera un shader con esa temperatura
+  # incorporada, porque el LUT nativo de modo nocturno de gamescope necesita
+  # propiedades de color de plano AMD que este kernel no expone.
   nightModeBridge = pkgs.stdenv.mkDerivation {
     pname = "gamescope-night-mode-bridge";
     version = "1.0";
@@ -116,19 +116,19 @@ let
 in
 {
   options.services.steam-session = {
-    enable = lib.mkEnableOption "switching between a Gaming Mode and a Desktop Mode session";
+    enable = lib.mkEnableOption "cambio entre una sesión de Gaming Mode y Desktop Mode";
 
     user = lib.mkOption {
       type = lib.types.str;
-      description = "User that owns the graphical session.";
+      description = "Usuario dueño de la sesión gráfica.";
     };
 
     gamingSession = lib.mkOption {
       type = lib.types.str;
       default = "steam";
       description = ''
-        Display-manager session name used for Gaming Mode, without the
-        {file}`.desktop` suffix.
+        Nombre de la sesión del display manager para Gaming Mode, sin el sufijo
+        {file}`.desktop`.
       '';
     };
 
@@ -136,30 +136,30 @@ in
       type = lib.types.str;
       default = "plasma";
       description = ''
-        Display-manager session name used for Desktop Mode, without the
-        {file}`.desktop` suffix.
+        Nombre de la sesión del display manager para Desktop Mode, sin el sufijo
+        {file}`.desktop`.
       '';
     };
 
     deviceModel = lib.mkOption {
       type = lib.types.str;
       default = "unknown";
-      description = "Device model reported through SteamOSManager1.Manager2.";
+      description = "Modelo del dispositivo reportado por SteamOSManager1.Manager2.";
     };
 
     deviceVariant = lib.mkOption {
       type = lib.types.str;
       default = "unknown";
-      description = "Device variant reported through SteamOSManager1.Manager2.";
+      description = "Variante del dispositivo reportada por SteamOSManager1.Manager2.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    # --- DISPLAY MANAGER (SDDM, invisible thanks to autologin) ---
+    # --- DISPLAY MANAGER (SDDM, invisible gracias al autologin) ---
     services.displayManager = {
       enable = true;
-      # Gaming Mode is the boot default; /run/steam-session only exists while
-      # switching, and /run is cleared on reboot.
+      # Gaming Mode es el default de arranque; /run/steam-session solo existe
+      # durante un cambio, y /run se limpia al reiniciar.
       defaultSession = cfg.gamingSession;
 
       autoLogin = {
@@ -170,15 +170,15 @@ in
       sddm = {
         enable = true;
         autoLogin = {
-          # Re-login automatically when a session ends. This is what makes the
-          # switch seamless (no greeter, no virtual keyboard needed).
+          # Re-loguea automáticamente cuando termina una sesión. Esto es lo que hace
+          # el cambio seamless (sin greeter, sin teclado virtual).
           relogin = true;
         };
       };
     };
 
-    # Rewrite the autologin session on every display-manager start, based on
-    # /run/steam-session (written by the switch helper).
+    # Reescribe la sesión de autologin en cada arranque del display manager, según
+    # /run/steam-session (escrito por el helper de cambio).
     systemd.services.display-manager = {
       path = lib.mkBefore [
         pkgs.coreutils
@@ -189,12 +189,12 @@ in
       ];
     };
 
-    # --- PRIVILEGED SESSION SWITCH ---
-    # `systemctl start steamos-session-select@desktop.service` (allowed for the
-    # user by the polkit rule below) ends the current session and restarts SDDM
-    # into the requested one.
+    # --- CAMBIO DE SESIÓN PRIVILEGIADO ---
+    # `systemctl start steamos-session-select@desktop.service` (permitido al usuario
+    # por la regla polkit de abajo) termina la sesión actual y reinicia SDDM en la
+    # sesión pedida.
     systemd.services."steamos-session-select@" = {
-      description = "Switch graphical session to %i";
+      description = "Cambia la sesión gráfica a %i";
       path = with pkgs; [
         coreutils
         systemd
@@ -210,8 +210,8 @@ in
       };
     };
 
-    # Let the user (and therefore Steam, which runs as the user) trigger the
-    # switch and recover from a stuck display manager without a password.
+    # Permite al usuario (y por lo tanto a Steam, que corre como el usuario) disparar
+    # el cambio y recuperarse de un display manager trabado sin contraseña.
     security.polkit.extraConfig = ''
       polkit.addRule(function(action, subject) {
         if (action.id != "org.freedesktop.systemd1.manage-units")
@@ -227,7 +227,7 @@ in
         }
       });
 
-      // Allow user to switch power profiles (used by SteamOSManager1.PerformanceProfile1)
+      // Permite al usuario cambiar perfiles de energía (usado por SteamOSManager1.PerformanceProfile1)
       polkit.addRule(function(action, subject) {
         if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" ||
             action.id == "org.freedesktop.UPower.PowerProfiles.hold-profile" ||
@@ -240,10 +240,10 @@ in
       });
     '';
 
-    # --- STEAMOS MANAGER D-BUS STUB (Steam "Switch to Desktop" button + power profiles) ---
+    # --- STUB D-BUS DE STEAMOS MANAGER (botón "Switch to Desktop" de Steam + perfiles de energía) ---
     services.dbus.packages = [ steamosManagerStubDbus ];
 
-    # Place the shader where gamescope searches for ReShade effects.
+    # Coloca el shader donde gamescope busca los efectos ReShade.
     systemd.tmpfiles.rules = [
       "d /home/${cfg.user}/.local/share/gamescope/reshade/Shaders 0755 ${cfg.user} ${
         config.users.users.${cfg.user}.group
@@ -251,11 +251,11 @@ in
       "L+ /home/${cfg.user}/.local/share/gamescope/reshade/Shaders/night-mode.fx - - - - ${nightModeShader}"
     ];
 
-    # Also ensure the session binary is available for user bus activation
+    # Asegura que el binario de sesión esté disponible para la activación del bus de usuario
     environment.systemPackages = [ steamosSessionSelect ];
 
     systemd.services.steamos-manager-stub = {
-      description = "Minimal SteamOSManager1 D-Bus service (session switching + power profiles)";
+      description = "Servicio D-Bus mínimo de SteamOSManager1 (cambio de sesión + perfiles de energía)";
       wantedBy = [ "multi-user.target" ];
       after = [
         "dbus.service"
@@ -274,10 +274,10 @@ in
       };
     };
 
-    # User-session instance on the session bus, mirroring SteamOS's own
-    # steamos-manager user service.
+    # Instancia de sesión de usuario en el bus de sesión, igual al servicio de
+    # usuario steamos-manager de SteamOS.
     systemd.user.services.steamos-manager-stub = {
-      description = "Minimal SteamOSManager1 D-Bus service (session bus)";
+      description = "Servicio D-Bus mínimo de SteamOSManager1 (bus de sesión)";
       wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${steamosManagerStub} --session";
@@ -288,7 +288,7 @@ in
     };
 
     systemd.user.services.night-mode-bridge = {
-      description = "Generate the gamescope night-mode shader from Steam's slider";
+      description = "Genera el shader de modo nocturno de gamescope desde el slider de Steam";
       wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${nightModeBridge}/bin/night-mode-bridge";

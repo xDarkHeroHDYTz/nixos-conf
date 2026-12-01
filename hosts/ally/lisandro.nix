@@ -8,9 +8,9 @@
 let
   usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
 
-  # Single definition for the "Return to Gaming Mode" launcher, installed both
-  # in the application menu and on the Plasma desktop. It must be executable:
-  # KDE does not launch untrusted .desktop files from the desktop.
+  # Definición única del lanzador "Return to Gaming Mode", instalado en el menú
+  # de aplicaciones y en el escritorio de Plasma. Debe ser ejecutable: KDE no
+  # lanza .desktop no confiables desde el escritorio.
   returnToGaming = pkgs.writeTextFile {
     name = "return-to-gaming-mode.desktop";
     executable = true;
@@ -28,15 +28,16 @@ let
 in
 {
   imports = [
-    # Program configurations
+    # Configuraciones de programas
     ../../home/pkgconf/mangohud.nix
     ../../home/pkgconf/git.nix
+    ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/terminal.nix
-    ../../home/pkgconf/neovim.nix
-    ../../home/pkgconf/xdg.nix
     ../../home/pkgconf/vesktop.nix
+    ../../home/pkgconf/xdg.nix
+    ../../home/pkgconf/zed-editor.nix
 
-    # Secrets
+    # Secretos
     inputs.sops-nix.homeManagerModules.sops
     ../../home/secrets/secrets.nix
   ];
@@ -52,34 +53,16 @@ in
       protonplus
       protontricks
       r2modman
-      goverlay
-      # Steam is system-level via programs.steam
-      # Gamescope is system-level
 
-      # --- TERMINAL & CLI ---
-      zellij
+      # --- TERMINAL Y CLI ---
       btop
-      fastfetch
-      lazygit
-      cmatrix
       fetch
       p7zip
-      tty-clock
-      wiremix
 
-      # --- FILE MANAGER (touch-friendly) ---
-      nautilus
-      file-roller
-
-      # --- BROWSER ---
-      librewolf
-
-      # --- MEDIA ---
+      # --- MULTIMEDIA ---
       mpv
-      imv
-      cliamp
 
-      # --- SYSTEM ---
+      # --- SISTEMA ---
       ddcutil
       nvme-cli
       smartmontools
@@ -89,56 +72,49 @@ in
     file."Escritorio/return-to-gaming-mode.desktop".source = returnToGaming;
   };
 
-  # Misma entrada en el menú de aplicaciones.
-  xdg.dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming;
+  xdg = {
+    dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming;  # Misma entrada en el menú de aplicaciones.
+
+    mimeApps.defaultApplications = {
+      # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
+      # de Ctrl/Alt/Shift/Escape. Lo común a los tres hosts vive en
+      # home/pkgconf/xdg.nix; lo de PC/laptop en desktop-defaults.nix.
+      # --- Edición de texto / código (Zed) ---
+      "text/plain" = [ "dev.zed.Zed.desktop" ];
+      "application/x-shellscript" = [ "dev.zed.Zed.desktop" ];
+      "application/x-yaml" = [ "dev.zed.Zed.desktop" ];
+      "application/json" = [ "dev.zed.Zed.desktop" ];
+      "application/xml" = [ "dev.zed.Zed.desktop" ];
+      "text/css" = [ "dev.zed.Zed.desktop" ];
+      "text/x-nix" = [ "dev.zed.Zed.desktop" ];
+      # --- Documentos ---
+      "text/markdown" = [ "obsidian.desktop" ];
+      "application/pdf" = [ "org.kde.okular.desktop" ];
+      # --- Imágenes (Gwenview) ---
+      "image/jpeg" = [ "org.kde.gwenview.desktop" ];
+      "image/png" = [ "org.kde.gwenview.desktop" ];
+      "image/webp" = [ "org.kde.gwenview.desktop" ];
+      "image/gif" = [ "org.kde.gwenview.desktop" ];
+      "image/heif" = [ "org.kde.gwenview.desktop" ];
+      # --- Archivos comprimidos (Ark) ---
+      "application/zip" = [ "org.kde.ark.desktop" ];
+      "application/x-7z-compressed" = [ "org.kde.ark.desktop" ];
+      "application/x-tar" = [ "org.kde.ark.desktop" ];
+      "application/x-compressed-tar" = [ "org.kde.ark.desktop" ];
+    };
+  };
 
   programs = {
     fish.shellAliases = {
       gaming-mode = "steamos-session-select gaming";
       desktop-mode = "steamos-session-select desktop";
     };
-
-    # --- NEOVIM ---
-    neovim = {
-      enable = true;
-      viAlias = true;
-      vimAlias = true;
-    };
-
-    # --- ZELLIJ (Terminal multiplexer) ---
-    zellij = {
-      enable = true;
-    };
-
-    # --- BTOP ---
-    btop.enable = true;
-
-    # --- DIRENV ---
-    direnv = {
-      enable = true;
-      enableFishIntegration = true;
-      nix-direnv.enable = true;
-    };
-
-    # --- LAZYGIT ---
-    lazygit.enable = true;
-
-    # --- MPV ---
     mpv.enable = true;
-
-    # --- YT-DLP ---
-    yt-dlp.enable = true;
-
-    # --- GH (GitHub CLI) ---
+    obsidian.enable = true;
+    aria2.enable = true;
     gh.enable = true;
-
-    # --- IMV (Image viewer) ---
-    imv.enable = true;
+    yt-dlp.enable = true;
+    obs-studio.enable = true;
+    zed-editor.enable = true;
   };
-
-  # --- XDG DIRECTORIES (Spanish) ---
-  # Uses shared home/pkgconf/xdg.nix
-
-  # NOTE: session switching lives in system/services/steam-session.nix.
-  # Power profiles are controlled from Steam's QAM (power-profiles-daemon).
 }

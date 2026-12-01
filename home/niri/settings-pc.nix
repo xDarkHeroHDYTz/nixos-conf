@@ -44,9 +44,6 @@
           focus-at-startup = true;
         };
 
-        # "Nvidia 0x0000 Unknown" = {
-        #   enable = false;
-        # };
       };
     };
   };

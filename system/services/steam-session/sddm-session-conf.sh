@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# steam-session-sddm-conf: ExecStartPre for display-manager.service.
+# steam-session-sddm-conf: ExecStartPre de display-manager.service.
 #
-# Writes an SDDM drop-in that overrides the autologin session, so the same
-# display manager can boot either Gaming Mode or Desktop Mode depending on the
-# last request recorded in /run/steam-session (absent after boot => Gaming).
+# Escribe un drop-in de SDDM que sobrescribe la sesión de autologin, para que el
+# mismo display manager pueda arrancar Gaming Mode o Desktop Mode según la
+# última petición registrada en /run/steam-session (ausente tras el arranque => Gaming).
 #
-# Arguments: <desktop-session> <gaming-session> <user>
+# Argumentos: <desktop-session> <gaming-session> <user>
 set -eu
 
 DESKTOP_SESSION_NAME="${1:-plasma}"

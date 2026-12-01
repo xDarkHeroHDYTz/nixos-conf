@@ -9,18 +9,17 @@ in
     ./hardware-configuration.nix
     ./theme.nix
 
-    # Core
+    # Núcleo
     ../../system/core/autoupgrade.nix
     ../../system/core/boot.nix
     ../../system/core/packages.nix
 
-    # Desktop
-    # ../../system/desktop/cosmic.nix
+    # Escritorio
     # ../../system/desktop/gnome.nix
     ../../system/desktop/niri.nix
     # ../../system/desktop/plasma.nix
 
-    # Greeter
+    # Gestor de sesión
     ../../system/greeter/greetd.nix
 
     # Hardware
@@ -30,7 +29,7 @@ in
     ../../system/hardware/nuphy.nix
     ../../system/hardware/nvidia.nix
 
-    # Services
+    # Servicios
     ../../system/services/audio.nix
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix

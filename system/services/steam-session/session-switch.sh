@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# steam-session-switch: privileged helper to switch between Gaming Mode and
-# Desktop Mode. Runs as root through steamos-session-select@<target>.service.
+# steam-session-switch: helper privilegiado para cambiar entre Gaming Mode y
+# Desktop Mode. Corre como root vía steamos-session-select@<target>.service.
 #
-# 1. Records the requested mode in /run (cleared on boot, so Gaming Mode is
-#    always the boot default).
-# 2. Stops the running session and makes sure the old compositor releases DRM.
-# 3. Restarts the display manager; its ExecStartPre rewrites the SDDM autologin
-#    override, so the user is logged into the requested mode again.
+# 1. Registra el modo pedido en /run (se limpia al arrancar, así Gaming Mode es
+#    siempre el default).
+# 2. Detiene la sesión actual y asegura que el compositor viejo libere DRM.
+# 3. Reinicia el display manager; su ExecStartPre reescribe el autologin de
+#    SDDM, así el usuario vuelve a entrar en el modo pedido.
 #
-# Arguments: <target> <sddm-conf-script> <desktop-session> <gaming-session> <user>
+# Argumentos: <target> <sddm-conf-script> <desktop-session> <gaming-session> <user>
 set -uo pipefail
 
 TARGET="${1:-}"
@@ -16,7 +16,7 @@ CONF_SCRIPT="${2:-}"
 DESKTOP_SESSION_NAME="${3:-plasma}"
 GAMING_SESSION_NAME="${4:-steam}"
 USER_NAME="${5:-}"
-STATE_FILE="/run/steam-session"
+STATE_FILE="${STATE_FILE:-/run/steam-session}"
 
 log() { logger -t steam-session-switch -- "$*"; }
 
@@ -45,19 +45,30 @@ RUNTIME_DIR="/run/user/${USER_UID}"
 
 log "Switch requested: ${TARGET} (${SESSION}) for ${USER_NAME}"
 
-# Remember the choice for the next display-manager start and refresh the SDDM
-# autologin override right away (SDDM may re-login before the restart below).
-printf '%s\n' "$TARGET" > "$STATE_FILE"
+# Recuerda la elección para el próximo arranque del display manager y actualiza
+# el override de autologin de SDDM ya mismo (SDDM puede re-loguear antes del
+# restart). El script SDDM lee este archivo, así que el valor nuevo debe
+# escribirse primero; guardá el anterior para restaurarlo si el switch falla.
+PREV_STATE="$(cat "$STATE_FILE" 2>/dev/null || true)"
+printf '%s\n' "$TARGET" > "$STATE_FILE" || {
+  log "ERROR: could not write ${STATE_FILE}"
+  exit 1
+}
 if [ -n "$CONF_SCRIPT" ]; then
   "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" || {
     log "ERROR: could not write SDDM session override"
+    if [ -n "$PREV_STATE" ]; then
+      printf '%s\n' "$PREV_STATE" > "$STATE_FILE" || true
+    else
+      rm -f "$STATE_FILE"
+    fi
     exit 1
   }
 fi
 
-# Stop Plasma's systemd user targets first: kwin/plasmashell live in the user
-# manager, not in the logind session scope, so terminating the session alone
-# would leave them holding the DRM device.
+# Primero detené los targets de usuario de Plasma: kwin/plasmashell viven en el
+# user manager, no en el scope de la sesión logind, así que terminar solo la
+# sesión los dejaría agarrando el dispositivo DRM.
 if [ -S "${RUNTIME_DIR}/bus" ]; then
   log "Stopping Plasma user targets"
   runuser -u "$USER_NAME" -- env \
@@ -67,42 +78,42 @@ if [ -S "${RUNTIME_DIR}/bus" ]; then
     >/dev/null 2>&1 || true
 fi
 
-# Terminate the user's graphical (seat0) logind session. SSH sessions are a
-# different session and are left untouched.
+# Termina la sesión gráfica (seat0) del usuario. Las sesiones SSH son otra
+# sesión y no se tocan.
 sid="$(loginctl list-sessions --no-legend 2>/dev/null |
   awk -v u="$USER_NAME" '$3 == u && $4 == "seat0" { print $1; exit }')"
 
-# Only the compositor of the *old* mode has to go. Targeting just that one
-# (instead of every compositor name) avoids killing a session that SDDM may
-# already have restarted.
+# Solo tiene que irse el compositor del modo *viejo*. Apuntar solo a ese
+# (en vez de a todos los nombres de compositor) evita matar una sesión que SDDM
+# ya pudo haber reiniciado.
 case "$TARGET" in
   desktop) OLD_COMPOSITOR='gamescope|gamescope-wl|gamescopereaper' ;;
-  # comm is truncated to 15 chars, so startplasma-wayland appears as startplasma-way.
+  # comm se trunca a 15 caracteres, así que startplasma-wayland aparece como startplasma-way.
   gaming) OLD_COMPOSITOR='kwin_wayland|plasmashell|startplasma-way' ;;
 esac
 
 if [ -n "${sid:-}" ]; then
   log "Terminating graphical session ${sid}"
-  # gamescope-wl often ignores SIGTERM and makes systemd wait the full 10 s
-  # stop timeout, which makes the switch feel stuck. Terminate the session and
-  # force the old compositor out after a short grace period.
+  # gamescope-wl suele ignorar SIGTERM y hace que systemd espere los 10 s
+  # completos de stop, lo que hace que el switch se sienta trabado. Terminá la
+  # sesión y forzá la salida del compositor viejo tras un breve período de gracia.
   loginctl terminate-session "$sid" >/dev/null 2>&1 &
   terminate_pid=$!
   sleep 1
-  # -x matches the process name only, so a path containing "gamescope" is safe.
+  # -x matchea solo el nombre del proceso, así que una ruta con "gamescope" es segura.
   pkill -KILL -u "$USER_NAME" -x "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
   wait "$terminate_pid" 2>/dev/null || true
 fi
 
-# Belt and braces: make sure nothing from the old session keeps DRM busy.
+# Por las dudas: asegurate de que nada de la sesión vieja siga ocupando DRM.
 pkill -KILL -u "$USER_NAME" -x "$OLD_COMPOSITOR" >/dev/null 2>&1 || true
 if [ "$TARGET" = "desktop" ]; then
   pkill -KILL -u "$USER_NAME" -x steam >/dev/null 2>&1 || true
   pkill -KILL -u "$USER_NAME" -x steamwebhelper >/dev/null 2>&1 || true
 fi
 
-# Expose exactly one gamepad identity. Steam needs deck-uhid in Gaming Mode;
-# Plasma needs a standard SDL gamepad in Desktop Mode.
+# Expone exactamente una identidad de gamepad. Steam necesita deck-uhid en Gaming
+# Mode; Plasma necesita un gamepad SDL estándar en Desktop Mode.
 case "$TARGET" in
   desktop) TARGETS=(gamepad mouse keyboard) ;;
   gaming) TARGETS=(deck-uhid mouse keyboard) ;;
@@ -113,12 +124,26 @@ busctl call org.shadowblip.InputPlumber \
   org.shadowblip.Input.CompositeDevice SetTargetDevices as \
   "${#TARGETS[@]}" "${TARGETS[@]}" || log "WARNING: could not set InputPlumber targets"
 
-# Restart the display manager. ExecStartPre rewrites the SDDM autologin
-# session based on /run/steam-session, and Relogin=true logs the user in again.
+# Reinicia el display manager. ExecStartPre reescribe la sesión de autologin
+# de SDDM según /run/steam-session, y Relogin=true vuelve a loguear al usuario.
 log "Restarting display-manager for ${SESSION}"
-systemctl restart display-manager.service || {
-  log "ERROR: could not restart display-manager"
+if ! systemctl restart display-manager.service; then
+  log "ERROR: could not restart display-manager; rolling back"
+  if [ -n "$PREV_STATE" ]; then
+    printf '%s\n' "$PREV_STATE" > "$STATE_FILE" || true
+  else
+    rm -f "$STATE_FILE"
+  fi
+  if [ -n "$CONF_SCRIPT" ]; then
+    "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
+      log "ERROR: could not restore SDDM session override"
+  fi
+  if systemctl restart display-manager.service; then
+    log "Switch to ${TARGET} failed; previous session restored"
+  else
+    log "ERROR: could not restart display-manager after rollback"
+  fi
   exit 1
-}
+fi
 
 log "Switch to ${TARGET} complete"

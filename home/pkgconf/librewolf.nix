@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   programs.librewolf = {
@@ -123,7 +123,7 @@
           "privacy.trackingprotection.enabled" = true;
           "dom.security.https_only_mode" = true;
 
-          # DNS SECURE (MODO 2: CUSTOM CON FALLBACK AUTOMÁTICO)
+          # DNS SEGURO (MODO 2: PERSONALIZADO CON FALLBACK AUTOMÁTICO)
           "network.trr.mode" = 2;
           "network.trr.uri" = "https://dns.quad9.net/dns-query";
           "network.trr.custom_uri" = "https://dns.quad9.net/dns-query";
@@ -149,7 +149,7 @@
 
         extensions = {
           force = true;
-          packages = with pkgs.nur.repos.rycee.firefox-addons; [
+          packages = with inputs.firefox-addons.packages.${pkgs.system}; [
             # adaptive-tab-bar-colour
             ambient-light-for-youtube
             bitwarden
@@ -189,7 +189,7 @@
           "privacy.clearOnShutdown.formdata" = true;
           "browser.formfill.enable" = false;
 
-          # FINGERPRINTING PROTECTION & HARDENING
+          # PROTECCIÓN CONTRA FINGERPRINTING Y ENDURECIMIENTO
           "privacy.resistFingerprinting" = true;
           "privacy.resistFingerprinting.letterboxing" = true;
           "privacy.resistFingerprinting.block_mozAddonManager" = true;
@@ -204,34 +204,34 @@
           "privacy.reduceTimerPrecision" = true;
           "privacy.resistFingerprinting.reduceTimerPrecision.microseconds" = 100000;
 
-          # TRACKING PROTECTION
+          # PROTECCIÓN CONTRA TRACKING
           "privacy.trackingprotection.enabled" = true;
           "privacy.trackingprotection.pbmode.enabled" = true;
           "privacy.trackingprotection.fingerprinting.enabled" = true;
 
-          # REFERRER PRIVACY
+          # PRIVACIDAD DE REFERRER
           "network.http.referer.XOriginPolicy" = 2;
           "network.http.referer.XOriginTrimmingPolicy" = 2;
           "network.http.referer.hideOnTargetXRef" = true;
 
-          # JAVASCRIPT HARDENING (Desactivar motores JIT web de forma efectiva)
+          # ENDURECIMIENTO DE JAVASCRIPT (desactivar motores JIT web)
           "javascript.options.ion" = false;
           "javascript.options.baselinejit" = false;
           "javascript.options.wasm" = false;
 
-          # SECURE DNS (Quad9 Strict)
+          # DNS SEGURO (Quad9 estricto)
           "network.trr.mode" = 3;
           "network.trr.uri" = "https://dns.quad9.net/dns-query";
           "network.trr.custom_uri" = "https://dns.quad9.net/dns-query";
 
-          # COOKIES, STORAGE & ISOLATION
+          # COOKIES, ALMACENAMIENTO Y AISLAMIENTO
           "network.cookie.cookieBehavior" = 5;
           "privacy.partition.network_state" = true;
           "privacy.partition.serviceWorkers" = true;
           "privacy.partition.always_partition_third_party_non_cookie_storage" = true;
           "network.auth.subresource-http-auth-allow" = 1;
 
-          # HTTPS, TLS & OCSP
+          # HTTPS, TLS Y OCSP
           "dom.security.https_only_mode" = true;
           "dom.security.https_only_mode_pbm" = true;
           "security.ssl.require_safe_negotiation" = true;
@@ -239,19 +239,19 @@
           "security.OCSP.enabled" = 1;
           "security.OCSP.require" = false;
 
-          # WEBRTC AND NETWORK LEAKS
+          # WEBRTC Y FUGAS DE RED
           "media.peerconnection.ice.default_address_only" = true;
           "media.peerconnection.ice.no_host" = true;
           "media.peerconnection.enabled" = false;
 
-          # SPECULATIVE CONNECTIONS
+          # CONEXIONES ESPECULATIVAS
           "network.prefetch-next" = false;
           "network.predictor.enabled" = false;
           "network.http.speculative-parallel-limit" = 0;
           "browser.urlbar.speculativeConnect.enabled" = false;
           "browser.places.speculativeConnect.enabled" = false;
 
-          # PERMISSIONS & HARDWARE API DISABLE
+          # PERMISOS Y DESACTIVACIÓN DE APIS DE HARDWARE
           "permissions.default.geo" = 2;
           "permissions.default.camera" = 2;
           "permissions.default.microphone" = 2;
@@ -261,7 +261,7 @@
           "dom.gamepad.enabled" = false;
           "dom.vr.enabled" = false;
 
-          # ACTIVE CONTENT & WEBGL POPUP DISABLE
+          # CONTENIDO ACTIVO Y DESACTIVACIÓN DE WEBGL
           "media.autoplay.default" = 5;
           "webgl.disabled" = true;
           "webgl.enable-webgl2" = false;
@@ -269,19 +269,19 @@
           "dom.webgpu.enabled" = false;
           "dom.battery.enabled" = false;
 
-          # TELEMETRY
+          # TELEMETRÍA
           "toolkit.telemetry.enabled" = false;
           "datareporting.healthreport.uploadEnabled" = false;
           "datareporting.policy.dataSubmissionEnabled" = false;
           "app.shield.optoutstudies.enabled" = false;
           "browser.discovery.enabled" = false;
 
-          # DOWNLOADS
+          # DESCARGAS
           "browser.download.useDownloadDir" = false;
           "browser.download.alwaysOpenPanel" = false;
           "browser.download.start_downloads_in_tmp_dir" = true;
 
-          # PRIVATE PROFILE BEHAVIOR
+          # COMPORTAMIENTO DEL PERFIL PRIVADO
           "browser.privatebrowsing.autostart" = false;
           "browser.sessionstore.privacy_level" = 2;
           "media.videocontrols.picture-in-picture.enabled" = false;
@@ -289,7 +289,7 @@
 
         extensions = {
           force = true;
-          packages = with pkgs.nur.repos.rycee.firefox-addons; [
+          packages = with inputs.firefox-addons.packages.${pkgs.system}; [
             consent-o-matic
             darkreader
             localcdn

@@ -24,7 +24,7 @@
   programs.steam = {
     enable = true;
     extraPackages = with pkgs; [
-      # Overlay & performance
+      # Overlay y rendimiento
       mangohud
       pkgsi686Linux.mangohud
       gamemode
@@ -36,7 +36,7 @@
       vulkan-loader
       pkgsi686Linux.vulkan-loader
 
-      # Codecs / video (gstreamer 1.x)
+      # Códecs / video (gstreamer 1.x)
       gst_all_1.gstreamer
       pkgsi686Linux.gst_all_1.gstreamer
       gst_all_1.gst-plugins-base

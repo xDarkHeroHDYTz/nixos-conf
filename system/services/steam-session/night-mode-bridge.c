@@ -1,8 +1,8 @@
-// Writes a ReShade shader with Steam's night-mode temperature baked in.
+// Escribe un shader ReShade con la temperatura de modo nocturno de Steam.
 //
-// gamescope's ReShade uniforms are not usable here (the runtime uniforms are
-// ignored by this build), so instead the shader is generated as a static file
-// and gamescope is told to load it through GAMESCOPE_RESHADE_EFFECT.
+// Los uniforms ReShade de gamescope no sirven acá (esta build ignora los
+// uniforms de runtime), así que el shader se genera como archivo estático y se
+// le dice a gamescope que lo cargue vía GAMESCOPE_RESHADE_EFFECT.
 
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -184,8 +184,8 @@ int main(void)
                 last_temperature = temperature;
             }
         } else if (++tick >= 4) {
-            // Re-assert the atom in case gamescope started after this bridge or
-            // Xwayland reset the property.
+            // Reafirma el atom por si gamescope arrancó después de este bridge o
+            // Xwayland reseteó la propiedad.
             tick = 0;
             snprintf(slot_name, sizeof(slot_name), "night-mode-gen-%d.fx", slot);
             set_reshade_effect(dpy, reshade_atom, slot_name);

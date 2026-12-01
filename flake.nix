@@ -37,7 +37,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nur.url = "github:nix-community/NUR";
+    firefox-addons = {
+      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
   };
@@ -57,8 +60,8 @@
         config.allowUnfree = true;
       };
 
-      # No gamescope overlay - avoid rebuilding from source on mobile device.
-      # Shader is installed at runtime via systemd-tmpfiles (see steam-session.nix).
+      # Sin overlay de gamescope: evita recompilar desde fuente en el dispositivo móvil.
+      # El shader se instala en runtime vía systemd-tmpfiles (ver steam-session.nix).
       gamescopeOverlay = final: prev: { };
 
       mkSystem =
@@ -73,7 +76,6 @@
             {
               nixpkgs.overlays = [
                 inputs.artcraft.overlays.default
-                inputs.nur.overlays.default
                 gamescopeOverlay
               ];
             }

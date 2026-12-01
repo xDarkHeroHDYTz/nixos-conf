@@ -21,7 +21,7 @@ import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
 
-# Wayland protocol for gamescope reshade
+# Protocolo Wayland para el reshade de gamescope
 try:
     from wayland.client import Display, Protocol
     from wayland.protocol import wayland
@@ -42,8 +42,8 @@ INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
 OM_IFACE = "org.freedesktop.DBus.ObjectManager"
 ROOT_PATH = "/"
 
-# Steam discovers features through GDBusObjectManagerClient, not plain Introspect.
-# These are the interfaces it needs to see for the power-profile UI.
+# Steam descubre features a través de GDBusObjectManagerClient, no con Introspect.
+# Estas son las interfaces que necesita ver para la UI de perfiles de energía.
 MANAGED_INTERFACES = (
     SM_IFACE,
     PP_IFACE,
@@ -53,7 +53,7 @@ MANAGED_INTERFACES = (
     REMOTE_IFACE,
 )
 
-# Sysfs path for battery charge limit (ROG Ally X)
+# Ruta sysfs del límite de carga de batería (ROG Ally X)
 CHARGE_LIMIT_PATH = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
 CHARGE_LIMIT_MIN = 10
 CHARGE_LIMIT_MAX = 100
@@ -63,7 +63,7 @@ def valid_charge_limit(level):
     """Steam only accepts a charge limit between 10 and 100 percent."""
     return CHARGE_LIMIT_MIN <= int(level) <= CHARGE_LIMIT_MAX
 
-# Wayland protocol XML for gamescope_reshade (embedded to avoid file dependency)
+# XML del protocolo Wayland para gamescope_reshade (embebido para evitar dependencia de archivo)
 RESHADE_PROTOCOL_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <protocol name="gamescope_reshade">
   <interface name="gamescope_reshade" version="1">
@@ -88,11 +88,11 @@ def _set_gamescope_reshade_uniform(key: str, value: float) -> bool:
         display = Display(wayland_display)
         display.connect()
 
-        # Create protocol from XML
+        # Crea el protocolo desde el XML
         protocol = Protocol(display)
         protocol.add_xml(RESHADE_PROTOCOL_XML)
 
-        # Get registry and bind to gamescope_reshade
+        # Obtiene el registry y se bindea a gamescope_reshade
         registry = display.get_registry()
         reshade_global = None
 
@@ -110,7 +110,7 @@ def _set_gamescope_reshade_uniform(key: str, value: float) -> bool:
             display.disconnect()
             return False
 
-        # Pack float value as array (wl_array format: 4-byte size + data)
+        # Empaqueta el float como array (formato wl_array: tamaño de 4 bytes + datos)
         value_bytes = struct.pack("f", value)
         wl_array = bytearray(4 + len(value_bytes))
         struct.pack_into("I", wl_array, 0, len(value_bytes))
@@ -138,13 +138,13 @@ OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object 
   </interface>
 </node>"""
 
-# Host-specific values substituted at build time
+# Valores del host sustituidos en build time
 DESKTOP_SESSIONS = ["@desktopSession@"]
 DEVICE_MODEL = ("@deviceModel@", "@deviceVariant@")
 
 SYSTEMCTL = shutil.which("systemctl") or "/run/current-system/sw/bin/systemctl"
 
-# PPD uses "power-saver", SteamOS spec uses "low-power"
+# PPD usa "power-saver", el spec de SteamOS usa "low-power"
 PPD_TO_STEAMOS = {"power-saver": "low-power", "balanced": "balanced", "performance": "performance"}
 STEAMOS_TO_PPD = {v: k for k, v in PPD_TO_STEAMOS.items()}
 
@@ -218,7 +218,7 @@ def set_active_profile(steam_name):
         bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
-        # Requires org.freedesktop.UPower.PowerProfiles.switch-profile polkit action
+        # Requiere la acción polkit org.freedesktop.UPower.PowerProfiles.switch-profile
         props.Set(SERVICE_NAME, "ActiveProfile", dbus.String(ppd_name))
         log(f"set active power profile to {steam_name} (ppd: {ppd_name})")
         return True
@@ -227,7 +227,7 @@ def set_active_profile(steam_name):
         return False
 
 
-# Introspection XML matching the official SteamOS Manager spec for our interfaces
+# XML de introspección que coincide con el spec oficial de SteamOS Manager para nuestras interfaces
 INTROSPECTION_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
 "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/">
@@ -299,23 +299,23 @@ class SteamOSManager(dbus.service.Object):
         self._session_bus = session_bus
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
-        # Track last known profile to detect external changes
+        # Registra el último perfil conocido para detectar cambios externos
         self._last_performance_profile = get_active_profile()
-        # Watch power-profiles-daemon for external changes (only on system bus)
+        # Vigila power-profiles-daemon por cambios externos (solo en el bus de sistema)
         if not session_bus:
             self._setup_ppd_watcher()
 
-    # -- Introspectable -----------------------------------------------------
+    # -- Introspección ------------------------------------------------------
     @dbus.service.method(INTROSPECT_IFACE, in_signature="", out_signature="s")
     def Introspect(self):
         return INTROSPECTION_XML
 
-    # PropertiesChanged signal (for org.freedesktop.DBus.Properties)
+    # Señal PropertiesChanged (para org.freedesktop.DBus.Properties)
     @dbus.service.signal(dbus.PROPERTIES_IFACE, signature="sa{sv}as")
     def PropertiesChanged(self, interface_name, changed_properties, invalidated_properties):
         pass
 
-    # -- properties ---------------------------------------------------------
+    # -- propiedades --------------------------------------------------------
     def _get_property(self, interface, name):
         if interface in (SM_IFACE, ""):
             if name == "DefaultDesktopSession":
@@ -431,7 +431,7 @@ class SteamOSManager(dbus.service.Object):
             name="org.freedesktop.DBus.Error.PropertyReadOnly",
         )
 
-    # -- SessionManagement1 -------------------------------------------------
+    # -- SessionManagement1 (gestión de sesión) -----------------------------
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="")
     def SwitchToDesktopMode(self):
         request_switch("desktop")
@@ -457,7 +457,7 @@ class SteamOSManager(dbus.service.Object):
     def CleanTemporarySessions(self):
         pass
 
-    # Legacy names
+    # Nombres legacy
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="")
     def SwitchToDesktop(self):
         request_switch("desktop")
@@ -475,7 +475,7 @@ class SteamOSManager(dbus.service.Object):
     def GetDesktopSessions(self):
         return dbus.Array(DESKTOP_SESSIONS, signature="s")
 
-    # -- PerformanceProfile1 (power profiles) -------------------------------
+    # -- PerformanceProfile1 (perfiles de energía) --------------------------
     @dbus.service.method(PP_IFACE, in_signature="", out_signature="as")
     def GetPerformanceProfiles(self):
         return dbus.Array(get_power_profiles(), signature="s")
@@ -483,7 +483,7 @@ class SteamOSManager(dbus.service.Object):
     @dbus.service.method(PP_IFACE, in_signature="s", out_signature="")
     def SetPerformanceProfile(self, profile):
         log(f"SetPerformanceProfile({profile!r})")
-        # Steam may call with empty string at startup; ignore or default to balanced
+        # Steam puede llamar con string vacío al arrancar; ignorar o usar balanced
         if not profile or str(profile).strip() == "":
             log("SetPerformanceProfile called with empty string, ignoring")
             return
@@ -496,7 +496,7 @@ class SteamOSManager(dbus.service.Object):
             )
             log(f"emitted PropertiesChanged: PerformanceProfile={profile}")
 
-    # -- BatteryChargeLimit1 --------------------------------------------------
+    # -- BatteryChargeLimit1 (límite de carga) ------------------------------
     @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
     def GetMaxChargeLevel(self):
         try:
@@ -528,14 +528,14 @@ class SteamOSManager(dbus.service.Object):
     def GetSuggestedMinimumLimit(self):
         return dbus.Int32(CHARGE_LIMIT_MIN)
 
-    # -- Display1 (night mode / color profiles) -----------------------------
+    # -- Display1 (modo nocturno / perfiles de color) -----------------------
     @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="as")
     def GetColorProfiles(self):
         return dbus.Array(["default", "night"], signature="s")
 
     @dbus.service.method(DISPLAY_IFACE, in_signature="", out_signature="s")
     def GetColorProfile(self):
-        # Default to "default" if no night mode active
+        # Usa "default" si no hay modo nocturno activo
         return dbus.String(getattr(self, "_color_profile", "default"))
 
     @dbus.service.method(DISPLAY_IFACE, in_signature="s", out_signature="")
@@ -545,7 +545,7 @@ class SteamOSManager(dbus.service.Object):
             log(f"unknown color profile {profile!r}, ignoring")
             return
         self._color_profile = str(profile)
-        # Enable/disable night mode shader via Wayland
+        # Habilita/deshabilita el shader de modo nocturno vía Wayland
         if profile == "night":
             _set_gamescope_reshade_uniform("enableNightMode", 1.0)
         else:
@@ -569,7 +569,7 @@ class SteamOSManager(dbus.service.Object):
             return
         self._color_temperature = temperature
         log(f"color temperature set to {temperature}K")
-        # Push to gamescope via Wayland protocol so shader updates immediately
+        # Empuja a gamescope vía protocolo Wayland para que el shader se actualice al instante
         _set_gamescope_reshade_uniform("colorTemperature", float(temperature))
         self.PropertiesChanged(
             DISPLAY_IFACE,
@@ -585,7 +585,7 @@ class SteamOSManager(dbus.service.Object):
     def GetColorTemperatureMax(self):
         return dbus.Int32(10000)
 
-    # -- Manager2 -----------------------------------------------------------
+    # -- Manager2 (gestor) --------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
         pass
