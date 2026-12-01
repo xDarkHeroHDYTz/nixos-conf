@@ -2,7 +2,7 @@
 
 {
   stylix = {
-    # image = /. + "/home/lisandro/Imágenes/Fondos de pantalla/wallhaven-1p7k83.jpg";
+    image = ../../wallpapers/wallhaven-o5zoy5.jpg;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/nord.yaml";
 
     icons = {
