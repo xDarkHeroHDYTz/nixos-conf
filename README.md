@@ -171,7 +171,7 @@ nh os switch
 - **Gamescope no arranca**: `journalctl --user -u gamescope-session` — verifica `capSysNice` en `programs.gamescope`.
 - **Teclado virtual no aparece**: SDDM usa `InputMethod=virtualkeyboard`; en Plasma están `qtvirtualkeyboard` y `plasma-keyboard`.
 - **Session switch falla**: `steamos-session-select gaming` o `steamos-session-select desktop` a mano; logs con `journalctl -t steam-session-switch` y el unit `steamos-session-select@<target>.service`. El icono "Return to Gaming Mode" está en el menú y en el escritorio de Plasma.
-- **Teclas de volumen no hacen nada**: solo actúan en Game Mode y el usuario debe estar en el grupo `input`; el script es `hosts/ally/volume-keys.sh` y tiene test en `tests/volume-keys-test.sh`.
+- **Teclas de volumen no hacen nada**: solo actúan en Game Mode y el usuario debe estar en el grupo `input`; mantenerlas ~0.6 s salta al mínimo/máximo. El script es `hosts/ally/volume-keys.sh` y tiene test en `tests/volume-keys-test.sh`.
 - **Power button no suspende**: logind usa `HandlePowerKey=suspend`; revisa `journalctl -u systemd-logind`.
 - **Suspend/resume con mucho consumo**: `mem_sleep_default=deep` en kernel params — verifica `cat /sys/power/mem_sleep` = `[deep]`. El autosuspend USB se guarda antes de suspender y se restaura al volver; revisa `/sys/bus/usb/devices/*/power/control` si un dispositivo queda despierto.
 - **Bluetooth no empareja**: revisa `dmesg | grep -i blue` y `systemctl status bluetooth`.

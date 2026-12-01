@@ -51,8 +51,8 @@ if ! in_gaming_mode; then
   echo "FAIL: in_gaming_mode should be true when gamescope exists" >&2
   exit 1
 fi
-grep -Fq -- '-x gamescope' "$tmp/pgrep-calls" || {
-  echo "FAIL: in_gaming_mode does not search for gamescope" >&2
+grep -Fq -- '-x gamescope|gamescope-wl' "$tmp/pgrep-calls" || {
+  echo "FAIL: in_gaming_mode does not search for gamescope/gamescope-wl" >&2
   exit 1
 }
 PGREP_RC=1
@@ -60,5 +60,20 @@ if in_gaming_mode; then
   echo "FAIL: in_gaming_mode should be false without gamescope" >&2
   exit 1
 fi
+
+# Holding must jump to the end, not just keep stepping.
+wpctl() {
+  printf '%s\n' "$*" >> "$tmp/wpctl-calls"
+}
+hold_full 115
+grep -Fq -- 'set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-calls" || {
+  echo "FAIL: hold up should set volume to 100%" >&2
+  exit 1
+}
+hold_full 114
+grep -Fq -- 'set-volume @DEFAULT_AUDIO_SINK@ 0' "$tmp/wpctl-calls" || {
+  echo "FAIL: hold down should set volume to 0%" >&2
+  exit 1
+}
 
 echo "volume-keys test OK"

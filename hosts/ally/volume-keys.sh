@@ -10,12 +10,21 @@
 # shortcut: the device is found by the AT keyboard's name and needs the user in
 # the "input" group; revisit if the EC ever moves the keys elsewhere.
 
-in_gaming_mode() { pgrep -x gamescope > /dev/null; }
+# Gamescope's process name is gamescope-wl on the Ally, not gamescope.
+in_gaming_mode() { pgrep -x 'gamescope|gamescope-wl' > /dev/null; }
 
 step() {
   case $1 in
     115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
     114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+  esac
+}
+
+# Holding the key for ~0.6s jumps to the top/bottom instead of stepping.
+hold_full() {
+  case $1 in
+    115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1.0 ;;
+    114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 0 ;;
   esac
 }
 
@@ -34,7 +43,7 @@ parse_event() {
 }
 
 main() {
-  local dev='' name code value row parsed held=0 delay=3600 rc
+  local dev='' name code value row parsed held=0 ticks=0 delay=3600 rc
 
   for name in /sys/class/input/event*/device/name; do
     if [ "$(< "$name")" = "AT Translated Set 2 keyboard" ]; then
@@ -55,6 +64,7 @@ main() {
       read -r code value <<< "$parsed"
       if [ "$value" -eq 0 ]; then # release
         held=0
+        ticks=0
         delay=3600
         continue
       fi
@@ -67,15 +77,24 @@ main() {
         continue
       fi
       held=$code
+      ticks=0
       delay=0.15
       step "$code"
     else
       rc=$?
       [ "$rc" -gt 128 ] || break # EOF: device gone, systemd restarts us
       if [ "$held" -ne 0 ] && in_gaming_mode; then
-        step "$held"
+        ticks=$((ticks + 1))
+        if [ "$ticks" -ge 4 ]; then
+          hold_full "$held"
+          held=0
+          delay=3600
+        else
+          step "$held"
+        fi
       else
         held=0
+        ticks=0
         delay=3600
       fi
     fi
