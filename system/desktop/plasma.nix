@@ -53,4 +53,13 @@
     [Basic Settings]
     Indexing-Enabled=false
   '';
+
+  # kded sincroniza el tema de Plasma a GTK y reescribe ~/.gtkrc-2.0 y
+  # gtk-{3,4}.0/settings.ini como archivos reales, rompiendo los symlinks de
+  # stylix (home-manager: "existing file ... would be clobbered"). Stylix es el
+  # dueño del tema GTK, así que el módulo kded se desactiva.
+  environment.etc."xdg/kded6rc".text = ''
+    [Module-gtkconfig]
+    autoload=false
+  '';
 }

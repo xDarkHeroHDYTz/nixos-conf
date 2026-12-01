@@ -44,7 +44,6 @@
     kdePackages.plasma-nm
     kdePackages.plasma-pa
     kdePackages.plasma-systemmonitor
-    kdePackages.kde-gtk-config
     kdePackages.kscreen
     kdePackages.kwallet-pam
     kdePackages.powerdevil
