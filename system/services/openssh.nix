@@ -1,5 +1,3 @@
-_:
-
 {
   services.openssh = {
     enable = true;
@@ -49,6 +47,8 @@ _:
         "hmac-sha2-512"
       ];
       KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512@openssh.com"
         "curve25519-sha256"
         "curve25519-sha256@libssh.org"
         "diffie-hellman-group16-sha512"
@@ -71,7 +71,6 @@ _:
         path = "/etc/ssh/ssh_host_rsa_key";
       }
     ];
-
   };
 
   # Llave de la PC que usa deploy-ally.sh; agregar aquí otras llaves reales.
