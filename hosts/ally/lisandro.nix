@@ -73,7 +73,7 @@ in
   };
 
   xdg = {
-    dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming;  # Misma entrada en el menú de aplicaciones.
+    dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming; # Misma entrada en el menú de aplicaciones.
 
     mimeApps.defaultApplications = {
       # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
