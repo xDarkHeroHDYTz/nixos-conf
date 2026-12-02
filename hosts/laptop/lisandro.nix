@@ -13,7 +13,7 @@ in
     # Configuracion del entorno de escritorio
     inputs.niri.homeModules.niri
     ../../home/niri/settings-laptop.nix
-    ../../home/pkgconf/noctalia.nix
+    ../../home/pkgconf/noctalia-laptop.nix
 
     # Configuracion de programas
     ../../home/pkgconf/cybersecurity.nix
