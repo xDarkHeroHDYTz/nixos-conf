@@ -2,9 +2,9 @@
 { lib, ... }:
 
 {
-  imports = [ ./base.nix ];
+  imports = [ ../../home/noctalia/base.nix ];
 
-  programs.noctalia.settings = lib.recursiveUpdate (import ./common.nix) {
+  programs.noctalia.settings = lib.recursiveUpdate (import ../../home/noctalia/common.nix) {
     battery.warning_threshold = 15;
 
     hooks = {

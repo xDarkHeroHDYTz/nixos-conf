@@ -12,8 +12,8 @@ in
   imports = [
     # Configuracion del entorno de escritorio
     inputs.niri.homeModules.niri
-    ../../home/niri/settings-pc.nix
-    ../../home/noctalia/pc.nix
+    ./niri.nix
+    ./noctalia.nix
 
     # Configuracion de programas
     # ../../home/pkgconf/cybersecurity.nix

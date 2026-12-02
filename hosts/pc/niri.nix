@@ -1,12 +1,7 @@
 { pkgs, ... }:
 
 {
-  imports = [
-    ./aesthetics.nix
-    ./inputs.nix
-    ./keybindings.nix
-    ./startup.nix
-  ];
+  imports = [ ../../home/niri/common.nix ];
 
   programs.niri = {
     package = pkgs.niri;

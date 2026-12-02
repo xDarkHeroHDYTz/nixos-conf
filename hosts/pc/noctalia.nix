@@ -2,9 +2,9 @@
 { lib, ... }:
 
 {
-  imports = [ ./base.nix ];
+  imports = [ ../../home/noctalia/base.nix ];
 
-  programs.noctalia.settings = lib.recursiveUpdate (import ./common.nix) {
+  programs.noctalia.settings = lib.recursiveUpdate (import ../../home/noctalia/common.nix) {
     battery.device."/org/freedesktop/UPower/devices/mouse_hidpp_battery_0".warning_threshold = 15;
 
     calendar.account.personal_google = {
