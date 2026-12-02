@@ -25,7 +25,7 @@
           };
           position = {
             x = 0;
-            y = 0;
+            y = -1440;
           };
           variable-refresh-rate = "on-demand";
         };
@@ -38,7 +38,7 @@
           };
           position = {
             x = 0;
-            y = 1440;
+            y = 0;
           };
           variable-refresh-rate = "on-demand";
           focus-at-startup = true;
