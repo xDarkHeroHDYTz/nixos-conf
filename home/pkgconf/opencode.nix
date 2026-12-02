@@ -4,6 +4,7 @@ let
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
   geminiKeyPath = config.sops.secrets."gemini_api_key".path;
+  searxSecretKeyPath = config.sops.secrets."searx_secret_key".path;
 
   filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
@@ -114,6 +115,7 @@ in
           ];
           environment = {
             SEARXNG_URL = "http://127.0.0.1:8888";
+            SEARXNG_API_KEY = "{file:${searxSecretKeyPath}}";
           };
         };
 
