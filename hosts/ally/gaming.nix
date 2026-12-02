@@ -46,11 +46,6 @@ let
     # Específico de AMD
     RADV_PERFTEST = "aco,nggc,rbplus,rt,sqtt";
     AMD_DEBUG = "nodcc,nodma";
-    # VRS no va aquí: RADV_FORCE_VRS se lee al crear el dispositivo y es estático,
-    # así que se activa por juego en Steam (Propiedades > Opciones de lanzamiento):
-    #   RADV_FORCE_VRS=2x2 %command%
-    # El toggle del QAM de Steam no sirve en esta APU: escribe las tasas en
-    # RADV_FORCE_VRS_CONFIG_FILE y Mesa solo lo lee en gfx10.3 (Steam Deck).
     # MANGOHUD_CONFIGFILE queda sin definir a propósito: gamescope crea una
     # config temporal escribible que Steam reescribe para mostrar/ocultar el overlay del QAM.
   };
