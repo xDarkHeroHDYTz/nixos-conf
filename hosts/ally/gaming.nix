@@ -46,10 +46,11 @@ let
     # Específico de AMD
     RADV_PERFTEST = "aco,nggc,rbplus,rt,sqtt";
     AMD_DEBUG = "nodcc,nodma";
-    # VRS dinámico del QAM (mismo mecanismo que SteamOS): Steam reescribe la tasa
-    # de cada juego en este archivo y RADV la aplica en caliente.
-    STEAM_USE_DYNAMIC_VRS = "1";
-    RADV_FORCE_VRS_CONFIG_FILE = "/tmp/radv_vrs";
+    # VRS no va aquí: RADV_FORCE_VRS se lee al crear el dispositivo y es estático,
+    # así que se activa por juego en Steam (Propiedades > Opciones de lanzamiento):
+    #   RADV_FORCE_VRS=2x2 %command%
+    # El toggle del QAM de Steam no sirve en esta APU: escribe las tasas en
+    # RADV_FORCE_VRS_CONFIG_FILE y Mesa solo lo lee en gfx10.3 (Steam Deck).
     # MANGOHUD_CONFIGFILE queda sin definir a propósito: gamescope crea una
     # config temporal escribible que Steam reescribe para mostrar/ocultar el overlay del QAM.
   };
@@ -111,10 +112,6 @@ in
     # Desactiva CSD en gamescope
     GTK_CSD = "0";
   };
-
-  # El archivo debe existir al arrancar para que RADV pueda vigilarlo; Steam lo
-  # reescribe con "2x2" (activado) o "1x1" (desactivado).
-  systemd.tmpfiles.rules = [ "f /tmp/radv_vrs 0666 root root -" ];
 
   # --- TECLAS DE VOLUMEN ---
   systemd.user.services.volume-keys = {

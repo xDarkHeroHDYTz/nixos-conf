@@ -21,23 +21,8 @@ let
   inputplumber = pkgs.inputplumber.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./inputplumber/rog-ally-rumble.patch ];
   });
-
-  # El toggle "Variable Rate Shading" del QAM de Steam escribe la tasa en
-  # RADV_FORCE_VRS_CONFIG_FILE, que RADV solo lee en gfx10.3 (Steam Deck). Esta
-  # APU es RDNA3 (gfx1103) y sin el parche el toggle no hace nada.
-  # shortcut: parche local a Mesa 26.3.1; si upstream lo generaliza, borrarlo.
-  vrsPatch = ./mesa/vrs-apu.patch;
 in
 {
-  # El overlay se propaga a pkgsi686Linux, así que cubre también los juegos de 32 bits.
-  nixpkgs.overlays = [
-    (_: prev: {
-      mesa = prev.mesa.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ vrsPatch ];
-      });
-    })
-  ];
-
   imports = [
     ./hardware-configuration.nix
     ./desktop.nix
