@@ -301,6 +301,33 @@
     };
   };
 
+  xdg = {
+    desktopEntries.librewolf-private = {
+      name = "LibreWolf (Privado)";
+      genericName = "Navegador Web Privado";
+      exec = "librewolf -p private";
+      icon = "librewolf";
+      terminal = false;
+      categories = [
+        "Network"
+        "WebBrowser"
+      ];
+      mimeType = [
+        "text/html"
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+      ];
+    };
+
+    mimeApps.defaultApplications = {
+      "text/html" = [ "librewolf.desktop" ];
+      "x-scheme-handler/http" = [ "librewolf.desktop" ];
+      "x-scheme-handler/https" = [ "librewolf.desktop" ];
+      "x-scheme-handler/about" = [ "librewolf.desktop" ];
+      "x-scheme-handler/unknown" = [ "librewolf.desktop" ];
+    };
+  };
+
   stylix.targets.librewolf = {
     enable = true;
     colorTheme.enable = true;

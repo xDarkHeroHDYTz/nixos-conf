@@ -72,8 +72,18 @@ in
 
     mimeApps.defaultApplications = {
       # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
-      # de Ctrl/Alt/Shift/Escape. Lo común a los tres hosts vive en
-      # home/pkgconf/xdg.nix; lo de PC/laptop en desktop-defaults.nix.
+      # de Ctrl/Alt/Shift/Escape. Las de mpv, librewolf y vesktop viven en sus
+      # módulos; lo de PC/laptop en desktop-defaults.nix.
+      # --- Multimedia (mpv) ---
+      "video/mp4" = [ "mpv.desktop" ];
+      "video/x-matroska" = [ "mpv.desktop" ];
+      "video/webm" = [ "mpv.desktop" ];
+      "video/quicktime" = [ "mpv.desktop" ];
+      "audio/mpeg" = [ "mpv.desktop" ];
+      "audio/flac" = [ "mpv.desktop" ];
+      "audio/wav" = [ "mpv.desktop" ];
+      "audio/ogg" = [ "mpv.desktop" ];
+      "audio/x-wav" = [ "mpv.desktop" ];
       # --- Edición de texto / código (Zed) ---
       "text/plain" = [ "dev.zed.Zed.desktop" ];
       "application/x-shellscript" = [ "dev.zed.Zed.desktop" ];
