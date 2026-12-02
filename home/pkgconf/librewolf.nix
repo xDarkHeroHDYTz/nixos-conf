@@ -1,6 +1,8 @@
 { inputs, pkgs, ... }:
 
 {
+  home.sessionVariables.BROWSER = "librewolf";
+
   programs.librewolf = {
     enable = true;
     policies = {

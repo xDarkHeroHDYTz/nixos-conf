@@ -1,6 +1,8 @@
 { pkgs, lib, ... }:
 
 {
+  home.sessionVariables.FILE_MANAGER = "nautilus";
+
   # Explorador de archivos Nautilus + dependencias.
   home.packages = with pkgs; [
     (symlinkJoin {

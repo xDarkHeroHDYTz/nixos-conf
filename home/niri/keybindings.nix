@@ -2,9 +2,9 @@
 
 let
   actions = config.lib.niri.actions;
-  terminal = "ghostty";
-  browser = "librewolf";
-  filemanager = "nautilus";
+  terminal = config.home.sessionVariables.TERMINAL;
+  browser = config.home.sessionVariables.BROWSER;
+  filemanager = config.home.sessionVariables.FILE_MANAGER;
 in
 {
   programs.niri.settings.binds = {
