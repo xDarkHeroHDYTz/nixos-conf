@@ -73,11 +73,10 @@ in
 
   # --- STEAM (la configuración base vive en system/services/gaming.nix) ---
   programs.steam = {
+    # mangohud y su variante 32 bits ya vienen en system/services/gaming.nix.
     extraPackages = lib.mkAfter (
       with pkgs;
       [
-        mangohud
-        pkgsi686Linux.mangohud
         goverlay
         vkbasalt
       ]

@@ -73,6 +73,11 @@ in
     upower.enable = true;
     power-profiles-daemon.enable = true;
 
+    # El módulo de NVIDIA activa acpid por defecto; en un sobremesa sin eventos
+    # ACPI propios (logind ya gestiona el botón de encendido) es un demonio
+    # escuchando el netlink de ACPI para nada.
+    acpid.enable = false;
+
     # Control de curva/ventilación de GPU y RGB
     lact.enable = true;
     hardware.openrgb.enable = true;
