@@ -45,12 +45,7 @@
       }
 
       {
-        matches = [ { app-id = "^mpv$"; } ];
-        variable-refresh-rate = true;
-      }
-
-      {
-        matches = [ { app-id = "(?i)^(steam_app_.*|cs2|hoi4|efootball.exe)$"; } ];
+        matches = [ { app-id = "(?i)^(steam_app_.*|cs2|hoi4|efootball.exe|mpv)$"; } ];
         variable-refresh-rate = true;
       }
 
