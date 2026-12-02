@@ -195,13 +195,6 @@
         };
       };
 
-      wallpaper = {
-        directory = "/home/lisandro/.nixos-conf/wallpapers";
-        transition_on_startup = true;
-        default.path = "/home/lisandro/.nixos-conf/wallpapers/wallhaven-o5zoy5.jpg";
-        monitors.eDP-1.path = "/home/lisandro/.nixos-conf/wallpapers/wallhaven-o5zoy5.jpg";
-      };
-
       widget = {
         audio_visualizer = {
           bands = 32;
