@@ -15,6 +15,7 @@
       "control_token" = { };
       "openrouter_api_key" = { };
       "gemini_api_key" = { };
+      "searx_secret_key" = { };
     };
   };
 }

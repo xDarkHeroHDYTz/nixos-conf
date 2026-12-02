@@ -103,6 +103,20 @@ in
       };
 
       mcp = {
+        searxng = {
+          type = "local";
+          enabled = true;
+          # npx usa "#!/usr/bin/env node"; sin node en PATH falla al arrancar.
+          command = [
+            "${pkgs.bash}/bin/bash"
+            "-c"
+            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y mcp-searxng''
+          ];
+          environment = {
+            SEARXNG_URL = "http://127.0.0.1:8888";
+          };
+        };
+
         # MCPs por defecto "enabled = false" para ahorrar tokens y activarlos en demanda.
         photocraft-bridge = {
           type = "local";
