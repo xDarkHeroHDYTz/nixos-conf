@@ -72,8 +72,8 @@ in
 
     mimeApps.defaultApplications = {
       # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
-      # de Ctrl/Alt/Shift/Escape. Las de mpv, librewolf y vesktop viven en sus
-      # módulos; lo de PC/laptop en desktop-defaults.nix.
+      # de Ctrl/Alt/Shift/Escape. Las de mpv, librewolf, vesktop y zed viven en
+      # sus módulos; lo de PC/laptop en desktop-apps, neovim y nautilus.
       # --- Multimedia (mpv) ---
       "video/mp4" = [ "mpv.desktop" ];
       "video/x-matroska" = [ "mpv.desktop" ];
@@ -91,7 +91,6 @@ in
       "application/json" = [ "dev.zed.Zed.desktop" ];
       "application/xml" = [ "dev.zed.Zed.desktop" ];
       "text/css" = [ "dev.zed.Zed.desktop" ];
-      "text/x-nix" = [ "dev.zed.Zed.desktop" ];
       # --- Documentos ---
       "text/markdown" = [ "obsidian.desktop" ];
       "application/pdf" = [ "org.kde.okular.desktop" ];

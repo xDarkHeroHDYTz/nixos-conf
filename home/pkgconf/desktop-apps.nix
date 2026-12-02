@@ -1,6 +1,9 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 # Paquetes y programas comunes a pc y laptop (escritorio niri).
+let
+  terminal = config.home.sessionVariables.TERMINAL;
+in
 {
   home.packages = with pkgs; [
     # --- DESARROLLO Y LENGUAJES ---
@@ -72,15 +75,100 @@
     obs-studio.enable = true;
   };
 
-  xdg.mimeApps.defaultApplications = {
-    "video/mp4" = [ "mpv.desktop" ];
-    "video/x-matroska" = [ "mpv.desktop" ];
-    "video/webm" = [ "mpv.desktop" ];
-    "video/quicktime" = [ "mpv.desktop" ];
-    "audio/mpeg" = [ "mpv.desktop" ];
-    "audio/flac" = [ "mpv.desktop" ];
-    "audio/wav" = [ "mpv.desktop" ];
-    "audio/ogg" = [ "mpv.desktop" ];
-    "audio/x-wav" = [ "mpv.desktop" ];
+  xdg = {
+    desktopEntries = {
+      cliamp = {
+        name = "Cliamp";
+        genericName = "Reproductor de Música";
+        exec = "${terminal} -e cliamp ${config.xdg.userDirs.music}";
+        icon = "multimedia-audio-player";
+        terminal = false;
+        categories = [
+          "AudioVideo"
+          "Audio"
+          "Player"
+        ];
+        mimeType = [
+          "audio/mpeg"
+          "audio/flac"
+          "audio/wav"
+          "audio/ogg"
+        ];
+      };
+      wiremix = {
+        name = "Wiremix";
+        genericName = "Control de Volumen";
+        exec = "${terminal} -e wiremix";
+        icon = "multimedia-volume-control";
+        terminal = false;
+        categories = [
+          "AudioVideo"
+          "Audio"
+          "Mixer"
+        ];
+      };
+      aria2-torrent = {
+        name = "Aria2 Downloader (Terminal)";
+        genericName = "Gestor de Descargas Torrent";
+        exec = "${terminal} -e aria2c -d ${config.xdg.userDirs.download} %F";
+        icon = "network-workgroup";
+        terminal = false;
+        categories = [
+          "Network"
+          "FileTransfer"
+        ];
+        mimeType = [
+          "application/x-bittorrent"
+          "x-scheme-handler/magnet"
+        ];
+      };
+    };
+
+    mimeApps.defaultApplications = {
+      # --- Multimedia (mpv) ---
+      "video/mp4" = [ "mpv.desktop" ];
+      "video/x-matroska" = [ "mpv.desktop" ];
+      "video/webm" = [ "mpv.desktop" ];
+      "video/quicktime" = [ "mpv.desktop" ];
+      "audio/mpeg" = [ "mpv.desktop" ];
+      "audio/flac" = [ "mpv.desktop" ];
+      "audio/wav" = [ "mpv.desktop" ];
+      "audio/ogg" = [ "mpv.desktop" ];
+      "audio/x-wav" = [ "mpv.desktop" ];
+      # --- BitTorrent (aria2) ---
+      "application/x-bittorrent" = [ "aria2-torrent.desktop" ];
+      "x-scheme-handler/magnet" = [ "aria2-torrent.desktop" ];
+      # --- Imágenes (imv) ---
+      "image/jpeg" = [ "imv-dir.desktop" ];
+      "image/png" = [ "imv-dir.desktop" ];
+      "image/webp" = [ "imv-dir.desktop" ];
+      "image/gif" = [ "imv-dir.desktop" ];
+      "image/heif" = [ "imv-dir.desktop" ];
+      # --- Documentos ---
+      "text/markdown" = [ "obsidian.desktop" ];
+      "application/pdf" = [ "org.pwmt.zathura.desktop" ];
+      "application/epub+zip" = [ "libreoffice-writer.desktop" ];
+      "application/vnd.oasis.opendocument.text" = [ "libreoffice-writer.desktop" ];
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = [
+        "libreoffice-writer.desktop"
+      ];
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = [
+        "libreoffice-calc.desktop"
+      ];
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" = [
+        "libreoffice-impress.desktop"
+      ];
+      # --- Creatividad ---
+      "application/x-kdenlive" = [ "ai.storyteller.filmcraft.desktop" ];
+      "audio/x-aup" = [ "audacity.desktop" ];
+      "image/svg+xml" = [ "ai.storyteller.vectorcraft.desktop" ];
+      "image/x-xcf" = [ "ai.storyteller.photocraft.desktop" ];
+      "image/x-canon-cr2" = [ "ai.storyteller.lightcraft.desktop" ];
+      "image/x-canon-cr3" = [ "ai.storyteller.lightcraft.desktop" ];
+      "image/x-nikon-nef" = [ "ai.storyteller.lightcraft.desktop" ];
+      "image/x-sony-arw" = [ "ai.storyteller.lightcraft.desktop" ];
+      "image/x-adobe-dng" = [ "ai.storyteller.lightcraft.desktop" ];
+      "image/tiff" = [ "ai.storyteller.lightcraft.desktop" ];
+    };
   };
 }
