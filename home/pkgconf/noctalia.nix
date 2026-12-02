@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 {
   programs.noctalia = {
@@ -7,7 +7,7 @@
 
     # Config que vivía en ~/.local/state/noctalia/settings.toml (overrides en
     # runtime). Stylix ya aporta theme.*, las opacidades y wallpaper.default.
-    # La api_key de wallhaven se queda fuera: es un secreto, no va al repo.
+    # La api_key de wallhaven es un secreto: va por sops en un TOML aparte.
     settings = {
       audio.enable_overdrive = true;
       backdrop.enabled = true;
@@ -302,6 +302,16 @@
         weather.show_condition = false;
       };
     };
+  };
+
+  # Noctalia lee y fusiona todos los *.toml de su carpeta de config: el secreto
+  # vive en un archivo propio renderizado por sops, nunca en el store.
+  sops.templates."noctalia-wallhaven.toml" = {
+    path = "${config.xdg.configHome}/noctalia/wallhaven.toml";
+    content = ''
+      [plugin_settings."noctalia/wallhaven"]
+      api_key = "${config.sops.placeholder.wallhaven_api_key}"
+    '';
   };
 
   systemd.user.services.noctalia = {
