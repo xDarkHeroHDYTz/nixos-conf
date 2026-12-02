@@ -1,0 +1,16 @@
+# RADV: permite el VRS dinámico de SteamOS en APUs gfx10.3+ (no solo Steam Deck).
+#
+# El cliente de Steam escribe la tasa del toggle "Variable Rate Shading" del QAM
+# en el archivo apuntado por RADV_FORCE_VRS_CONFIG_FILE, pero Mesa solo lo lee en
+# gfx10.3. Esta APU es RDNA3 (gfx1103), donde el toggle no tendría efecto.
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -1523,7 +1523,7 @@
+     * RADV_FORCE_VRS is mainly for testing.
+     */
+    if (pdev->info.gfx_level >= GFX10_3) {
+-      if (pdev->info.gfx_level == GFX10_3 && !pdev->info.has_dedicated_vram &&
++      if (pdev->info.gfx_level >= GFX10_3 && !pdev->info.has_dedicated_vram &&
+           os_get_option("RADV_FORCE_VRS_CONFIG_FILE")) {
+          const char *file = radv_get_force_vrs_config_file();
+ 
