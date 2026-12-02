@@ -320,7 +320,6 @@ in
     - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix-shell -p <pkg>`, `nix develop`. Search: `nix search nixpkgs <query>`. Validate: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Permanent installs via `.nix` only; never `nix-env`.
     - **System:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Clipboard: `wl-paste`/`wl-copy`. Use `bash -c` for non-Fish syntax.
     - **MCP:** Prefer MCP over GUI. On bridge connection failure, check `*-ctrl` functions or inform the user.
-    - **Context (`CONTEXT.md`):** Local scratch context, ignored by git (never commit it). Write or update it in the working directory when asked or before a long task. Max 40 lines: rewrite instead of appending, keep decisions, touched files, pending items and verification results, drop stale entries.
 
     # Safety & Criteria
     - `/nix/store` and Nix-generated `/etc` files are immutable: edit `.nix` only. Never expose secrets (`/run/secrets/`).
