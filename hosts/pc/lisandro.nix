@@ -17,6 +17,7 @@ in
 
     # Configuracion de programas
     # ../../home/pkgconf/cybersecurity.nix
+    ../../home/pkgconf/desktop-apps.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix
@@ -39,20 +40,9 @@ in
     homeDirectory = "/home/${usuario}";
     stateVersion = "26.05";
 
-    packages = with pkgs; [
-      # --- DESARROLLO Y LENGUAJES ---
-      nil
-      nixd
-
-      # --- GAMING ---
-      faugus-launcher
-      hydralauncher
-      pcsx2
-      prismlauncher
-      protonplus
-      protontricks
-      r2modman
-      (retroarch.withCores (
+    packages = [
+      # Solo el core de PS1 distingue a este host de la laptop.
+      (pkgs.retroarch.withCores (
         cores: with cores; [
           beetle-psx-hw # PS1 con renderizado por hardware
           flycast # Dreamcast
@@ -61,61 +51,6 @@ in
           mgba # GBA
         ]
       ))
-      retroarch-assets
-      retroarch-joypad-autoconfig
-
-      # --- MULTIMEDIA (AUDIO, VIDEO, IMAGEN Y EDICIÓN) ---
-      audacity
-      blender
-      cadcraft
-      cliamp
-      designcraft
-      effectcraft
-      exiftool
-      ffmpeg
-      filmcraft
-      lightcraft
-      photocraft
-      rembg
-      soundcraft
-      vectorcraft
-
-      # --- PRODUCTIVIDAD, GESTIÓN Y UTILIDADES ---
-      gnome-calculator
-      gnome-disk-utility
-      libreoffice
-
-      # --- TERMINAL Y PRODUCTIVIDAD CLI ---
-      cmatrix
-      fetch
-      p7zip
-      tty-clock
-      wiremix
-
-      # --- OVERRIDES ---
-      (roomeqwizard.overrideAttrs (oldAttrs: {
-        nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
-        postInstall = (oldAttrs.postInstall or "") + ''
-          wrapProgram $out/bin/roomeqwizard \
-            --set _JAVA_AWT_WM_NONREPARENTING 1 \
-            --add-flags "-Dsun.uiScale=1.0" \
-            --add-flags "-Dsun.java2d.opengl=false"
-        '';
-      }))
     ];
-  };
-
-  programs = {
-    btop.enable = true;
-    cava.enable = true;
-    lazygit.enable = true;
-    mpv.enable = true;
-    obsidian.enable = true;
-    zathura.enable = true;
-    aria2.enable = true;
-    gh.enable = true;
-    imv.enable = true;
-    yt-dlp.enable = true;
-    obs-studio.enable = true;
   };
 }

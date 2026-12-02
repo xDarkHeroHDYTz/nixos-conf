@@ -36,9 +36,6 @@ let
   ];
 
   gamescopeEnv = {
-    # Corrige corrupción de color de Intel (no aplica a AMD, pero es inofensivo)
-    INTEL_DEBUG = "norbc";
-    mesa_glthread = "true";
     ENABLE_GAMESCOPE_WSI = "1";
     SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS = "0";
     GAMESCOPE_NV12_COLORSPACE = "k_EStreamColorspace_BT601";

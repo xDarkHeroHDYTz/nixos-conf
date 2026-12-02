@@ -49,6 +49,8 @@ in
     hostName = "pc";
     networkmanager.enable = true;
     firewall.enable = true;
+    # Sin WWAN en este equipo: el demonio solo consume y sondea módems.
+    modemmanager.enable = false;
   };
 
   time.timeZone = "America/Argentina/Buenos_Aires";

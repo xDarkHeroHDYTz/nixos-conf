@@ -74,6 +74,8 @@ in
     hostName = "ally";
     networkmanager.enable = true;
     firewall.enable = true;
+    # El Ally X no tiene módem WWAN.
+    modemmanager.enable = false;
   };
 
   time.timeZone = "America/Argentina/Buenos_Aires";

@@ -65,11 +65,4 @@
   # DXVK_NVAPI_VKREFLEX=1
   # PROTON_ENABLE_NTSYNC=1 # Requiere /dev/ntsync (boot.kernelModules arriba)
   # mangohud gamemoderun %command%
-
-  services.wivrn = {
-    steam = {
-      enable = true;
-      importOXRRuntimes = true;
-    };
-  };
 }
