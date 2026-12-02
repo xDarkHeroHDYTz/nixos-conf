@@ -69,6 +69,26 @@
           relative-to = "top-right";
         };
       }
+
+      # El aviso de Epic abre una ventana "Notifications" que hereda el tamaño
+      # del tile y ocupa media pantalla; se ancla como toast arriba a la derecha.
+      {
+        matches = [
+          {
+            app-id = "^EpicGamesLauncher$";
+            title = "^Notifications$";
+          }
+        ];
+        open-floating = true;
+        open-focused = false;
+        default-column-width.fixed = 400;
+        default-window-height.fixed = 260;
+        default-floating-position = {
+          x = 12;
+          y = 12;
+          relative-to = "top-right";
+        };
+      }
     ];
 
     layout = {
