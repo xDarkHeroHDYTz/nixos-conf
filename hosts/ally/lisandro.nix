@@ -61,7 +61,6 @@ in
 
       # --- MULTIMEDIA ---
       mpv
-      # ddcutil, nvme-cli y smartmontools ya vienen de system/core/packages.nix.
     ];
 
     # Icono en el escritorio de Plasma (Folder View) para volver a Gaming Mode.

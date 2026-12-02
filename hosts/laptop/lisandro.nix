@@ -41,7 +41,6 @@ in
     stateVersion = "26.05";
 
     packages = [
-      # Solo el core de PS1 distingue a este host del pc: el liviano, por batería.
       (pkgs.retroarch.withCores (
         cores: with cores; [
           pcsx-rearmed # PS1 liviano (útil en la laptop)

@@ -16,10 +16,8 @@
 
   programs.kde-pim.enable = false;
 
-  # Plasma 6 activa Orca (lector de pantalla) por defecto (plasma6.nix:306) y
-  # con él speech-dispatcher. En el Ally no hay lector de pantalla y además
-  # speechd está desactivado en system/services/system.nix, así que se excluye
-  # también el paquete: es Python + at-spi2-core para nada.
+  # Plasma 6 activa Orca por defecto y con él speech-dispatcher, desactivado en
+  # system/services/system.nix. Aquí no se usa lector de pantalla.
   services.orca.enable = false;
 
   environment.plasma6.excludePackages = with pkgs.kdePackages; [

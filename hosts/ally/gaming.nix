@@ -63,8 +63,7 @@ in
 {
   # --- GAMESCOPE ---
   # args/env viven en `gamescopeSession` abajo; definirlos también aquí haría
-  # que el wrapper los aplique dos veces (antes la línea de la sesión terminaba
-  # con flags duplicados).
+  # que el wrapper los aplique dos veces.
   programs.gamescope = {
     enable = true;
     capSysNice = true;
@@ -73,7 +72,6 @@ in
 
   # --- STEAM (la configuración base vive en system/services/gaming.nix) ---
   programs.steam = {
-    # mangohud y su variante 32 bits ya vienen en system/services/gaming.nix.
     extraPackages = lib.mkAfter (
       with pkgs;
       [

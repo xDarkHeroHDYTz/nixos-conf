@@ -1,8 +1,6 @@
 { pkgs, ... }:
 
 # Paquetes y programas comunes a pc y laptop (escritorio niri).
-# Cada host añade solo lo suyo: su core de retroarch, su salida de vídeo y,
-# en la laptop, cybersecurity.nix.
 {
   home.packages = with pkgs; [
     # --- DESARROLLO Y LENGUAJES ---

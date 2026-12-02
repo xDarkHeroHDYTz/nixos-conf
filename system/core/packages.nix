@@ -13,12 +13,12 @@
     wget
     zellij
 
-    # --- Hardware, Discos & Monitores ---
+    # --- Hardware, Discos y Monitores ---
     ddcutil
     nvme-cli
     smartmontools
 
-    # --- Seguridad, Cifrado & Boot ---
+    # --- Seguridad, Cifrado y Arranque ---
     cryptsetup
     sbctl
     tpm2-tools

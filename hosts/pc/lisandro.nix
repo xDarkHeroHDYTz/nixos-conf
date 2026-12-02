@@ -41,7 +41,6 @@ in
     stateVersion = "26.05";
 
     packages = [
-      # Solo el core de PS1 distingue a este host de la laptop.
       (pkgs.retroarch.withCores (
         cores: with cores; [
           beetle-psx-hw # PS1 con renderizado por hardware
