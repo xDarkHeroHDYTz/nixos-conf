@@ -169,13 +169,10 @@
     };
 
     plugin_settings = {
-      "avivbintangaringga/nix-monitor".update_command =
-        "nix flake update --flake ~/.nixos-conf && sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname";
       "marccvictoria/llamanager" = {
         launcher = "ornith-1.5:9b";
         panel_placement = "attached";
       };
-      "mindnbytes/nix-status".flake_dir = "/home/lisandro/.nixos-conf/.git";
     };
 
     plugins.enabled = [
@@ -195,15 +192,6 @@
     theme = {
       community_palette = "ADW";
       wallpaper_scheme = "m3-tonal-spot";
-    };
-
-    wallpaper = {
-      directory = "/home/lisandro/.nixos-conf/wallpapers";
-      transition_on_startup = true;
-      monitors = {
-        DP-2.path = "/home/lisandro/.nixos-conf/wallpapers/wallhaven-xlger3.jpg";
-        DP-3.path = "/home/lisandro/.nixos-conf/wallpapers/wallhaven-xlger3.jpg";
-      };
     };
 
     widget.media.title_scroll = "on_hover";

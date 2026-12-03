@@ -91,9 +91,6 @@
       };
     };
 
-    plugin_settings."avivbintangaringga/nix-monitor".update_command =
-      "nix flake update --flake ~/.nixos-conf && sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname";
-
     plugins.enabled = [
       "raycursive/niri-displays"
       "avivbintangaringga/nix-monitor"
