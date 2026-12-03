@@ -21,6 +21,47 @@ import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
 
+# Polkit action IDs for privileged SteamOSManager methods
+POLKIT_ACTIONS = {
+    "BatteryChargeLimit1.SetMaxChargeLevel": "com.steampowered.SteamOSManager1.BatteryChargeLimit1.SetMaxChargeLevel",
+    "PerformanceProfile1.SetPerformanceProfile": "com.steampowered.SteamOSManager1.PerformanceProfile1.SetPerformanceProfile",
+    "Display1.SetColorProfile": "com.steampowered.SteamOSManager1.Display1.SetColorProfile",
+    "Display1.SetColorTemperature": "com.steampowered.SteamOSManager1.Display1.SetColorTemperature",
+}
+
+
+def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
+    """Check if the D-Bus sender is authorized for the action via polkit.
+    Returns True if authorized, False otherwise.
+    Reuses system_bus and dbus_iface if provided (avoids creating new connection each call).
+    Raises on unexpected errors (D-Bus connection, PID lookup) to surface bugs."""
+    try:
+        # pkcheck --process <pid> --action-id <action> --allow-user-interaction
+        # Get sender's PID from D-Bus
+        bus = system_bus or dbus.SystemBus()
+        proxy = bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+        iface = dbus_iface or dbus.Interface(proxy, "org.freedesktop.DBus")
+        pid = iface.GetConnectionUnixProcessID(sender)
+        result = subprocess.run(
+            ["pkcheck", "--process", str(pid), "--action-id", action_id, "--allow-user-interaction"],
+            capture_output=True,
+        )
+        return result.returncode == 0
+    except FileNotFoundError:
+        log(f"pkcheck not found for {action_id}")
+        return False
+    except subprocess.CalledProcessError as e:
+        log(f"pkcheck failed for {action_id}: exit code {e.returncode}")
+        return False
+    except dbus.exceptions.DBusException as e:
+        # Unexpected D-Bus error (connection, PID lookup) - raise to surface bug
+        log(f"DBus error in polkit check for {action_id}: {e}")
+        raise
+    except Exception as e:
+        # Unexpected error (KeyError in POLKIT_ACTIONS, etc.) - raise to surface bug
+        log(f"UNEXPECTED polkit check error for {action_id}: {e}")
+        raise
+
 # Protocolo Wayland para el reshade de gamescope
 try:
     from wayland.client import Display, Protocol
@@ -306,6 +347,18 @@ class SteamOSManager(dbus.service.Object):
         # Vigila power-profiles-daemon por cambios externos (solo en el bus de sistema)
         if not session_bus:
             self._setup_ppd_watcher()
+        # Cache SystemBus and D-Bus interface for polkit checks (avoids new connection/interface per call)
+        self._system_bus = dbus.SystemBus()
+        proxy = self._system_bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+        self._dbus_iface = dbus.Interface(proxy, "org.freedesktop.DBus")
+
+    def _authorized(self, sender, action_id):
+        """La instancia de sesión no es privilegiada: la de sistema autoriza la
+        llamada reenviada. Chequear acá con el sender del bus de sesión sería
+        consultar el PID equivocado en el bus de sistema."""
+        return self._session_bus or check_polkit(
+            sender, action_id, self._system_bus, self._dbus_iface
+        )
 
     # -- Introspección ------------------------------------------------------
     @dbus.service.method(INTROSPECT_IFACE, in_signature="", out_signature="s")
@@ -407,8 +460,8 @@ class SteamOSManager(dbus.service.Object):
             signature="sv",
         )
 
-    @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ssv", out_signature="")
-    def Set(self, interface, name, value):
+    @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ssv", out_signature="", sender_keyword="sender")
+    def Set(self, interface, name, value, sender=None):
         log(f"Set({interface or '*'}, {name})")
         if name == "DefaultDesktopSession" and interface in (SM_IFACE, ""):
             self._default_desktop_session = str(value)
@@ -429,7 +482,7 @@ class SteamOSManager(dbus.service.Object):
                 log(f"emitted PropertiesChanged: PerformanceProfile={value}")
                 return
         if name == "MaxChargeLevel" and interface in (BATTERY_IFACE, ""):
-            self.SetMaxChargeLevel(int(value))
+            self.SetMaxChargeLevel(int(value), sender)
             return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
@@ -485,8 +538,12 @@ class SteamOSManager(dbus.service.Object):
     def GetPerformanceProfiles(self):
         return dbus.Array(get_power_profiles(), signature="s")
 
-    @dbus.service.method(PP_IFACE, in_signature="s", out_signature="")
-    def SetPerformanceProfile(self, profile):
+    @dbus.service.method(PP_IFACE, in_signature="s", out_signature="", sender_keyword="sender")
+    def SetPerformanceProfile(self, profile, sender=None):
+        if not self._authorized(sender, POLKIT_ACTIONS["PerformanceProfile1.SetPerformanceProfile"]):
+            raise dbus.exceptions.DBusException(
+                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set performance profile"
+            )
         log(f"SetPerformanceProfile({profile!r})")
         # Steam puede llamar con string vacío al arrancar; ignorar o usar balanced
         if not profile or str(profile).strip() == "":
@@ -511,8 +568,12 @@ class SteamOSManager(dbus.service.Object):
             log(f"failed to read charge limit: {e}")
             return dbus.Int32(100)
 
-    @dbus.service.method(BATTERY_IFACE, in_signature="i", out_signature="")
-    def SetMaxChargeLevel(self, level):
+    @dbus.service.method(BATTERY_IFACE, in_signature="i", out_signature="", sender_keyword="sender")
+    def SetMaxChargeLevel(self, level, sender=None):
+        if not self._authorized(sender, POLKIT_ACTIONS["BatteryChargeLimit1.SetMaxChargeLevel"]):
+            raise dbus.exceptions.DBusException(
+                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set charge limit"
+            )
         level = int(level)
         if not valid_charge_limit(level):
             log(f"invalid charge limit {level}, ignoring")
@@ -561,8 +622,12 @@ class SteamOSManager(dbus.service.Object):
         # Usa "default" si no hay modo nocturno activo
         return dbus.String(getattr(self, "_color_profile", "default"))
 
-    @dbus.service.method(DISPLAY_IFACE, in_signature="s", out_signature="")
-    def SetColorProfile(self, profile):
+    @dbus.service.method(DISPLAY_IFACE, in_signature="s", out_signature="", sender_keyword="sender")
+    def SetColorProfile(self, profile, sender=None):
+        if not self._authorized(sender, POLKIT_ACTIONS["Display1.SetColorProfile"]):
+            raise dbus.exceptions.DBusException(
+                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set color profile"
+            )
         log(f"SetColorProfile({profile!r})")
         if profile not in ("default", "night"):
             log(f"unknown color profile {profile!r}, ignoring")
@@ -584,8 +649,12 @@ class SteamOSManager(dbus.service.Object):
     def GetColorTemperature(self):
         return dbus.Int32(getattr(self, "_color_temperature", 4000))
 
-    @dbus.service.method(DISPLAY_IFACE, in_signature="i", out_signature="")
-    def SetColorTemperature(self, temperature):
+    @dbus.service.method(DISPLAY_IFACE, in_signature="i", out_signature="", sender_keyword="sender")
+    def SetColorTemperature(self, temperature, sender=None):
+        if not self._authorized(sender, POLKIT_ACTIONS["Display1.SetColorTemperature"]):
+            raise dbus.exceptions.DBusException(
+                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set color temperature"
+            )
         temperature = int(temperature)
         if temperature < 1000 or temperature > 10000:
             log(f"invalid color temperature {temperature}, ignoring")
@@ -611,7 +680,7 @@ class SteamOSManager(dbus.service.Object):
     # -- Manager2 (gestor) --------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
-        pass
+        pass  # No-op: config is static at build time
 
     def _setup_ppd_watcher(self):
         """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""

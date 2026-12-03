@@ -109,6 +109,11 @@ in
   };
 
   # --- TECLAS DE VOLUMEN ---
+  # Regla udev para symlink estable del teclado AT (evita que /dev/input/eventX cambie)
+  services.udev.extraRules = ''
+    SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="AT Translated Set 2 keyboard", SYMLINK+="input/ally-volume-keys"
+  '';
+
   systemd.user.services.volume-keys = {
     description = "Teclas de volumen para Gaming Mode";
     wantedBy = [ "default.target" ];
@@ -116,6 +121,11 @@ in
       ExecStart = lib.getExe volumeKeys;
       Restart = "always";
       RestartSec = 2;
+      # Espera a que udev termine de procesar reglas (evita busy-wait)
+      # Usa path absoluto de nix store; user services no tienen /usr/bin en PATH
+      ExecStartPre = "${pkgs.systemd}/bin/udevadm settle --timeout=5";
+      # Acceso al socket de PipeWire/WirePlumber para wpctl/pactl
+      Environment = "PIPEWIRE_RUNTIME_DIR=/run/user/1000";
     };
   };
 

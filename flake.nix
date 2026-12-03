@@ -53,6 +53,8 @@
       ...
     }:
     let
+      # builtins.currentSystem no está disponible en evaluación de flake;
+      # el warning de deprecación es solo cosmético.
       system = "x86_64-linux";
 
       pkgs-stable = import inputs.nixpkgs-stable {
@@ -75,7 +77,6 @@
 
             {
               nixpkgs.overlays = [
-                inputs.artcraft.overlays.default
                 gamescopeOverlay
               ];
             }

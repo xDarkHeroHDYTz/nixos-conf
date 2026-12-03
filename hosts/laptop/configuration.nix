@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, inputs, ... }:
 
 let
   homeFile = ./lisandro.nix;
@@ -42,6 +42,11 @@ in
     ../../system/services/system.nix
     ../../system/services/virtualization.nix
     # ../../system/services/wivrn.nix
+  ];
+
+  # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
+  nixpkgs.overlays = [
+    inputs.artcraft.overlays.default
   ];
 
   # --- IDENTIDAD, RED Y LOCALIZACIÓN ---

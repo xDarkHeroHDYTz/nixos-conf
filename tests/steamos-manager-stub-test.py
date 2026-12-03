@@ -17,7 +17,41 @@ from unittest.mock import patch
 # --- stubs mínimos de dbus/gi ----------------------------------------------
 dbus = types.ModuleType("dbus")
 dbus.PROPERTIES_IFACE = "org.freedesktop.DBus.Properties"
+dbus.Interface = lambda obj, iface: obj
 service = types.ModuleType("dbus.service")
+
+# Mock subprocess module with run and Popen
+subprocess = types.ModuleType("subprocess")
+
+class PopenMock:
+    def __init__(self, *args, **kwargs):
+        self.args = args
+        self.kwargs = kwargs
+        self.returncode = 0
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        pass
+    def wait(self):
+        return self.returncode
+    def communicate(self):
+        return (b"", b"")
+
+def run_mock(*args, **kwargs):
+    return types.SimpleNamespace(returncode=0)
+
+class CalledProcessError(Exception):
+    def __init__(self, returncode, cmd):
+        self.returncode = returncode
+        self.cmd = cmd
+
+subprocess.Popen = PopenMock
+subprocess.run = run_mock
+subprocess.DEVNULL = -1
+subprocess.PIPE = -1
+subprocess.CalledProcessError = CalledProcessError
+
+sys.modules["subprocess"] = subprocess
 
 
 def decorator(*args, **kwargs):
@@ -74,6 +108,25 @@ spec = importlib.util.spec_from_file_location("steamos_manager_stub", path)
 stub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stub)
 
+# Mock classes for check_polkit tests
+class FakeDBus:
+    def __init__(self, pid=1234):
+        self.pid = pid
+
+    def get_object(self, name, path):
+        return self
+
+    def GetConnectionUnixProcessID(self, sender):
+        return self.pid
+
+
+class FakeSystemBus:
+    def __init__(self, pid=1234):
+        self._dbus = FakeDBus(pid)
+
+    def get_object(self, name, path):
+        return self._dbus
+
 
 def check(condition, message):
     if not condition:
@@ -92,6 +145,8 @@ with tempfile.TemporaryDirectory() as td:
     charge.write_text("80")
     manager = object.__new__(stub.SteamOSManager)
     manager._session_bus = False
+    manager._system_bus = FakeSystemBus()
+    manager._dbus_iface = FakeDBus()  # check_polkit uses this
     with patch.object(stub, "CHARGE_LIMIT_PATH", str(charge)):
         check(
             stub.SteamOSManager.GetMaxChargeLevel(manager).value == 80,
@@ -113,6 +168,23 @@ with tempfile.TemporaryDirectory() as td:
         check(
             charge.read_text() == "70",
             "Properties.Set should accept MaxChargeLevel",
+        )
+
+        # Steam mueve el slider con Properties.Set: el sender debe llegar a polkit.
+        seen_senders = []
+
+        class SenderDBus(FakeDBus):
+            def GetConnectionUnixProcessID(self, sender):
+                seen_senders.append(sender)
+                return self.pid
+
+        manager._dbus_iface = SenderDBus()
+        stub.SteamOSManager.Set(
+            manager, stub.BATTERY_IFACE, "MaxChargeLevel", 70, sender=":1.42"
+        )
+        check(
+            seen_senders == [":1.42"],
+            "Properties.Set should pass its sender to the polkit check",
         )
 
         # La instancia de sesión delega la escritura en el bus de sistema.
@@ -145,6 +217,14 @@ with tempfile.TemporaryDirectory() as td:
             "session instance should forward the charge limit",
         )
 
+# La instancia de sesión no es privilegiada: no debe chequear polkit (el bus de
+# sistema resolvería el sender del bus de sesión a otro PID).
+manager._session_bus = True
+check(
+    manager._authorized(None, "test.action") is True,
+    "session instance must not run the system-bus polkit check",
+)
+
 # Nombres de SteamOS <-> nombres de power-profiles-daemon.
 check(stub.PPD_TO_STEAMOS["power-saver"] == "low-power", "power-saver mapping")
 check(stub.PPD_TO_STEAMOS["balanced"] == "balanced", "balanced mapping")
@@ -165,5 +245,53 @@ with patch.object(stub.subprocess, "Popen") as popen:
         "steamos-session-select@desktop.service",
     ]
     check(argv == expected, f"request_switch argv: {argv!r}")
+
+# Test check_polkit returns True when pkcheck succeeds
+stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
+result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
+check(result is True, "check_polkit should return True when pkcheck succeeds")
+
+# Test check_polkit returns False when pkcheck fails (exit code 1)
+stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=1)
+result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
+check(result is False, "check_polkit should return False when pkcheck fails")
+
+# Test check_polkit returns False when pkcheck not found (FileNotFoundError)
+stub.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("pkcheck not found"))
+result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
+check(result is False, "check_polkit should return False when pkcheck not found")
+
+# Test check_polkit raises on unexpected D-Bus error
+class BrokenDBus:
+    def get_object(self, name, path):
+        raise dbus.exceptions.DBusException("connection failed")
+
+try:
+    stub.check_polkit(":1.123", "test.action", BrokenDBus())
+    check(False, "check_polkit should raise on DBusException")
+except dbus.exceptions.DBusException:
+    check(True, "check_polkit raises on DBusException")
+
+# Test check_polkit uses passed system_bus (not creating new one)
+bus_used = []
+class TrackingBus:
+    def get_object(self, name, path):
+        bus_used.append(True)
+        return FakeDBus()
+
+stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
+stub.check_polkit(":1.123", "test.action", TrackingBus())
+check(len(bus_used) == 1, "check_polkit should use passed system_bus")
+
+# Test check_polkit uses passed dbus_iface (not creating new one)
+iface_used = []
+class TrackingIfaceBus:
+    def get_object(self, name, path):
+        iface_used.append(True)
+        return FakeDBus()
+
+stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
+stub.check_polkit(":1.123", "test.action", TrackingIfaceBus(), FakeDBus())
+check(len(iface_used) == 1, "check_polkit should use passed dbus_iface")
 
 print("steamos-manager-stub test OK")

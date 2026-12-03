@@ -210,8 +210,8 @@ in
       };
     };
 
-    # Permite al usuario (y por lo tanto a Steam, que corre como el usuario) disparar
-    # el cambio y recuperarse de un display manager trabado sin contraseña.
+    # Permite al usuario (y por lo tanto a Steam) disparar el cambio de sesión
+    # sin contraseña. Solo las units específicas de steamos-session-select.
     security.polkit.extraConfig = ''
       polkit.addRule(function(action, subject) {
         if (action.id != "org.freedesktop.systemd1.manage-units")
@@ -221,8 +221,7 @@ in
           return;
         if (subject.user == "${cfg.user}" &&
             (unit == "steamos-session-select@desktop.service" ||
-             unit == "steamos-session-select@gaming.service" ||
-             unit == "display-manager.service")) {
+             unit == "steamos-session-select@gaming.service")) {
           return polkit.Result.YES;
         }
       });
@@ -233,6 +232,34 @@ in
             action.id == "org.freedesktop.UPower.PowerProfiles.hold-profile" ||
             action.id == "org.freedesktop.UPower.PowerProfiles.configure-action" ||
             action.id == "org.freedesktop.UPower.PowerProfiles.configure-battery-aware") {
+          if (subject.user == "${cfg.user}") {
+            return polkit.Result.YES;
+          }
+        }
+      });
+
+      // Permite al usuario escribir el límite de carga de batería (SteamOSManager1.BatteryChargeLimit1.SetMaxChargeLevel)
+      polkit.addRule(function(action, subject) {
+        if (action.id == "com.steampowered.SteamOSManager1.BatteryChargeLimit1.SetMaxChargeLevel") {
+          if (subject.user == "${cfg.user}") {
+            return polkit.Result.YES;
+          }
+        }
+      });
+
+      // Permite al usuario cambiar perfiles de color/temperatura (SteamOSManager1.Display1.SetColorProfile, SetColorTemperature)
+      polkit.addRule(function(action, subject) {
+        if (action.id == "com.steampowered.SteamOSManager1.Display1.SetColorProfile" ||
+            action.id == "com.steampowered.SteamOSManager1.Display1.SetColorTemperature") {
+          if (subject.user == "${cfg.user}") {
+            return polkit.Result.YES;
+          }
+        }
+      });
+
+      // Permite al usuario cambiar perfiles de energía (SteamOSManager1.PerformanceProfile1.SetPerformanceProfile)
+      polkit.addRule(function(action, subject) {
+        if (action.id == "com.steampowered.SteamOSManager1.PerformanceProfile1.SetPerformanceProfile") {
           if (subject.user == "${cfg.user}") {
             return polkit.Result.YES;
           }
@@ -265,6 +292,7 @@ in
       path = [
         pkgs.systemd
         pkgs.coreutils
+        pkgs.polkit # pkcheck para autorizar métodos privilegiados
       ];
       serviceConfig = {
         ExecStart = "${steamosManagerStub}";

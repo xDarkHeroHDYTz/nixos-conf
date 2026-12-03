@@ -62,16 +62,16 @@ if in_gaming_mode; then
 fi
 
 # Mantener debe saltar al extremo, no solo seguir paso a paso.
-wpctl() {
+wpctl_or_pactl() {
   printf '%s\n' "$*" >> "$tmp/wpctl-calls"
 }
 hold_full 115
-grep -Fq -- 'set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-calls" || {
+grep -Fq -- 'set-volume 1.0' "$tmp/wpctl-calls" || {
   echo "FAIL: hold up should set volume to 100%" >&2
   exit 1
 }
 hold_full 114
-grep -Fq -- 'set-volume @DEFAULT_AUDIO_SINK@ 0' "$tmp/wpctl-calls" || {
+grep -Fq -- 'set-volume 0' "$tmp/wpctl-calls" || {
   echo "FAIL: hold down should set volume to 0%" >&2
   exit 1
 }

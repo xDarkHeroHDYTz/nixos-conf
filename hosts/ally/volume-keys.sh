@@ -13,18 +13,41 @@
 # En la Ally el proceso de Gamescope se llama gamescope-wl, no gamescope.
 in_gaming_mode() { pgrep -x 'gamescope|gamescope-wl' > /dev/null; }
 
+# Ejecuta wpctl con sink @DEFAULT_AUDIO_SINK@ y si falla, intenta con pactl como fallback.
+wpctl_or_pactl() {
+  local cmd=$1
+  shift
+  # wpctl requiere sink ID como primer argumento
+  if ! wpctl "$cmd" @DEFAULT_AUDIO_SINK@ "$@" 2>/dev/null; then
+    # Fallback a pactl si wpctl falla (ej. sink no disponible)
+    local sink
+    sink=$(pactl get-default-sink 2>/dev/null) || return 1
+    case $cmd in
+      set-volume)
+        case $1 in
+          5%+) pactl set-sink-volume "$sink" +5% ;;
+          5%-) pactl set-sink-volume "$sink" -5% ;;
+          1.0) pactl set-sink-volume "$sink" 100% ;;
+          0) pactl set-sink-volume "$sink" 0% ;;
+        esac ;;
+      set-mute)
+        pactl set-sink-mute "$sink" toggle ;;
+    esac
+  fi
+}
+
 step() {
   case $1 in
-    115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
-    114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+    115) wpctl_or_pactl set-volume 5%+ ;;
+    114) wpctl_or_pactl set-volume 5%- ;;
   esac
 }
 
 # Mantener la tecla ~0.6s salta al máximo/mínimo en vez de ir paso a paso.
 hold_full() {
   case $1 in
-    115) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1.0 ;;
-    114) wpctl set-volume @DEFAULT_AUDIO_SINK@ 0 ;;
+    115) wpctl_or_pactl set-volume 1.0 ;;
+    114) wpctl_or_pactl set-volume 0 ;;
   esac
 }
 
@@ -43,14 +66,16 @@ parse_event() {
 }
 
 main() {
-  local dev='' name code value row parsed held=0 ticks=0 delay=3600 rc
+  local dev="/dev/input/ally-volume-keys" code value row parsed held=0 ticks=0 delay=3600 rc
 
-  for name in /sys/class/input/event*/device/name; do
-    if [ "$(< "$name")" = "AT Translated Set 2 keyboard" ]; then
-      dev=/dev/input/$(basename "$(dirname "$(dirname "$name")")")
-    fi
+  # El symlink udev se crea en gaming.nix; esperamos a que exista (ExecStartPre + retry).
+  # udevadm settle en ExecStartPre cubre la mayoría de casos, pero en arranque muy temprano
+  # el dispositivo puede no estar enumerado aún. Reintentamos con backoff.
+  for _ in {1..30}; do
+    [ -e "$dev" ] && break
+    sleep 0.2
   done
-  [ -n "$dev" ] || { echo "no AT keyboard found" >&2; exit 1; }
+  [ -e "$dev" ] || { echo "udev symlink $dev not found after retry" >&2; exit 1; }
 
   # El proceso de gamescope solo existe en Gaming Mode; en Desktop Mode Plasma
   # ya maneja estas teclas.
@@ -73,7 +98,7 @@ main() {
         *) continue ;;
       esac
       if [ "$code" -eq 113 ]; then
-        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+        wpctl_or_pactl set-mute
         continue
       fi
       held=$code
