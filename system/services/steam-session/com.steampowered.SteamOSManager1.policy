@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>SteamOSManager1</vendor>
+
+  <action id="com.steampowered.SteamOSManager1.BatteryChargeLimit1.SetMaxChargeLevel">
+    <description>Establecer el límite de carga de la batería</description>
+    <message>Se requiere autenticación para cambiar el límite de carga</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="com.steampowered.SteamOSManager1.PerformanceProfile1.SetPerformanceProfile">
+    <description>Cambiar el perfil de energía</description>
+    <message>Se requiere autenticación para cambiar el perfil de energía</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="com.steampowered.SteamOSManager1.Display1.SetColorProfile">
+    <description>Cambiar el perfil de color de la pantalla</description>
+    <message>Se requiere autenticación para cambiar el perfil de color</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="com.steampowered.SteamOSManager1.Display1.SetColorTemperature">
+    <description>Cambiar la temperatura de color de la pantalla</description>
+    <message>Se requiere autenticación para cambiar la temperatura de color</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

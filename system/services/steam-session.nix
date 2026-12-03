@@ -81,6 +81,8 @@ let
       "$out/share/dbus-1/system-services/com.steampowered.SteamOSManager1.service"
     install -Dm644 ${steamosManagerStubSessionService} \
       "$out/share/dbus-1/services/com.steampowered.SteamOSManager1.service"
+    install -Dm644 ${assets}/com.steampowered.SteamOSManager1.policy \
+      "$out/share/polkit-1/actions/com.steampowered.SteamOSManager1.policy"
   '';
   # Shader ReShade neutro; el bridge de abajo le pasa el atom de modo nocturno
   # de Steam. También fuerza a gamescope a pasar por el compositor.
@@ -278,7 +280,12 @@ in
     ];
 
     # Asegura que el binario de sesión esté disponible para la activación del bus de usuario
-    environment.systemPackages = [ steamosSessionSelect ];
+    # steamosManagerStubDbus instala la acción polkit; el perfil la publica en
+    # /run/current-system/sw/share/polkit-1/actions.
+    environment.systemPackages = [
+      steamosSessionSelect
+      steamosManagerStubDbus
+    ];
 
     systemd.services.steamos-manager-stub = {
       description = "Servicio D-Bus mínimo de SteamOSManager1 (cambio de sesión + perfiles de energía)";
