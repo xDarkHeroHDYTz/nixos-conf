@@ -44,11 +44,13 @@ in
     libreoffice
 
     # --- TERMINAL Y PRODUCTIVIDAD CLI ---
+    bitwarden-cli
     cmatrix
     fetch
     p7zip
     tty-clock
     wiremix
+    wtype
 
     # --- OVERRIDES ---
     (roomeqwizard.overrideAttrs (oldAttrs: {
