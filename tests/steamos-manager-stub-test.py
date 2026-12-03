@@ -64,8 +64,14 @@ service.Object = object
 service.BusName = object
 dbus.service = service
 
+class DBusException(Exception):
+    def __init__(self, message="", name=None):
+        super().__init__(message)
+        self.name = name
+
+
 exceptions = types.ModuleType("dbus.exceptions")
-exceptions.DBusException = Exception
+exceptions.DBusException = DBusException
 dbus.exceptions = exceptions
 
 mainloop = types.ModuleType("dbus.mainloop")
@@ -215,6 +221,62 @@ with tempfile.TemporaryDirectory() as td:
         check(
             fake_iface.levels == [65],
             "session instance should forward the charge limit",
+        )
+
+        # Un fallo de escritura no debe emitir PropertiesChanged.
+        signals = []
+        manager._session_bus = False
+        manager.PropertiesChanged = lambda *args: signals.append(args)
+        missing = str(Path(td) / "missing" / "charge_limit")
+        with patch.object(stub, "CHARGE_LIMIT_PATH", missing):
+            try:
+                stub.SteamOSManager.SetMaxChargeLevel(manager, 70)
+            except stub.dbus.exceptions.DBusException:
+                pass
+            else:
+                check(False, "write failure should raise")
+        check(signals == [], "write failure must not emit PropertiesChanged")
+
+        # Un fallo de lectura no debe inventar un 100%.
+        with patch.object(stub, "CHARGE_LIMIT_PATH", missing):
+            try:
+                stub.SteamOSManager.GetMaxChargeLevel(manager)
+            except stub.dbus.exceptions.DBusException:
+                pass
+            else:
+                check(False, "read failure should raise")
+
+        # Un fallo al reenviar tampoco debe emitir PropertiesChanged.
+        class FailingIface:
+            def SetMaxChargeLevel(self, level):
+                raise RuntimeError("system bus down")
+
+        manager._session_bus = True
+        signals.clear()
+        with patch.object(
+            stub.dbus, "SystemBus", return_value=FakeBus(FailingIface()), create=True
+        ), patch.object(
+            stub.dbus, "Interface", side_effect=lambda obj, iface: obj, create=True
+        ):
+            try:
+                stub.SteamOSManager.SetMaxChargeLevel(manager, 65)
+            except stub.dbus.exceptions.DBusException:
+                pass
+            else:
+                check(False, "forward failure should raise")
+        check(signals == [], "forward failure must not emit PropertiesChanged")
+
+        # El reenvío exitoso emite una sola señal.
+        signals.clear()
+        with patch.object(
+            stub.dbus, "SystemBus", return_value=FakeBus(FakeIface()), create=True
+        ), patch.object(
+            stub.dbus, "Interface", side_effect=lambda obj, iface: obj, create=True
+        ):
+            stub.SteamOSManager.SetMaxChargeLevel(manager, 65)
+        check(
+            len(signals) == 1,
+            "successful forward should emit exactly one PropertiesChanged",
         )
 
 # La instancia de sesión no es privilegiada: no debe chequear polkit (el bus de

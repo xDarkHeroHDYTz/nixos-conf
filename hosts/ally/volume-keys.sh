@@ -10,44 +10,29 @@
 # shortcut: el dispositivo se busca por el nombre del teclado AT y requiere que
 # el usuario esté en el grupo "input"; revisar si el EC mueve las teclas.
 
+# El servicio de usuario puede arrancar sin XDG_RUNTIME_DIR; se deriva del UID.
+export PIPEWIRE_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
 # En la Ally el proceso de Gamescope se llama gamescope-wl, no gamescope.
 in_gaming_mode() { pgrep -x 'gamescope|gamescope-wl' > /dev/null; }
 
-# Ejecuta wpctl con sink @DEFAULT_AUDIO_SINK@ y si falla, intenta con pactl como fallback.
-wpctl_or_pactl() {
-  local cmd=$1
-  shift
-  # wpctl requiere sink ID como primer argumento
-  if ! wpctl "$cmd" @DEFAULT_AUDIO_SINK@ "$@" 2>/dev/null; then
-    # Fallback a pactl si wpctl falla (ej. sink no disponible)
-    local sink
-    sink=$(pactl get-default-sink 2>/dev/null) || return 1
-    case $cmd in
-      set-volume)
-        case $1 in
-          5%+) pactl set-sink-volume "$sink" +5% ;;
-          5%-) pactl set-sink-volume "$sink" -5% ;;
-          1.0) pactl set-sink-volume "$sink" 100% ;;
-          0) pactl set-sink-volume "$sink" 0% ;;
-        esac ;;
-      set-mute)
-        pactl set-sink-mute "$sink" toggle ;;
-    esac
-  fi
-}
+# wpctl requiere el sink como primer argumento. `|| true` evita que un fallo
+# transitorio de PipeWire corte el listener por el `set -e` del wrapper.
+set_volume() { wpctl set-volume @DEFAULT_AUDIO_SINK@ "$1" || true; }
+toggle_mute() { wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || true; }
 
 step() {
   case $1 in
-    115) wpctl_or_pactl set-volume 5%+ ;;
-    114) wpctl_or_pactl set-volume 5%- ;;
+    115) set_volume 5%+ ;;
+    114) set_volume 5%- ;;
   esac
 }
 
 # Mantener la tecla ~0.6s salta al máximo/mínimo en vez de ir paso a paso.
 hold_full() {
   case $1 in
-    115) wpctl_or_pactl set-volume 1.0 ;;
-    114) wpctl_or_pactl set-volume 0 ;;
+    115) set_volume 1.0 ;;
+    114) set_volume 0 ;;
   esac
 }
 
@@ -98,7 +83,7 @@ main() {
         *) continue ;;
       esac
       if [ "$code" -eq 113 ]; then
-        wpctl_or_pactl set-mute
+        toggle_mute
         continue
       fi
       held=$code

@@ -10,9 +10,7 @@ Provides:
 Introspection XML lists only the interfaces implemented here.
 """
 
-import os
 import shutil
-import struct
 import subprocess
 import sys
 
@@ -62,14 +60,6 @@ def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
         log(f"UNEXPECTED polkit check error for {action_id}: {e}")
         raise
 
-# Protocolo Wayland para el reshade de gamescope
-try:
-    from wayland.client import Display, Protocol
-    from wayland.protocol import wayland
-    WAYLAND_AVAILABLE = True
-except ImportError:
-    WAYLAND_AVAILABLE = False
-
 BUS_NAME = "com.steampowered.SteamOSManager1"
 OBJECT_PATH = "/com/steampowered/SteamOSManager1"
 SM_IFACE = "com.steampowered.SteamOSManager1.SessionManagement1"
@@ -103,71 +93,6 @@ CHARGE_LIMIT_MAX = 100
 def valid_charge_limit(level):
     """Steam only accepts a charge limit between 10 and 100 percent."""
     return CHARGE_LIMIT_MIN <= int(level) <= CHARGE_LIMIT_MAX
-
-# XML del protocolo Wayland para gamescope_reshade (embebido para evitar dependencia de archivo)
-RESHADE_PROTOCOL_XML = """<?xml version="1.0" encoding="UTF-8"?>
-<protocol name="gamescope_reshade">
-  <interface name="gamescope_reshade" version="1">
-    <request name="destroy" type="destructor"></request>
-    <request name="set_effect"><arg name="path" type="string"/></request>
-    <event name="effect_ready"><arg name="effect_path" type="string"/></event>
-    <request name="enable_effect"></request>
-    <request name="set_uniform_variable"><arg name="key" type="string"/><arg name="value" type="array"/></request>
-    <request name="disable_effect"></request>
-  </interface>
-</protocol>"""
-
-
-def _set_gamescope_reshade_uniform(key: str, value: float) -> bool:
-    """Send a uniform value to gamescope via the gamescope_reshade Wayland protocol."""
-    if not WAYLAND_AVAILABLE:
-        log("pywayland not available, cannot set gamescope reshade uniform")
-        return False
-
-    wayland_display = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
-    try:
-        display = Display(wayland_display)
-        display.connect()
-
-        # Crea el protocolo desde el XML
-        protocol = Protocol(display)
-        protocol.add_xml(RESHADE_PROTOCOL_XML)
-
-        # Obtiene el registry y se bindea a gamescope_reshade
-        registry = display.get_registry()
-        reshade_global = None
-
-        def registry_global(name, interface, version):
-            nonlocal reshade_global
-            if interface == "gamescope_reshade":
-                reshade_global = registry.bind(name, protocol.gamescope_reshade, version)
-
-        registry.dispatcher["global"] = registry_global
-        display.dispatch(block=True)
-        display.roundtrip()
-
-        if reshade_global is None:
-            log("gamescope_reshade global not found")
-            display.disconnect()
-            return False
-
-        # Empaqueta el float como array (formato wl_array: tamaño de 4 bytes + datos)
-        value_bytes = struct.pack("f", value)
-        wl_array = bytearray(4 + len(value_bytes))
-        struct.pack_into("I", wl_array, 0, len(value_bytes))
-        wl_array[4:] = value_bytes
-
-        reshade_global.set_uniform_variable(key, wl_array)
-        display.dispatch(block=True)
-        display.roundtrip()
-
-        log(f"sent {key}={value} to gamescope via Wayland")
-        display.disconnect()
-        return True
-
-    except Exception as e:
-        log(f"failed to set gamescope reshade uniform: {e}")
-        return False
 
 OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
 "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
@@ -566,7 +491,10 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.Int32(int(f.read().strip()))
         except Exception as e:
             log(f"failed to read charge limit: {e}")
-            return dbus.Int32(100)
+            raise dbus.exceptions.DBusException(
+                f"failed to read charge limit: {e}",
+                name="org.freedesktop.DBus.Error.Failed",
+            )
 
     @dbus.service.method(BATTERY_IFACE, in_signature="i", out_signature="", sender_keyword="sender")
     def SetMaxChargeLevel(self, level, sender=None):
@@ -584,14 +512,18 @@ class SteamOSManager(dbus.service.Object):
         try:
             with open(CHARGE_LIMIT_PATH, "w") as f:
                 f.write(str(level))
-            log(f"set charge limit to {level}%")
-            self.PropertiesChanged(
-                BATTERY_IFACE,
-                {"MaxChargeLevel": dbus.Int32(level)},
-                []
-            )
         except Exception as e:
             log(f"failed to set charge limit: {e}")
+            raise dbus.exceptions.DBusException(
+                f"failed to set charge limit: {e}",
+                name="org.freedesktop.DBus.Error.Failed",
+            )
+        log(f"set charge limit to {level}%")
+        self.PropertiesChanged(
+            BATTERY_IFACE,
+            {"MaxChargeLevel": dbus.Int32(level)},
+            []
+        )
 
     def _forward_charge_limit(self, level):
         """La instancia de sesión delega en la de sistema, que corre como root."""
@@ -599,14 +531,18 @@ class SteamOSManager(dbus.service.Object):
             bus = dbus.SystemBus()
             proxy = bus.get_object(BUS_NAME, OBJECT_PATH)
             dbus.Interface(proxy, BATTERY_IFACE).SetMaxChargeLevel(level)
-            log(f"forwarded charge limit {level}% to the system bus")
-            self.PropertiesChanged(
-                BATTERY_IFACE,
-                {"MaxChargeLevel": dbus.Int32(level)},
-                []
-            )
         except Exception as e:
             log(f"failed to forward charge limit: {e}")
+            raise dbus.exceptions.DBusException(
+                f"failed to forward charge limit: {e}",
+                name="org.freedesktop.DBus.Error.Failed",
+            )
+        log(f"forwarded charge limit {level}% to the system bus")
+        self.PropertiesChanged(
+            BATTERY_IFACE,
+            {"MaxChargeLevel": dbus.Int32(level)},
+            []
+        )
 
     @dbus.service.method(BATTERY_IFACE, in_signature="", out_signature="i")
     def GetSuggestedMinimumLimit(self):
@@ -632,12 +568,9 @@ class SteamOSManager(dbus.service.Object):
         if profile not in ("default", "night"):
             log(f"unknown color profile {profile!r}, ignoring")
             return
+        # El shader lo genera night-mode-bridge a partir del atom de Steam;
+        # acá solo se mantiene el estado que Steam consulta por D-Bus.
         self._color_profile = str(profile)
-        # Habilita/deshabilita el shader de modo nocturno vía Wayland
-        if profile == "night":
-            _set_gamescope_reshade_uniform("enableNightMode", 1.0)
-        else:
-            _set_gamescope_reshade_uniform("enableNightMode", 0.0)
         log(f"color profile set to {profile}")
         self.PropertiesChanged(
             DISPLAY_IFACE,
@@ -661,8 +594,6 @@ class SteamOSManager(dbus.service.Object):
             return
         self._color_temperature = temperature
         log(f"color temperature set to {temperature}K")
-        # Empuja a gamescope vía protocolo Wayland para que el shader se actualice al instante
-        _set_gamescope_reshade_uniform("colorTemperature", float(temperature))
         self.PropertiesChanged(
             DISPLAY_IFACE,
             {"ColorTemperature": dbus.Int32(temperature)},

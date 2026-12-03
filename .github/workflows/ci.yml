@@ -32,14 +32,23 @@ jobs:
       - name: Steamos manager stub test
         run: python3 tests/steamos-manager-stub-test.py
 
+      - name: Niri config test
+        run: nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+
       - name: Flake check
         run: nix flake check
+
+      - name: Build hosts
+        run: |
+          for host in pc laptop ally; do
+            nix build ".#nixosConfigurations.$host.config.system.build.toplevel" --no-link
+          done
 
       - name: Format check (nixfmt)
         run: nix fmt -- --check .
 
       - name: Statix check
-        run: nix run nixpkgs#statix -- check .
+        run: nix run .#statix -- check .
 
       - name: Deadnix check
-        run: nix run nixpkgs#deadnix -- .
+        run: nix run .#deadnix -- .

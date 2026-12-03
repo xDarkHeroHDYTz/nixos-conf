@@ -124,8 +124,6 @@ in
       # Espera a que udev termine de procesar reglas (evita busy-wait)
       # Usa path absoluto de nix store; user services no tienen /usr/bin en PATH
       ExecStartPre = "${pkgs.systemd}/bin/udevadm settle --timeout=5";
-      # Acceso al socket de PipeWire/WirePlumber para wpctl/pactl
-      Environment = "PIPEWIRE_RUNTIME_DIR=/run/user/1000";
     };
   };
 

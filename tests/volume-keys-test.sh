@@ -61,19 +61,30 @@ if in_gaming_mode; then
   exit 1
 fi
 
-# Mantener debe saltar al extremo, no solo seguir paso a paso.
-wpctl_or_pactl() {
+# Los comandos de audio deben ir directo a wpctl con el sink por defecto.
+wpctl() {
   printf '%s\n' "$*" >> "$tmp/wpctl-calls"
 }
+
+assert_wpctl() {
+  grep -Fq -- "$1" "$tmp/wpctl-calls" || {
+    echo "FAIL: expected wpctl call: $1" >&2
+    exit 1
+  }
+}
+
+step 115
+assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 5%+'
+step 114
+assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 5%-'
+
+# Mantener debe saltar al extremo, no solo seguir paso a paso.
 hold_full 115
-grep -Fq -- 'set-volume 1.0' "$tmp/wpctl-calls" || {
-  echo "FAIL: hold up should set volume to 100%" >&2
-  exit 1
-}
+assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 1.0'
 hold_full 114
-grep -Fq -- 'set-volume 0' "$tmp/wpctl-calls" || {
-  echo "FAIL: hold down should set volume to 0%" >&2
-  exit 1
-}
+assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 0'
+
+toggle_mute
+assert_wpctl 'set-mute @DEFAULT_AUDIO_SINK@ toggle'
 
 echo "volume-keys test OK"

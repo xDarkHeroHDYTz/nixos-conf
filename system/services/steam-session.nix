@@ -39,7 +39,6 @@ let
         libraries = with pkgs.python3Packages; [
           dbus-python
           pygobject3
-          pywayland
         ];
         flakeIgnore = [ "E501" ];
         doCheck = false;

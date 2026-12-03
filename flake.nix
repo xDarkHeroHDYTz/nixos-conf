@@ -47,7 +47,6 @@
 
   outputs =
     inputs@{
-      self,
       nixpkgs,
       home-manager,
       ...
@@ -57,14 +56,11 @@
       # el warning de deprecación es solo cosmético.
       system = "x86_64-linux";
 
+      # Backup para apps que todavía no andan en nixpkgs-unstable.
       pkgs-stable = import inputs.nixpkgs-stable {
         inherit system;
         config.allowUnfree = true;
       };
-
-      # Sin overlay de gamescope: evita recompilar desde fuente en el dispositivo móvil.
-      # El shader se instala en runtime vía systemd-tmpfiles (ver steam-session.nix).
-      gamescopeOverlay = final: prev: { };
 
       mkSystem =
         configurationPath:
@@ -74,12 +70,6 @@
             { nixpkgs.hostPlatform = system; }
 
             configurationPath
-
-            {
-              nixpkgs.overlays = [
-                gamescopeOverlay
-              ];
-            }
 
             inputs.chaotic.nixosModules.default
             inputs.lanzaboote.nixosModules.lanzaboote
@@ -107,7 +97,11 @@
         pc = mkSystem ./hosts/pc/configuration.nix;
         laptop = mkSystem ./hosts/laptop/configuration.nix;
         ally = mkSystem ./hosts/ally/configuration.nix;
-        default = self.nixosConfigurations.pc;
+      };
+
+      packages.${system} = {
+        statix = nixpkgs.legacyPackages.${system}.statix;
+        deadnix = nixpkgs.legacyPackages.${system}.deadnix;
       };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
