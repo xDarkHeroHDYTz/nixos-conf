@@ -98,6 +98,7 @@
       "raycursive/niri-displays"
       "avivbintangaringga/nix-monitor"
       "noctalia/wallhaven"
+      "noctalia/bitwarden"
       "kenn/keybind-cheatsheet"
       "quantinium/competitive-programming-contest-tracker"
     ];

@@ -56,8 +56,10 @@ in
 
       # --- TERMINAL Y CLI ---
       btop
+      bitwarden-cli
       fetch
       p7zip
+      wtype
 
       # --- MULTIMEDIA ---
       mpv

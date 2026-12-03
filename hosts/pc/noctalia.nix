@@ -180,6 +180,7 @@
 
     plugins.enabled = [
       "noctalia/wallhaven"
+      "noctalia/bitwarden"
       "avivbintangaringga/nix-monitor"
       "kenn/keybind-cheatsheet"
       "quantinium/competitive-programming-contest-tracker"

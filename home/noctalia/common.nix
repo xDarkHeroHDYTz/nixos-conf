@@ -53,6 +53,11 @@
       clean_command = "sudo nix-collect-garbage -d";
       optimize_command = "sudo nix-store --optimise -vv";
     };
+    # Bloquea la bóveda tras 60 min y limpia el portapapeles a los 30 s.
+    "noctalia/bitwarden" = {
+      clear_clipboard_seconds = 30;
+      vault_timeout = "60";
+    };
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
   };
 

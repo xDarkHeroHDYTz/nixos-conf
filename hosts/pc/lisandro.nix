@@ -49,6 +49,8 @@ in
           mgba # GBA
         ]
       ))
+      pkgs.bitwarden-cli # `bw` para el plugin de Noctalia
+      pkgs.wtype # autotype del plugin
     ];
   };
 }
