@@ -287,6 +287,73 @@ check(
     "session instance must not run the system-bus polkit check",
 )
 
+# Properties.Set debe aceptar las propiedades de color que anuncia la interfaz.
+manager._session_bus = True
+signals.clear()
+stub.SteamOSManager.Set(manager, stub.DISPLAY_IFACE, "ColorProfile", "night")
+check(
+    manager._color_profile == "night",
+    "Properties.Set should accept ColorProfile",
+)
+check(
+    any(args[1].get("ColorProfile") is not None for args in signals),
+    "ColorProfile Set should emit PropertiesChanged",
+)
+signals.clear()
+stub.SteamOSManager.Set(manager, stub.DISPLAY_IFACE, "ColorTemperature", 4200)
+check(
+    manager._color_temperature == 4200,
+    "Properties.Set should accept ColorTemperature",
+)
+stub.SteamOSManager.Set(manager, stub.DISPLAY_IFACE, "ColorTemperature", 999)
+check(
+    manager._color_temperature == 4200,
+    "out-of-range ColorTemperature must be ignored",
+)
+
+# Properties.Set PerformanceProfile debe pasar por polkit igual que el método.
+manager._session_bus = False
+with patch.object(manager, "_authorized", return_value=False) as auth:
+    try:
+        stub.SteamOSManager.Set(
+            manager, stub.PP_IFACE, "PerformanceProfile", "performance",
+            sender=":1.9",
+        )
+    except stub.dbus.exceptions.DBusException as exc:
+        check("AccessDenied" in str(exc), "PerformanceProfile Set should deny")
+    else:
+        check(False, "PerformanceProfile Set should deny")
+check(
+    auth.call_args.args
+    == (":1.9", stub.POLKIT_ACTIONS["PerformanceProfile1.SetPerformanceProfile"]),
+    "PerformanceProfile Set should pass its sender to polkit",
+)
+
+with patch.object(manager, "_authorized", return_value=True), patch.object(
+    stub, "set_active_profile", return_value=True
+) as set_profile:
+    stub.SteamOSManager.Set(
+        manager, stub.PP_IFACE, "PerformanceProfile", "performance", sender=":1.9"
+    )
+    set_profile.assert_called_once_with("performance", manager._system_bus)
+manager._session_bus = True
+
+# get_active_profile debe reutilizar el bus recibido, sin abrir otra conexión.
+class PPDBus:
+    def get_object(self, name, path):
+        return self
+
+    def Get(self, service, name):
+        return "performance"
+
+with patch.object(
+    stub.dbus, "SystemBus", side_effect=AssertionError("new bus"), create=True
+):
+    check(
+        stub.get_active_profile(PPDBus()) == "performance",
+        "get_active_profile should reuse the passed bus",
+    )
+
 # Nombres de SteamOS <-> nombres de power-profiles-daemon.
 check(stub.PPD_TO_STEAMOS["power-saver"] == "low-power", "power-saver mapping")
 check(stub.PPD_TO_STEAMOS["balanced"] == "balanced", "balanced mapping")

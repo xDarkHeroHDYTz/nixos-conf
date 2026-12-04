@@ -40,6 +40,20 @@ case "$TARGET" in
     ;;
 esac
 
+# Un solo cambio a la vez: un segundo pedido (Steam + icono de escritorio) se
+# descarta en vez de competir por /run y el display manager.
+LOCK_FILE="${LOCK_FILE:-${STATE_FILE}.lock}"
+exec 9>"$LOCK_FILE"
+flock -n 9
+lock_status=$?
+if [ "$lock_status" -eq 1 ]; then
+  log "Another session switch is already running; ignoring ${TARGET}"
+  exit 0
+elif [ "$lock_status" -ne 0 ]; then
+  log "ERROR: could not acquire session lock (flock status ${lock_status})"
+  exit 1
+fi
+
 USER_UID="$(id -u "$USER_NAME")"
 RUNTIME_DIR="/run/user/${USER_UID}"
 

@@ -6,12 +6,6 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 niri_config="$repo/home/niri/aesthetics.nix"
 
 # Extrae la configuración de niri del archivo Nix y valida con niri validate
-# Nota: esto requiere que niri esté en PATH (disponible en nix shell nixpkgs#niri)
-if ! command -v niri &>/dev/null; then
-  echo "SKIP: niri not in PATH (run in nix shell nixpkgs#niri)" >&2
-  exit 0
-fi
-
 echo "Validating niri config structure..."
 
 # Verifica que no haya matchers inválidos conocidos
@@ -25,18 +19,34 @@ if ! grep -q 'variable-refresh-rate' "$niri_config"; then
   echo "WARN: no variable-refresh-rate rules found"
 fi
 
-# Intenta validar con niri validate si hay un config.kdl generado
-# (esto solo funciona después de home-manager switch)
-# Usa XDG_CONFIG_HOME si está definido, sino detecta home del usuario lisandro
-kdl_config="${XDG_CONFIG_HOME:-$(getent passwd lisandro | cut -d: -f6)/.config}/niri/config.kdl"
-if [ -f "$kdl_config" ]; then
-  if niri validate --config "$kdl_config" 2>&1 | grep -q "OK"; then
-    echo "niri validate: OK"
-  else
-    echo "WARN: niri validate failed or not OK (run after home-manager switch)"
+# Valida el config.kdl generado. En CI se pasa NIRI_CONFIG desde la generación
+# de Home Manager; localmente se usa el config instalado si existe.
+if [ -n "${NIRI_CONFIG:-}" ]; then
+  kdl_config="$NIRI_CONFIG"
+  if [ ! -f "$kdl_config" ]; then
+    echo "FAIL: NIRI_CONFIG not found: $kdl_config" >&2
+    exit 1
   fi
+else
+  kdl_config="${XDG_CONFIG_HOME:-$(getent passwd lisandro | cut -d: -f6)/.config}/niri/config.kdl"
+fi
+
+validated=0
+if [ -f "$kdl_config" ]; then
+  if ! command -v niri &>/dev/null; then
+    echo "FAIL: niri not in PATH (run in nix shell nixpkgs#niri)" >&2
+    exit 1
+  fi
+  if ! niri validate --config "$kdl_config"; then
+    echo "FAIL: niri validate rejected $kdl_config" >&2
+    exit 1
+  fi
+  echo "niri validate: OK"
+  validated=1
 else
   echo "SKIP: niri config.kdl not found at $kdl_config (run home-manager switch first)"
 fi
 
-echo "niri config basic validation OK"
+if [ "$validated" -eq 1 ]; then
+  echo "niri config basic validation OK"
+fi

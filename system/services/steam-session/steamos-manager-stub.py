@@ -135,12 +135,13 @@ def request_switch(target):
     )
 
 
-def get_power_profiles():
+def get_power_profiles(bus=None):
     """Query available profiles from power-profiles-daemon, map to SteamOS names."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
-        bus = dbus.SystemBus()
+        if bus is None:
+            bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
         profiles_data = props.Get("net.hadess.PowerProfiles", "Profiles")
@@ -160,12 +161,13 @@ def get_power_profiles():
         return []
 
 
-def get_active_profile():
+def get_active_profile(bus=None):
     """Get current active profile from power-profiles-daemon, map to SteamOS name."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
-        bus = dbus.SystemBus()
+        if bus is None:
+            bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
         ppd_name = props.Get("net.hadess.PowerProfiles", "ActiveProfile")
@@ -175,13 +177,14 @@ def get_active_profile():
         return "balanced"
 
 
-def set_active_profile(steam_name):
+def set_active_profile(steam_name, bus=None):
     """Set active profile via power-profiles-daemon (accepts SteamOS name)."""
     ppd_name = STEAMOS_TO_PPD.get(steam_name, steam_name)
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
-        bus = dbus.SystemBus()
+        if bus is None:
+            bus = dbus.SystemBus()
         proxy = bus.get_object(SERVICE_NAME, OBJECT_PATH)
         props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
         # Requiere la acción polkit org.freedesktop.UPower.PowerProfiles.switch-profile
@@ -267,13 +270,13 @@ class SteamOSManager(dbus.service.Object):
         self._session_bus = session_bus
         self._default_desktop_session = DESKTOP_SESSIONS[0]
         self._default_login_mode = "game"
+        # Una sola conexión al bus de sistema para PPD y los chequeos de polkit.
+        self._system_bus = dbus.SystemBus()
         # Registra el último perfil conocido para detectar cambios externos
-        self._last_performance_profile = get_active_profile()
+        self._last_performance_profile = get_active_profile(self._system_bus)
         # Vigila power-profiles-daemon por cambios externos (solo en el bus de sistema)
         if not session_bus:
             self._setup_ppd_watcher()
-        # Cache SystemBus and D-Bus interface for polkit checks (avoids new connection/interface per call)
-        self._system_bus = dbus.SystemBus()
         proxy = self._system_bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
         self._dbus_iface = dbus.Interface(proxy, "org.freedesktop.DBus")
 
@@ -304,10 +307,10 @@ class SteamOSManager(dbus.service.Object):
                 return dbus.String(self._default_login_mode)
         if interface in (PP_IFACE, ""):
             if name == "AvailablePerformanceProfiles":
-                profiles = get_power_profiles()
+                profiles = get_power_profiles(self._system_bus)
                 return dbus.Array(profiles, signature="s")
             if name == "PerformanceProfile":
-                return dbus.String(get_active_profile())
+                return dbus.String(get_active_profile(self._system_bus))
             if name == "SuggestedDefaultPerformanceProfile":
                 return dbus.String("balanced")
         if interface in (BATTERY_IFACE, ""):
@@ -397,17 +400,16 @@ class SteamOSManager(dbus.service.Object):
             log(f"DefaultLoginMode set to {self._default_login_mode}")
             return
         if name == "PerformanceProfile" and interface in (PP_IFACE, ""):
-            if set_active_profile(str(value)):
-                self._last_performance_profile = str(value)
-                self.PropertiesChanged(
-                    PP_IFACE,
-                    {"PerformanceProfile": dbus.String(str(value))},
-                    []
-                )
-                log(f"emitted PropertiesChanged: PerformanceProfile={value}")
-                return
+            self.SetPerformanceProfile(str(value), sender)
+            return
         if name == "MaxChargeLevel" and interface in (BATTERY_IFACE, ""):
             self.SetMaxChargeLevel(int(value), sender)
+            return
+        if name == "ColorProfile" and interface in (DISPLAY_IFACE, ""):
+            self.SetColorProfile(str(value), sender)
+            return
+        if name == "ColorTemperature" and interface in (DISPLAY_IFACE, ""):
+            self.SetColorTemperature(int(value), sender)
             return
         raise dbus.exceptions.DBusException(
             f"Property {name} is not writable",
@@ -461,7 +463,7 @@ class SteamOSManager(dbus.service.Object):
     # -- PerformanceProfile1 (perfiles de energía) --------------------------
     @dbus.service.method(PP_IFACE, in_signature="", out_signature="as")
     def GetPerformanceProfiles(self):
-        return dbus.Array(get_power_profiles(), signature="s")
+        return dbus.Array(get_power_profiles(self._system_bus), signature="s")
 
     @dbus.service.method(PP_IFACE, in_signature="s", out_signature="", sender_keyword="sender")
     def SetPerformanceProfile(self, profile, sender=None):
@@ -474,7 +476,7 @@ class SteamOSManager(dbus.service.Object):
         if not profile or str(profile).strip() == "":
             log("SetPerformanceProfile called with empty string, ignoring")
             return
-        if set_active_profile(str(profile)):
+        if set_active_profile(str(profile), self._system_bus):
             self._last_performance_profile = str(profile)
             self.PropertiesChanged(
                 PP_IFACE,
@@ -616,8 +618,7 @@ class SteamOSManager(dbus.service.Object):
     def _setup_ppd_watcher(self):
         """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""
         try:
-            bus = dbus.SystemBus()
-            proxy = bus.get_object("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")
+            proxy = self._system_bus.get_object("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")
             props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
             props.connect_to_signal("PropertiesChanged", self._on_ppd_properties_changed)
             log("PPD watcher connected")

@@ -55,6 +55,14 @@ cat > "$mock/busctl" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$MOCK_TARGETS"
 EOF
+real_flock=$(command -v flock)
+cat > "$mock/flock" <<EOF
+#!/usr/bin/env bash
+if [ "\${FAIL_FLOCK:-0}" = "1" ]; then
+  exit 2
+fi
+exec "$real_flock" "\$@"
+EOF
 chmod +x "$mock"/*
 
 cat > "$tmp/fail-conf" <<'EOF'
@@ -161,5 +169,51 @@ fi
   echo "SDDM override failure should restore the previous state" >&2
   exit 1
 }
+
+# Dos switches a la vez: el segundo debe salir sin tocar nada.
+(
+  flock -n 9 || exit 1
+  : > "$tmp/lock-held"
+  while [ ! -e "$tmp/lock-release" ]; do sleep 0.05; done
+) 9>"$tmp/steam-session.lock" &
+locker=$!
+for _ in $(seq 1 100); do
+  [ -e "$tmp/lock-held" ] && break
+  sleep 0.05
+done
+[ -e "$tmp/lock-held" ] || {
+  echo "locker did not acquire the lock" >&2
+  exit 1
+}
+run_switch 0
+grep -q 'Another session switch is already running' "$tmp/log" || {
+  echo "concurrent switch should be rejected by the lock" >&2
+  exit 1
+}
+if [ -s "$tmp/calls" ] || [ -s "$tmp/targets" ]; then
+  echo "concurrent switch must not touch services" >&2
+  exit 1
+fi
+: > "$tmp/lock-release"
+wait "$locker"
+
+# flock roto: debe fallar, no fingir que hay otro switch.
+: > "$tmp/log"
+: > "$tmp/calls"
+: > "$tmp/targets"
+if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
+  PATH="$mock:$PATH" FAIL_FLOCK=1 STATE_FILE="$tmp/steam-session" \
+  bash "$test_script" desktop "" plasma steam lisandro; then
+  echo "switch should fail when flock errors" >&2
+  exit 1
+fi
+grep -q 'ERROR: could not acquire session lock' "$tmp/log" || {
+  echo "flock failure should be logged as an error" >&2
+  exit 1
+}
+if [ -s "$tmp/calls" ] || [ -s "$tmp/targets" ]; then
+  echo "flock failure must not touch services" >&2
+  exit 1
+fi
 
 echo "session-switch smoke test OK"

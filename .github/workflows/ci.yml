@@ -43,11 +43,19 @@ jobs:
       - name: Volume keys test
         run: bash tests/volume-keys-test.sh
 
+      - name: Night temperature test
+        run: nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
+
       - name: Steamos manager stub test
         run: python3 tests/steamos-manager-stub-test.py
 
       - name: Niri config test
-        run: nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+        run: |
+          for host in pc laptop; do
+            hm=$(nix build ".#nixosConfigurations.$host.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
+            NIRI_CONFIG="$hm/home-files/.config/niri/config.kdl" \
+              nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+          done
 
       - name: Flake check
         run: nix flake check

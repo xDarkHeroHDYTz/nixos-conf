@@ -87,4 +87,97 @@ assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 0'
 toggle_mute
 assert_wpctl 'set-mute @DEFAULT_AUDIO_SINK@ toggle'
 
+# --- Loop principal con un dispositivo falso -------------------------------
+raw_press() {
+  printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0'
+  case "$1" in
+    115) printf '\163\0' ;;
+    114) printf '\162\0' ;;
+    113) printf '\161\0' ;;
+  esac
+  printf '\1\0\0\0'
+}
+
+raw_release() {
+  printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0'
+  case "$1" in
+    115) printf '\163\0' ;;
+    114) printf '\162\0' ;;
+    113) printf '\161\0' ;;
+  esac
+  printf '\0\0\0\0'
+}
+
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/wpctl" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_WPCTL"
+EOF
+cat > "$tmp/bin/pgrep" <<'EOF'
+#!/usr/bin/env bash
+exit "${GAMING_RC:-0}"
+EOF
+chmod +x "$tmp/bin/wpctl" "$tmp/bin/pgrep"
+
+run_loop() {
+  local name=$1 gaming=$2 hold=$3
+  shift 3
+  local dev="$tmp/dev-$name"
+  mkfifo "$dev"
+  (
+    for ev in "$@"; do
+      case "$ev" in
+        press:*) raw_press "${ev#press:}" ;;
+        release:*) raw_release "${ev#release:}" ;;
+      esac
+    done
+    sleep "$hold"
+  ) > "$dev" &
+  local writer=$!
+  : > "$tmp/wpctl-$name"
+  PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
+    VOLUME_KEYS_DEV="$dev" bash "$repo/hosts/ally/volume-keys.sh"
+  wait "$writer"
+}
+
+# Mantener arriba: un paso inmediato y luego el salto al máximo.
+run_loop hold 0 1 press:115
+grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
+  echo "FAIL: press should step the volume" >&2
+  exit 1
+}
+grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-hold" || {
+  echo "FAIL: hold should jump to max" >&2
+  exit 1
+}
+
+# Soltar antes del umbral no debe disparar el salto.
+run_loop release 0 0.3 press:115 release:115
+grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-release" || {
+  echo "FAIL: release case should still step once" >&2
+  exit 1
+}
+if grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-release"; then
+  echo "FAIL: release before the threshold must not jump to max" >&2
+  exit 1
+fi
+
+# Mute no debe cambiar el volumen.
+run_loop mute 0 0.3 press:113
+grep -Fq 'set-mute @DEFAULT_AUDIO_SINK@ toggle' "$tmp/wpctl-mute" || {
+  echo "FAIL: mute key should toggle mute" >&2
+  exit 1
+}
+if grep -Fq 'set-volume' "$tmp/wpctl-mute"; then
+  echo "FAIL: mute key must not change volume" >&2
+  exit 1
+fi
+
+# En Desktop Mode las teclas no se tocan.
+run_loop desktop 1 0.3 press:115
+if [ -s "$tmp/wpctl-desktop" ]; then
+  echo "FAIL: volume keys must be ignored outside Gaming Mode" >&2
+  exit 1
+fi
+
 echo "volume-keys test OK"

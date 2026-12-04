@@ -51,7 +51,7 @@ parse_event() {
 }
 
 main() {
-  local dev="/dev/input/ally-volume-keys" code value row parsed held=0 ticks=0 delay=3600 rc
+  local dev="${VOLUME_KEYS_DEV:-/dev/input/ally-volume-keys}" code value row parsed held=0 ticks=0 delay=3600 rc
 
   # El symlink udev se crea en gaming.nix; esperamos a que exista (ExecStartPre + retry).
   # udevadm settle en ExecStartPre cubre la mayoría de casos, pero en arranque muy temprano

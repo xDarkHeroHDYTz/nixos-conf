@@ -77,6 +77,7 @@ nh os switch  # Con nh: diff + limpieza generaciones
 ```bash
 bash tests/session-switch-test.sh
 bash tests/volume-keys-test.sh
+nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
 python3 tests/steamos-manager-stub-test.py
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
 ```
