@@ -5,6 +5,31 @@ let
   common = import ../../home/noctalia/common.nix { inherit inputs; };
 in
 {
+  # --- CONFIGURACIÓN DE NIRI ---
+  programs.niri = {
+    settings = {
+      input.keyboard.xkb = {
+        layout = "latam";
+        # variant = "";
+      };
+
+      outputs = {
+        "eDP-1" = {
+          mode = {
+            width = 1920;
+            height = 1080;
+            refresh = 144.028;
+          };
+          position = {
+            x = 0;
+            y = 0;
+          };
+        };
+      };
+    };
+  };
+
+  # --- CONFIGURACIÓN DE NOCTALIA ---
   imports = [ ../../home/noctalia/base.nix ];
 
   programs.noctalia.settings = lib.recursiveUpdate common {

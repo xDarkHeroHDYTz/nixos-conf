@@ -1,9 +1,18 @@
-# Lo que no depende del host: arranque, atado a niri y secreto de wallhaven.
-{ config, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
+  imports = [ inputs.noctalia.homeModules.default ];
+
   programs.noctalia = {
     enable = true;
+    # Paquete cacheado de nixpkgs; evita compilar el que trae el flake.
+    package = pkgs.noctalia;
     systemd.enable = true;
   };
 

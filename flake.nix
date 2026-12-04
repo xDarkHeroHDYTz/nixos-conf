@@ -32,21 +32,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Fijado al commit probado con los plugins de abajo. Si lo actualizás,
-    # revisá que los plugins sigan dentro del rango de API que soporta:
+    # Fijado al commit del módulo de Home Manager probado con el paquete
+    # Noctalia 5.6 de nixpkgs. Si lo actualizás, revisá la API de los plugins:
     # `noctalia config validate` solo avisa y no falla.
     noctalia = {
       url = "github:noctalia-dev/noctalia/8edd53891a96a290d8ee4a0fc0e9ae610477ccf2";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    artcraft = {
-      url = "github:Hy4ri/artcraft-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    firefox-addons = {
-      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -60,6 +50,16 @@
     noctalia-plugins-community = {
       url = "github:noctalia-dev/community-plugins/2820fad7a6b178df0141947f24242d94459d36c5";
       flake = false;
+    };
+
+    artcraft = {
+      url = "github:Hy4ri/artcraft-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    firefox-addons = {
+      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";

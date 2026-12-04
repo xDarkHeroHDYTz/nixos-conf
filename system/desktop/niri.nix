@@ -1,6 +1,9 @@
 { pkgs, ... }:
 
 {
+  # home/niri es un módulo de Home Manager, no de NixOS.
+  home-manager.sharedModules = [ ../../home/niri/common.nix ];
+
   programs.niri.enable = true;
 
   environment = {

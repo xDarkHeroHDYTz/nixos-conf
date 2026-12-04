@@ -20,7 +20,6 @@ in
     ../../system/core/packages.nix
 
     # Escritorio
-    # ../../system/desktop/gnome.nix
     ../../system/desktop/niri.nix
     # ../../system/desktop/plasma.nix
 
