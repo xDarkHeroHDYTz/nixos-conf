@@ -1,4 +1,7 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  ...
+}:
 
 {
   # NT sync primitives (/dev/ntsync, 0666). Secure Boot está desactivado: el módulo

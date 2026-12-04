@@ -1,5 +1,9 @@
 # Diferencias de Noctalia en el laptop: eDP-1, suspensión en idle y batería.
-{ lib, inputs, ... }:
+{
+  lib,
+  inputs,
+  ...
+}:
 
 let
   common = import ../../home/noctalia/common.nix { inherit inputs; };

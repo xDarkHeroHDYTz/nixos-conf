@@ -1,5 +1,8 @@
 # SDDM y paquetes del escritorio Plasma del Ally.
-{ pkgs, ... }:
+{
+  pkgs,
+  ...
+}:
 
 {
   # --- GREETER SDDM (Plasma / táctil) ---

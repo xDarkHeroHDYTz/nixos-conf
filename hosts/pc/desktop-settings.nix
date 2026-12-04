@@ -1,5 +1,9 @@
 # Diferencias de Noctalia en el PC: dos monitores DP, OpenRGB y llama/Ollama.
-{ lib, inputs, ... }:
+{
+  lib,
+  inputs,
+  ...
+}:
 
 let
   common = import ../../home/noctalia/common.nix { inherit inputs; };

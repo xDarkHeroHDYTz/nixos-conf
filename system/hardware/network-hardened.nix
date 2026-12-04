@@ -1,4 +1,7 @@
-{ lib, ... }:
+{
+  lib,
+  ...
+}:
 
 {
   # WARP: su chequeo DNS interno (connectivity-check.warp-svc.) solo lo responde

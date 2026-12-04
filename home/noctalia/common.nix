@@ -1,7 +1,10 @@
 # Puntos en común de Noctalia para pc y laptop. Cada host parte de este
 # attrset y aplica sus diferencias con lib.recursiveUpdate, que fusiona los
 # attrsets anidados; las listas se reemplazan completas.
-{ inputs }:
+{
+  inputs,
+  ...
+}:
 
 {
   audio.enable_overdrive = true;

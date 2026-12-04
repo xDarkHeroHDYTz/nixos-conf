@@ -1,4 +1,8 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  ...
+}:
 
 # Paquetes y programas comunes a pc y laptop (escritorio niri).
 let

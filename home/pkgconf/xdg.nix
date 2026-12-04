@@ -1,4 +1,7 @@
-{ config, ... }:
+{
+  config,
+  ...
+}:
 
 # Directorios del usuario y activación de mimeApps. Las asociaciones y entradas
 # viven junto a la app que las usa (librewolf, vesktop, desktop-apps, hosts/ally).
