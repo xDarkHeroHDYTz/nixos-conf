@@ -14,7 +14,7 @@
 export PIPEWIRE_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 # En la Ally el proceso de Gamescope se llama gamescope-wl, no gamescope.
-in_gaming_mode() { pgrep -x 'gamescope|gamescope-wl' > /dev/null; }
+in_gaming_mode() { pgrep -xE 'gamescope|gamescope-wl' > /dev/null; }
 
 # wpctl requiere el sink como primer argumento. `|| true` evita que un fallo
 # transitorio de PipeWire corte el listener por el `set -e` del wrapper.
