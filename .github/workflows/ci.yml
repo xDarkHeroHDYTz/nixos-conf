@@ -22,6 +22,11 @@ jobs:
         run: |
           echo "experimental-features = nix-command flakes" | sudo tee -a /etc/nix/nix.conf
           echo "accept-flake-config = true" | sudo tee -a /etc/nix/nix.conf
+          # NCCL y el resto del cierre CUDA no están en cache.nixos.org. Sin
+          # esta caché, el build intenta compilar NCCL y choca con un hash
+          # viejo en nixpkgs.
+          echo "extra-substituters = https://cache.nixos-cuda.org" | sudo tee -a /etc/nix/nix.conf
+          echo "extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=" | sudo tee -a /etc/nix/nix.conf
 
       - name: Session switch test
         run: bash tests/session-switch-test.sh
