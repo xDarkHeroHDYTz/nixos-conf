@@ -104,50 +104,5 @@ in
     };
 
     plugins.enabled = common.plugins.enabled ++ [ "raycursive/niri-displays" ];
-
-    shell = {
-      session.actions = [
-        {
-          action = "logout";
-          countdown_seconds = 0.0;
-          enabled = true;
-          shortcut = "2";
-          variant = "default";
-        }
-        {
-          action = "lock";
-          countdown_seconds = 0.0;
-          enabled = true;
-          shortcut = "1";
-          variant = "default";
-        }
-        {
-          action = "lock_and_suspend";
-          countdown_seconds = 0.0;
-          enabled = true;
-          shortcut = "3";
-          variant = "default";
-        }
-        {
-          action = "reboot";
-          countdown_seconds = 0.0;
-          enabled = true;
-          shortcut = "4";
-          variant = "default";
-        }
-        {
-          action = "shutdown";
-          countdown_seconds = 0.0;
-          enabled = true;
-          shortcut = "5";
-          variant = "destructive";
-        }
-      ];
-    };
-
-    # theme.* y wallpaper.* los pone Stylix.
-    theme.wallpaper_scheme = "m3-content";
-
-    widget.control_center.enabled = false;
   };
 }

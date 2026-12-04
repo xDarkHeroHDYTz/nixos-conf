@@ -148,6 +148,7 @@
     clock.anchor = true;
     media = {
       hide_when_no_media = true;
+      title_scroll = "on_hover";
       max_length = 256;
     };
     network.show_label = false;

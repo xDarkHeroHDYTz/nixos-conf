@@ -211,16 +211,5 @@ in
     };
 
     plugins.enabled = common.plugins.enabled ++ [ "marccvictoria/llamanager" ];
-
-    shell = {
-      launcher.providers.calculator.global = false;
-    };
-
-    theme = {
-      community_palette = "ADW";
-      wallpaper_scheme = "m3-tonal-spot";
-    };
-
-    widget.media.title_scroll = "on_hover";
   };
 }
