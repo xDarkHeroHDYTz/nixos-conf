@@ -140,8 +140,9 @@ run_loop() {
   wait "$writer"
 }
 
-# Mantener arriba: un paso inmediato y luego el salto al máximo.
-run_loop hold 0 1 press:115
+# Mantener arriba: un paso inmediato y luego el salto al máximo. El writer
+# queda 3s para que 4 ticks de 0.15s entren incluso en un runner lento.
+run_loop hold 0 3 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
   echo "FAIL: press should step the volume" >&2
   exit 1
