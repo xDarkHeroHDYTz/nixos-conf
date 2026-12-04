@@ -93,7 +93,13 @@ main() {
       step "$code"
     else
       rc=$?
-      [ "$rc" -gt 128 ] || break # EOF: el dispositivo desapareció, systemd nos reinicia
+      # read -t devuelve 1 tanto en timeout como en EOF.
+      # Si hay tecla held (delay corto), rc=1 es timeout -> continuamos.
+      # Si no hay tecla held (delay=3600), rc=1 es EOF -> salimos.
+      # rc > 128 = señal -> continuamos.
+      if [ "$held" -eq 0 ] && [ "$rc" -le 128 ]; then
+        break
+      fi
       if [ "$held" -ne 0 ] && in_gaming_mode; then
         ticks=$((ticks + 1))
         if [ "$ticks" -ge 4 ]; then
