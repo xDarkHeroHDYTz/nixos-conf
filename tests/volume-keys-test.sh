@@ -136,13 +136,16 @@ run_loop() {
   local writer=$!
   : > "$tmp/wpctl-$name"
   PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
-    VOLUME_KEYS_DEV="$dev" bash "$repo/hosts/ally/volume-keys.sh"
+    VOLUME_KEYS_DEV="$dev" HOLD_TICK_DELAY="${HOLD_TICK_DELAY:-0.15}" \
+    bash "$repo/hosts/ally/volume-keys.sh"
   wait "$writer"
 }
 
-# Mantener arriba: un paso inmediato y luego el salto al máximo. El writer
-# queda 3s para que 4 ticks de 0.15s entren incluso en un runner lento.
-run_loop hold 0 3 press:115
+# Mantener arriba: un paso inmediato y luego el salto al máximo.
+# Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2s (más realista y tolerante a carga).
+# Da 2s de margen (10× lo necesario) por si el runner programa lento el loop principal.
+export HOLD_TICK_DELAY=0.05
+run_loop hold 0 2 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
   echo "FAIL: press should step the volume" >&2
   exit 1
