@@ -143,11 +143,9 @@ run_loop() {
 
 # Mantener arriba: un paso inmediato y luego el salto al máximo.
 # Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2s (más realista y tolerante a carga).
-# Da 5s de margen por si el runner programa muy lento el loop principal.
+# Da 3s de margen por si el runner programa lento el loop principal.
 export HOLD_TICK_DELAY=0.05
-run_loop hold 0 5 press:115
-echo "DEBUG: wpctl-hold contents:" >&2
-cat "$tmp/wpctl-hold" >&2
+run_loop hold 0 3 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
   echo "FAIL: press should step the volume" >&2
   exit 1
