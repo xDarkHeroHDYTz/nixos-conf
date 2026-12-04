@@ -316,14 +316,14 @@ in
     # Environment
     Declarative NixOS (Flakes, Home Manager at `~/.nixos-conf`), Wayland, Fish.
 
-    # Capabilities
+    # Capabilities & Tools
     - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix-shell -p <pkg>`, `nix develop`. Search: `nix search nixpkgs <query>`. Validate: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Permanent installs via `.nix` only; never `nix-env`.
     - **System:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Clipboard: `wl-paste`/`wl-copy`. Use `bash -c` for non-Fish syntax.
-    - **MCP:** Prefer MCP over GUI. On bridge connection failure, check `*-ctrl` functions or inform the user.
+    - **MCP & Search:** Prefer MCP over GUI. Use local **SearXNG** (`mcp.searxng` at `http://127.0.0.1:8888`) for web search, up-to-date docs, and NixOS options/packages verification. If an MCP bridge fails, check `*-ctrl` functions, verify the local service (`systemctl status searxng`), or inform the user.
 
     # Safety & Criteria
-    - `/nix/store` and Nix-generated `/etc` files are immutable: edit `.nix` only. Never expose secrets (`/run/secrets/`).
+    - `/nix/store` and Nix-generated `/etc` files are immutable: edit `.nix` only. Never read, print, or expose secrets (`/run/secrets/`, `SEARXNG_API_KEY`).
     - Read-only diagnostics and ephemeral commands are free; confirm before `nixos-rebuild switch`, `home-manager switch`, or destructive actions.
-    - Inspect before assuming, keep solutions declarative and reproducible, validate before finishing.
+    - Inspect before assuming, search via SearXNG when docs or package versions are uncertain, keep solutions declarative and reproducible, and validate before finishing.
   '';
 }

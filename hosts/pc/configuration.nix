@@ -37,6 +37,7 @@ in
     ../../system/services/ollama.nix
     # ../../system/services/openssh.nix
     # ../../system/services/remote.nix
+    ../../system/services/searxng.nix
     ../../system/services/stylix.nix
     ../../system/services/system.nix
     ../../system/services/virtualization.nix
