@@ -1,10 +1,13 @@
 # Diferencias de Noctalia en el PC: dos monitores DP, OpenRGB y llama/Ollama.
-{ lib, ... }:
+{ lib, inputs, ... }:
 
+let
+  common = import ../../home/noctalia/common.nix { inherit inputs; };
+in
 {
   imports = [ ../../home/noctalia/base.nix ];
 
-  programs.noctalia.settings = lib.recursiveUpdate (import ../../home/noctalia/common.nix) {
+  programs.noctalia.settings = lib.recursiveUpdate common {
     battery.device."/org/freedesktop/UPower/devices/mouse_hidpp_battery_0".warning_threshold = 15;
 
     calendar.account.personal_google = {
@@ -46,28 +49,16 @@
           enabled = false;
           timeout = 600.0;
         };
-        "screen-off" = {
-          action = "screen_off";
-          enabled = true;
-          timeout = 150.0;
-        };
       };
     };
 
     lockscreen_widgets = {
-      enabled = true;
-      schema_version = 2;
       widget_order = [
         "lockscreen-login-box@winit"
         "lockscreen-login-box@DP-3"
         "lockscreen-login-box@DP-2"
         "lockscreen-widget-0000000000000001"
       ];
-      grid = {
-        cell_size = 16;
-        major_interval = 4;
-        visible = true;
-      };
       widget = {
         "lockscreen-login-box@DP-2" = {
           box_height = 196.0;
@@ -175,18 +166,10 @@
       };
     };
 
-    plugins.enabled = [
-      "noctalia/wallhaven"
-      "noctalia/bitwarden"
-      "avivbintangaringga/nix-monitor"
-      "kenn/keybind-cheatsheet"
-      "quantinium/competitive-programming-contest-tracker"
-      "marccvictoria/llamanager"
-    ];
+    plugins.enabled = common.plugins.enabled ++ [ "marccvictoria/llamanager" ];
 
     shell = {
       launcher.providers.calculator.global = false;
-      screenshot.directory = "~/Imágenes/Capturas de pantalla";
     };
 
     theme = {

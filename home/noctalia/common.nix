@@ -1,6 +1,8 @@
 # Puntos en común de Noctalia para pc y laptop. Cada host parte de este
-# attrset y aplica sus diferencias con lib.recursiveUpdate (el merge de
-# módulos de `programs.noctalia.settings` es superficial: gana el último).
+# attrset y aplica sus diferencias con lib.recursiveUpdate, que fusiona los
+# attrsets anidados; las listas se reemplazan completas.
+{ inputs }:
+
 {
   audio.enable_overdrive = true;
   backdrop.enabled = true;
@@ -41,16 +43,48 @@
 
   brightness.enable_ddcutil = true;
   calendar.enabled = true;
+
+  idle = {
+    behavior_order = [
+      "screen-off"
+      "lock"
+    ];
+    behavior."screen-off" = {
+      action = "screen_off";
+      enabled = true;
+      timeout = 150.0;
+    };
+  };
+
   location.auto_locate = true;
+
+  # Base de la pantalla de bloqueo; cada host define sus widgets y posiciones.
+  lockscreen_widgets = {
+    enabled = true;
+    schema_version = 2;
+    grid = {
+      cell_size = 16;
+      major_interval = 4;
+      visible = true;
+    };
+  };
 
   nightlight = {
     enabled = true;
     temperature_night = 3500;
   };
 
+  plugins.enabled = [
+    "noctalia/wallhaven"
+    "noctalia/bitwarden"
+    "avivbintangaringga/nix-monitor"
+    "kenn/keybind-cheatsheet"
+    "quantinium/competitive-programming-contest-tracker"
+  ];
+
   plugin_settings = {
     "avivbintangaringga/nix-monitor" = {
-      update_command = "nix flake update --flake ~/.nixos-conf && sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname";
+      update_command = "nix flake update --flake ~/.nixos-conf && sudo nixos-rebuild switch --flake ~/.nixos-conf#$(hostname -s)";
       clean_command = "sudo nix-collect-garbage -d";
       optimize_command = "sudo nix-store --optimise -vv";
     };
@@ -62,10 +96,28 @@
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
   };
 
+  # Plugins fijados en flake.lock: Noctalia los carga desde el store, sin
+  # descargarlos en runtime.
+  plugins.source = [
+    {
+      name = "official";
+      kind = "path";
+      location = "${inputs.noctalia-plugins-official}";
+      enabled = true;
+    }
+    {
+      name = "community";
+      kind = "path";
+      location = "${inputs.noctalia-plugins-community}";
+      enabled = true;
+    }
+  ];
+
   shell = {
     launch_apps_as_systemd_services = true;
     polkit_agent = true;
     screen_time_enabled = true;
+    screenshot.directory = "/home/lisandro/Imágenes/Capturas de pantalla";
     settings_window_translucent = true;
     launcher = {
       categories = false;

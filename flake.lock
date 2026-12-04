@@ -446,6 +446,61 @@
         "type": "github"
       }
     },
+    "noctalia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796308885,
+        "narHash": "sha256-AgWh533n5pJnoT09xe73wKRWcVpMvsR3vMveDh0NvDQ=",
+        "owner": "noctalia-dev",
+        "repo": "noctalia",
+        "rev": "8edd53891a96a290d8ee4a0fc0e9ae610477ccf2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "noctalia",
+        "rev": "8edd53891a96a290d8ee4a0fc0e9ae610477ccf2",
+        "type": "github"
+      }
+    },
+    "noctalia-plugins-community": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796323353,
+        "narHash": "sha256-SWNSPfFITEllUoIogmPmFfig++GuES2tehjq6KICQqk=",
+        "owner": "noctalia-dev",
+        "repo": "community-plugins",
+        "rev": "2820fad7a6b178df0141947f24242d94459d36c5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "community-plugins",
+        "rev": "2820fad7a6b178df0141947f24242d94459d36c5",
+        "type": "github"
+      }
+    },
+    "noctalia-plugins-official": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795565571,
+        "narHash": "sha256-s1rEj+o/pm/6hF1hQ/IdAUwmB0j3xxokGfkGn9pJaPM=",
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "rev": "bd4d5dc1bf674e7da013515fe2b9dc55b2cfb44f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "rev": "bd4d5dc1bf674e7da013515fe2b9dc55b2cfb44f",
+        "type": "github"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": [
@@ -504,6 +559,9 @@
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-stable": "nixpkgs-stable_2",
+        "noctalia": "noctalia",
+        "noctalia-plugins-community": "noctalia-plugins-community",
+        "noctalia-plugins-official": "noctalia-plugins-official",
         "sops-nix": "sops-nix",
         "stylix": "stylix"
       }

@@ -1,10 +1,13 @@
 # Diferencias de Noctalia en el laptop: eDP-1, suspensión en idle y batería.
-{ lib, ... }:
+{ lib, inputs, ... }:
 
+let
+  common = import ../../home/noctalia/common.nix { inherit inputs; };
+in
 {
   imports = [ ../../home/noctalia/base.nix ];
 
-  programs.noctalia.settings = lib.recursiveUpdate (import ../../home/noctalia/common.nix) {
+  programs.noctalia.settings = lib.recursiveUpdate common {
     battery.warning_threshold = 15;
 
     hooks = {
@@ -12,37 +15,17 @@
       battery_discharging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";
     };
 
-    idle = {
-      behavior_order = [
-        "screen-off"
-        "lock"
-      ];
-      behavior = {
-        lock = {
-          action = "lock_and_suspend";
-          enabled = true;
-          timeout = 300.0;
-        };
-        "screen-off" = {
-          action = "screen_off";
-          enabled = true;
-          timeout = 150.0;
-        };
-      };
+    idle.behavior.lock = {
+      action = "lock_and_suspend";
+      enabled = true;
+      timeout = 300.0;
     };
 
     lockscreen_widgets = {
-      enabled = true;
-      schema_version = 2;
       widget_order = [
         "lockscreen-login-box@eDP-1"
         "lockscreen-widget-0000000000000001"
       ];
-      grid = {
-        cell_size = 16;
-        major_interval = 4;
-        visible = true;
-      };
       widget = {
         "lockscreen-login-box@eDP-1" = {
           box_height = 196.0;
@@ -91,17 +74,9 @@
       };
     };
 
-    plugins.enabled = [
-      "raycursive/niri-displays"
-      "avivbintangaringga/nix-monitor"
-      "noctalia/wallhaven"
-      "noctalia/bitwarden"
-      "kenn/keybind-cheatsheet"
-      "quantinium/competitive-programming-contest-tracker"
-    ];
+    plugins.enabled = common.plugins.enabled ++ [ "raycursive/niri-displays" ];
 
     shell = {
-      screenshot.directory = "/home/lisandro/Imágenes/Capturas de pantalla";
       session.actions = [
         {
           action = "logout";

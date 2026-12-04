@@ -12,6 +12,7 @@ in
   imports = [
     # Configuracion del entorno de escritorio
     inputs.niri.homeModules.niri
+    inputs.noctalia.homeModules.default
     ./niri.nix
     ./noctalia.nix
 
