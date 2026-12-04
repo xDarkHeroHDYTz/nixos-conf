@@ -15,6 +15,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Free disk space
+        run: |
+          # El cierre del PC ronda los 37 GiB y el runner no tiene tanto disco.
+          # Estos SDK vienen preinstalados y no se usan en este CI.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune -af || true
+          df -h /
+
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
@@ -47,6 +56,9 @@ jobs:
         run: |
           for host in pc laptop ally; do
             nix build ".#nixosConfigurations.$host.config.system.build.toplevel" --no-link
+            # Sin GC el store acumula los tres cierres y llena el disco.
+            nix store gc
+            df -h /
           done
 
       - name: Format check (nixfmt)
