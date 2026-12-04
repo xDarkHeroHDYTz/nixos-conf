@@ -18,8 +18,8 @@
 -                    let api = hidapi::HidApi::new()?;
 -                    hid_device = Some(api.open_path(&path)?);
 -                }
-+                // The Ally X (RC72LA) has no haptic triggers but does have
-+                // rumble motors, so open the gamepad interface on every model.
++                // La Ally X (RC72LA) no tiene gatillos hápticos pero sí
++                // motores de rumble, así que abre la interfaz del gamepad en todos los modelos.
 +                log::debug!(
 +                    "Opening gamepad interface for rumble (haptic triggers: {})",
 +                    has_haptic_triggers()

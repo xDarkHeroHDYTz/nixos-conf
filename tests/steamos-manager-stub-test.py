@@ -20,7 +20,6 @@ dbus.PROPERTIES_IFACE = "org.freedesktop.DBus.Properties"
 dbus.Interface = lambda obj, iface: obj
 service = types.ModuleType("dbus.service")
 
-# Mock subprocess module with run and Popen
 subprocess = types.ModuleType("subprocess")
 
 class PopenMock:
@@ -114,7 +113,6 @@ spec = importlib.util.spec_from_file_location("steamos_manager_stub", path)
 stub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stub)
 
-# Mock classes for check_polkit tests
 class FakeDBus:
     def __init__(self, pid=1234):
         self.pid = pid
@@ -152,7 +150,7 @@ with tempfile.TemporaryDirectory() as td:
     manager = object.__new__(stub.SteamOSManager)
     manager._session_bus = False
     manager._system_bus = FakeSystemBus()
-    manager._dbus_iface = FakeDBus()  # check_polkit uses this
+    manager._dbus_iface = FakeDBus()
     with patch.object(stub, "CHARGE_LIMIT_PATH", str(charge)):
         check(
             stub.SteamOSManager.GetMaxChargeLevel(manager).value == 80,
@@ -375,22 +373,18 @@ with patch.object(stub.subprocess, "Popen") as popen:
     ]
     check(argv == expected, f"request_switch argv: {argv!r}")
 
-# Test check_polkit returns True when pkcheck succeeds
 stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
 check(result is True, "check_polkit should return True when pkcheck succeeds")
 
-# Test check_polkit returns False when pkcheck fails (exit code 1)
 stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=1)
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
 check(result is False, "check_polkit should return False when pkcheck fails")
 
-# Test check_polkit returns False when pkcheck not found (FileNotFoundError)
 stub.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("pkcheck not found"))
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
 check(result is False, "check_polkit should return False when pkcheck not found")
 
-# Test check_polkit raises on unexpected D-Bus error
 class BrokenDBus:
     def get_object(self, name, path):
         raise dbus.exceptions.DBusException("connection failed")
@@ -401,7 +395,6 @@ try:
 except dbus.exceptions.DBusException:
     check(True, "check_polkit raises on DBusException")
 
-# Test check_polkit uses passed system_bus (not creating new one)
 bus_used = []
 class TrackingBus:
     def get_object(self, name, path):
@@ -412,7 +405,6 @@ stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
 stub.check_polkit(":1.123", "test.action", TrackingBus())
 check(len(bus_used) == 1, "check_polkit should use passed system_bus")
 
-# Test check_polkit uses passed dbus_iface (not creating new one)
 iface_used = []
 class TrackingIfaceBus:
     def get_object(self, name, path):

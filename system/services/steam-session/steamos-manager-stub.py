@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Minimal com.steampowered.SteamOSManager1 D-Bus stub.
+"""Stub mínimo de com.steampowered.SteamOSManager1 por D-Bus.
 
-Provides:
-- SessionManagement1: session switching (Gaming <-> Desktop)
-- PerformanceProfile1: power profiles (low-power, balanced, performance)
-- Manager2: device info
-- RemoteInterface1: remote interfaces (empty)
+Provee:
+- SessionManagement1: cambio de sesión (Gaming <-> Desktop)
+- PerformanceProfile1: perfiles de energía (low-power, balanced, performance)
+- Manager2: información del dispositivo
+- RemoteInterface1: interfaces remotas (vacías)
 
-Introspection XML lists only the interfaces implemented here.
+El XML de introspección lista solo las interfaces implementadas acá.
 """
 
 import shutil
@@ -19,7 +19,7 @@ import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
 
-# Polkit action IDs for privileged SteamOSManager methods
+# IDs de acciones polkit para los métodos privilegiados de SteamOSManager
 POLKIT_ACTIONS = {
     "BatteryChargeLimit1.SetMaxChargeLevel": "com.steampowered.SteamOSManager1.BatteryChargeLimit1.SetMaxChargeLevel",
     "PerformanceProfile1.SetPerformanceProfile": "com.steampowered.SteamOSManager1.PerformanceProfile1.SetPerformanceProfile",
@@ -29,13 +29,12 @@ POLKIT_ACTIONS = {
 
 
 def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
-    """Check if the D-Bus sender is authorized for the action via polkit.
-    Returns True if authorized, False otherwise.
-    Reuses system_bus and dbus_iface if provided (avoids creating new connection each call).
-    Raises on unexpected errors (D-Bus connection, PID lookup) to surface bugs."""
+    """Verifica si el sender de D-Bus está autorizado para la acción vía polkit.
+    Devuelve True si está autorizado, False si no.
+    Reutiliza system_bus y dbus_iface si se pasan (evita abrir una conexión por llamada).
+    Lanza en errores inesperados (conexión D-Bus, búsqueda de PID) para exponer bugs."""
     try:
         # pkcheck --process <pid> --action-id <action> --allow-user-interaction
-        # Get sender's PID from D-Bus
         bus = system_bus or dbus.SystemBus()
         proxy = bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
         iface = dbus_iface or dbus.Interface(proxy, "org.freedesktop.DBus")
@@ -52,11 +51,11 @@ def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
         log(f"pkcheck failed for {action_id}: exit code {e.returncode}")
         return False
     except dbus.exceptions.DBusException as e:
-        # Unexpected D-Bus error (connection, PID lookup) - raise to surface bug
+        # Error D-Bus inesperado (conexión, búsqueda de PID): relanzar para exponer el bug
         log(f"DBus error in polkit check for {action_id}: {e}")
         raise
     except Exception as e:
-        # Unexpected error (KeyError in POLKIT_ACTIONS, etc.) - raise to surface bug
+        # Error inesperado (KeyError en POLKIT_ACTIONS, etc.): relanzar para exponer el bug
         log(f"UNEXPECTED polkit check error for {action_id}: {e}")
         raise
 
@@ -91,7 +90,7 @@ CHARGE_LIMIT_MAX = 100
 
 
 def valid_charge_limit(level):
-    """Steam only accepts a charge limit between 10 and 100 percent."""
+    """Steam solo acepta un límite de carga entre 10 y 100 por ciento."""
     return CHARGE_LIMIT_MIN <= int(level) <= CHARGE_LIMIT_MAX
 
 OBJECT_MANAGER_XML = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
@@ -120,7 +119,7 @@ def log(message):
 
 
 def request_switch(target):
-    """Queue session switch via systemd (non-blocking)."""
+    """Encola el cambio de sesión vía systemd (no bloqueante)."""
     if target not in ("desktop", "gaming"):
         log(f"refusing invalid switch target {target!r}")
         return
@@ -136,7 +135,7 @@ def request_switch(target):
 
 
 def get_power_profiles(bus=None):
-    """Query available profiles from power-profiles-daemon, map to SteamOS names."""
+    """Consulta los perfiles disponibles en power-profiles-daemon y los mapea a nombres de SteamOS."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
@@ -162,7 +161,7 @@ def get_power_profiles(bus=None):
 
 
 def get_active_profile(bus=None):
-    """Get current active profile from power-profiles-daemon, map to SteamOS name."""
+    """Obtiene el perfil activo de power-profiles-daemon y lo mapea a nombre de SteamOS."""
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
     try:
@@ -178,7 +177,7 @@ def get_active_profile(bus=None):
 
 
 def set_active_profile(steam_name, bus=None):
-    """Set active profile via power-profiles-daemon (accepts SteamOS name)."""
+    """Fija el perfil activo vía power-profiles-daemon (acepta nombre de SteamOS)."""
     ppd_name = STEAMOS_TO_PPD.get(steam_name, steam_name)
     SERVICE_NAME = "net.hadess.PowerProfiles"
     OBJECT_PATH = "/net/hadess/PowerProfiles"
@@ -613,10 +612,10 @@ class SteamOSManager(dbus.service.Object):
     # -- Manager2 (gestor) --------------------------------------------------
     @dbus.service.method(MANAGER2_IFACE, in_signature="", out_signature="")
     def ReloadConfig(self):
-        pass  # No-op: config is static at build time
+        pass  # No-op: la config es estática en build time
 
     def _setup_ppd_watcher(self):
-        """Watch power-profiles-daemon for external profile changes and emit PropertiesChanged."""
+        """Vigila power-profiles-daemon por cambios externos y emite PropertiesChanged."""
         try:
             proxy = self._system_bus.get_object("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")
             props = dbus.Interface(proxy, "org.freedesktop.DBus.Properties")
@@ -640,7 +639,7 @@ class SteamOSManager(dbus.service.Object):
 
 
 class SteamOSManagerObjectManager(dbus.service.Object):
-    """ObjectManager at /, required by Steam's GDBusObjectManagerClient."""
+    """ObjectManager en /, requerido por el GDBusObjectManagerClient de Steam."""
 
     def __init__(self, bus, manager):
         super().__init__(bus, ROOT_PATH)

@@ -1,5 +1,5 @@
-// Night mode / blue light filter for gamescope
-// Reduces blue light by shifting color temperature warmer
+// Filtro de modo nocturno / luz azul para gamescope
+// Reduce la luz azul desplazando la temperatura de color hacia tonos más cálidos
 
 uniform float colorTemperature <
     source = "colorTemperature";
@@ -53,7 +53,7 @@ float3 temperatureToRGB(float temp) {
 
 float3 applyColorTemperature(float3 color, float temp) {
     float3 rgb = temperatureToRGB(temp);
-    // Normalize to 6500K (D65 white point)
+    // Normaliza a 6500K (punto blanco D65)
     float3 d65 = temperatureToRGB(6500.0);
     float3 scale = rgb / d65;
     return color * scale;
