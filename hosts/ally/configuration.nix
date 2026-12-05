@@ -235,7 +235,10 @@ in
         printf '%s %s\n' "$dev" "$(cat "$dev")" >> /run/usb-power-control.state
         echo auto > "$dev" 2>/dev/null || true
       done
-      iw dev wlan0 set power_save on 2>/dev/null || true
+      for dev in /sys/class/net/wl*; do
+        [ -e "$dev" ] || continue
+        ${pkgs.iw}/bin/iw dev "''${dev##*/}" set power_save on || true
+      done
     '';
     resumeCommands = ''
       if [ -r /run/usb-power-control.state ]; then

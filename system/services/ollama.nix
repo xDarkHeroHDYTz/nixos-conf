@@ -1,8 +1,8 @@
 {
   # --- SERVICIO OLLAMA ---
   # `loadModels` se define por host:
-  #   hosts/pc/ollama-models.nix
-  #   hosts/laptop/ollama-models.nix
+  #   hosts/pc/models.nix
+  #   hosts/laptop/models.nix
   services.ollama = {
     enable = true;
     host = "127.0.0.1";

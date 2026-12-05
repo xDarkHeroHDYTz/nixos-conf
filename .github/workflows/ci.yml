@@ -49,6 +49,12 @@ jobs:
       - name: Steamos manager stub test
         run: python3 tests/steamos-manager-stub-test.py
 
+      - name: Steam session scripts test
+        run: bash tests/steam-session-scripts-test.sh
+
+      - name: Night mode bridge test
+        run: nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
+
       - name: Niri config test
         run: |
           for host in pc laptop; do

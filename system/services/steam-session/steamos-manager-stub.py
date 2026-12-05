@@ -47,9 +47,6 @@ def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
     except FileNotFoundError:
         log(f"pkcheck not found for {action_id}")
         return False
-    except subprocess.CalledProcessError as e:
-        log(f"pkcheck failed for {action_id}: exit code {e.returncode}")
-        return False
     except dbus.exceptions.DBusException as e:
         # Error D-Bus inesperado (conexión, búsqueda de PID): relanzar para exponer el bug
         log(f"DBus error in polkit check for {action_id}: {e}")
@@ -273,9 +270,9 @@ class SteamOSManager(dbus.service.Object):
         self._system_bus = dbus.SystemBus()
         # Registra el último perfil conocido para detectar cambios externos
         self._last_performance_profile = get_active_profile(self._system_bus)
-        # Vigila power-profiles-daemon por cambios externos (solo en el bus de sistema)
-        if not session_bus:
-            self._setup_ppd_watcher()
+        # Vigila power-profiles-daemon por cambios externos en ambos buses:
+        # Steam habla con la instancia de sesión y necesita el signal ahí.
+        self._setup_ppd_watcher()
         proxy = self._system_bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
         self._dbus_iface = dbus.Interface(proxy, "org.freedesktop.DBus")
 

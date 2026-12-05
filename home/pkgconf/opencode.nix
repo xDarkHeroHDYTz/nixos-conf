@@ -1,17 +1,19 @@
 {
   lib,
   config,
+  osConfig,
   pkgs,
   ...
 }:
 
 let
-  models = config.services.ollama.loadModels or [ ];
+  models = osConfig.services.ollama.loadModels or [ ];
+  # Cambiar a true para habilitar el MCP de Obsidian.
+  obsidianEnabled = false;
+  obsidianHeadersPath = "${config.xdg.configHome}/opencode/obsidian-mcp-headers";
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
   geminiKeyPath = config.sops.secrets."gemini_api_key".path;
-  searxSecretKeyPath = config.sops.secrets."searx_secret_key".path;
-  obsidianApiKeyPath = config.sops.secrets."obsidian_api_key".path;
 
   filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
@@ -20,6 +22,13 @@ let
 in
 {
   home.packages = with pkgs; [ rtk ]; # Dependencia de "opencode-rtk-plugin"
+
+  # El token de Obsidian va en un archivo de cabeceras, no en argv. Solo se
+  # escribe cuando el MCP está habilitado.
+  sops.templates."obsidian-mcp-headers" = lib.mkIf obsidianEnabled {
+    path = obsidianHeadersPath;
+    content = "Authorization: Bearer ${config.sops.placeholder.obsidian_api_key}\n";
+  };
 
   programs.opencode = {
     enable = true;
@@ -101,8 +110,24 @@ in
             ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y mcp-searxng''
           ];
           environment = {
+            # mcp-searxng solo necesita SEARXNG_URL. El secret_key de SearXNG
+            # firma sesiones; no es una API key y no debe pasar al MCP.
             SEARXNG_URL = "http://127.0.0.1:8888";
-            SEARXNG_API_KEY = "{file:${searxSecretKeyPath}}";
+          };
+        };
+
+        # Obsidian Local REST API (plugin). El token va en un archivo de
+        # cabeceras; el plugin usa un certificado autofirmado sin PEM aparte.
+        obsidian-bridge = {
+          type = "local";
+          enabled = obsidianEnabled;
+          command = [
+            "${pkgs.bash}/bin/bash"
+            "-c"
+            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y -p mcp-remote -c "NODE_TLS_REJECT_UNAUTHORIZED=0 exec mcp-remote https://127.0.0.1:27124/mcp/ --header-file $OBSIDIAN_MCP_HEADERS"''
+          ];
+          environment = {
+            OBSIDIAN_MCP_HEADERS = obsidianHeadersPath;
           };
         };
 
@@ -194,17 +219,6 @@ in
             "mcp"
             "--connect"
             "7884"
-          ];
-        };
-
-        # Obsidian MCP plugin HTTP bridge (port 27124) via mcp-remote
-        obsidian-bridge = {
-          type = "local";
-          enabled = false;
-          command = [
-            "${pkgs.bash}/bin/bash"
-            "-c"
-            ''export PATH="${pkgs.nodejs}/bin:$PATH" NODE_TLS_REJECT_UNAUTHORIZED=0; exec npx -y mcp-remote https://127.0.0.1:27124/mcp/ --header "Authorization: Bearer $(cat ${obsidianApiKeyPath})"''
           ];
         };
       };
@@ -309,19 +323,18 @@ in
     };
   };
 
-  # Prompt del sistema.
   home.file.".config/opencode/AGENTS.md".text = ''
-    # Environment
-    Declarative NixOS (Flakes, Home Manager at `~/.nixos-conf`), Wayland, Fish.
+    # Entorno
+    NixOS declarativo (Flakes, Home Manager en `~/.nixos-conf`), Wayland, Fish.
 
-    # Capabilities & Tools
-    - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix develop`. Search: `nix search nixpkgs <query>`. Validate: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Permanent installs via `.nix` only; never `nix-env`.
-    - **System:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Clipboard: `wl-paste`/`wl-copy`. Use `bash -c` for non-Fish syntax.
-    - **MCP & Search:** Prefer MCP over GUI. Use local **SearXNG** (`mcp.searxng` at `http://127.0.0.1:8888`) for web search, up-to-date docs, and NixOS options/packages verification. If an MCP bridge fails, check `*-ctrl` functions, verify the local service (`systemctl status searxng`), or inform the user.
+    # Capacidades y herramientas
+    - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix develop`. Buscar: `nix search nixpkgs <query>`. Validar: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Instalaciones permanentes solo vía `.nix`; nunca `nix-env`.
+    - **Sistema:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Portapapeles: `wl-paste`/`wl-copy`. Usar `bash -c` para sintaxis que no sea de Fish.
+    - **MCP y búsqueda:** Preferir MCP sobre GUI. Usar **SearXNG** local (`mcp.searxng` en `http://127.0.0.1:8888`) para búsquedas web, documentación actualizada y verificación de opciones/paquetes de NixOS. Si falla un puente MCP, revisar las funciones `*-ctrl`, verificar el servicio local (`systemctl status searxng`) o avisar al usuario.
 
-    # Safety & Criteria
-    - `/nix/store` and Nix-generated `/etc` files are immutable: edit `.nix` only. Never read, print, or expose secrets (`/run/secrets/`, `SEARXNG_API_KEY`).
-    - Read-only diagnostics and ephemeral commands are free; confirm before `nixos-rebuild switch`, `home-manager switch`, or destructive actions.
-    - Inspect before assuming, search via SearXNG when docs or package versions are uncertain, keep solutions declarative and reproducible, and validate before finishing.
+    # Seguridad y criterios
+    - `/nix/store` y los archivos `/etc` generados por Nix son inmutables: editar solo `.nix`. Nunca leer, imprimir ni exponer secretos (`/run/secrets/`, `SEARXNG_API_KEY`).
+    - Los diagnósticos de solo lectura y los comandos efímeros no requieren confirmación; confirmar antes de `nixos-rebuild switch`, `home-manager switch` o acciones destructivas.
+    - Inspeccionar antes de asumir, buscar en SearXNG cuando la documentación o las versiones de paquetes sean inciertas, mantener soluciones declarativas y reproducibles, y validar antes de terminar.
   '';
 }

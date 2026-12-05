@@ -15,8 +15,6 @@ Configuración modular declarativa para tres hosts:
 │   └── ally/        # Ally: config modular (gaming.nix, desktop.nix, inputplumber/, etc.)
 ├── home/            # Módulos usuario (niri/, pkgconf/, secrets/)
 ├── system/          # Módulos sistema (core/, desktop/, hardware/, services/)
-├── scripts/
-│   └── deploy-ally.sh
 ├── tests/           # Tests con mocks (no requieren root/hardware)
 └── wallpapers/
 ```
@@ -42,12 +40,7 @@ sops home/secrets/secrets.yaml
 # 4. Rebuild
 sudo nixos-rebuild switch --flake .#pc
 sudo nixos-rebuild switch --flake .#laptop
-scripts/deploy-ally.sh          # Desde la PC
-```
-
-`deploy-ally.sh` usa `~/.ssh/ally_temp` y `rsync --delete`. Primera vez:
-```bash
-ssh-copy-id -i ~/.ssh/ally_temp.pub lisandro@192.168.68.124
+sudo nixos-rebuild switch --flake .#ally   # En la Ally
 ```
 
 ## Secure Boot + TPM2 (LUKS)
@@ -77,8 +70,10 @@ nh os switch  # Con nh: diff + limpieza generaciones
 ```bash
 bash tests/session-switch-test.sh
 bash tests/volume-keys-test.sh
+bash tests/steam-session-scripts-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
-python3 tests/steamos-manager-stub-test.py
+nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
+nix-shell -p python3 --run "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
 ```
 
@@ -131,7 +126,7 @@ nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
 - **Session switch**: `steamos-session-select gaming|desktop`; logs: `journalctl -t steam-session-switch`
 - **Volumen**: Solo en Game Mode, grupo `input`, hold ~0.6s para min/max; test: `tests/volume-keys-test.sh`
 - **Suspend**: `mem_sleep_default=deep`; verifica `cat /sys/power/mem_sleep` = `[deep]`
-- **Deploy SSH**: Config solo-clave; `ssh-copy-id` mientras acepte contraseña
+- **SSH**: Config solo-clave; `ssh-copy-id` mientras acepte contraseña
 
 ## Mantenimiento
 

@@ -203,13 +203,6 @@ in
       };
     };
 
-    plugin_settings = {
-      "marccvictoria/llamanager" = {
-        launcher = "ornith-1.5:9b";
-        panel_placement = "attached";
-      };
-    };
-
-    plugins.enabled = common.plugins.enabled ++ [ "marccvictoria/llamanager" ];
+    plugin_settings."marccvictoria/llamanager".launcher = "ornith-1.5:9b";
   };
 }

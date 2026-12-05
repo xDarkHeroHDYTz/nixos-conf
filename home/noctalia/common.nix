@@ -10,6 +10,8 @@
   audio.enable_overdrive = true;
   backdrop.enabled = true;
 
+  wallpaper.directory = "${inputs.self.outPath}/wallpapers";
+
   bar.default = {
     capsule_fill = "surface";
     capsule_padding = 10.0;
@@ -83,6 +85,7 @@
     "avivbintangaringga/nix-monitor"
     "kenn/keybind-cheatsheet"
     "quantinium/competitive-programming-contest-tracker"
+    "marccvictoria/llamanager"
   ];
 
   plugin_settings = {
@@ -97,6 +100,7 @@
       vault_timeout = "60";
     };
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
+    "marccvictoria/llamanager".panel_placement = "attached";
   };
 
   # Plugins fijados en flake.lock: Noctalia los carga desde el store, sin
