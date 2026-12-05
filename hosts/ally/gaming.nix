@@ -136,11 +136,6 @@ in
   # --- STEAM HARDWARE (reglas udev para controles) ---
   hardware.steam-hardware.enable = true;
 
-  # --- APPS DE GAMING FLATPAK (complementan el Steam de nixpkgs) ---
-  services.flatpak.packages = lib.mkAfter [
-    "com.heroicgameslauncher.hgl" # Heroic
-  ];
-
   # --- XWAYLAND SATELLITE (para gamescope) ---
   # mangohud provee mangoapp, que gamescope --mangoapp lanza desde PATH.
   environment.systemPackages = with pkgs; [

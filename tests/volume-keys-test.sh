@@ -51,8 +51,8 @@ if ! in_gaming_mode; then
   echo "FAIL: in_gaming_mode should be true when gamescope exists" >&2
   exit 1
 fi
-grep -Fq -- '-xE gamescope|gamescope-wl' "$tmp/pgrep-calls" || {
-  echo "FAIL: in_gaming_mode does not search for gamescope/gamescope-wl with -E" >&2
+grep -Fq -- '-x gamescope|gamescope-wl' "$tmp/pgrep-calls" || {
+  echo "FAIL: in_gaming_mode does not search for gamescope/gamescope-wl with -x" >&2
   exit 1
 }
 PGREP_RC=1
