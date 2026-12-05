@@ -1,18 +1,19 @@
-_:
-
 {
   # --- SERVICIO OLLAMA ---
+  # `loadModels` se define por host:
+  #   hosts/pc/ollama-models.nix
+  #   hosts/laptop/ollama-models.nix
   services.ollama = {
     enable = true;
     host = "127.0.0.1";
     port = 11434;
     loadModels = [
-      "ornith-1.5:9b"
-      "qwen3.5:9b"
-      "mimo-v2.6:9b"
-      "gemma4:12b"
+      "lfm3-omni:2b" # Modelo general para audio y vision
     ];
     environmentVariables = {
+      # Directorio de los blobs de modelo. Fijo para que PC y Laptop usen el
+      # MISMO camino y los modelos se puedan compartir/copiar entre máquinas.
+      OLLAMA_MODELS = "/var/lib/ollama/models";
       # Contexto por defecto (el mismo definido en home/pkgconf/opencode.nix).
       OLLAMA_CONTEXT_LENGTH = "65536";
       OLLAMA_FLASH_ATTENTION = "1";

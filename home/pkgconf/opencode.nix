@@ -1,10 +1,12 @@
 {
+  lib,
   config,
   pkgs,
   ...
 }:
 
 let
+  models = config.services.ollama.loadModels or [ ];
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
   geminiKeyPath = config.sops.secrets."gemini_api_key".path;
@@ -54,36 +56,16 @@ in
           options = {
             baseURL = "http://127.0.0.1:11434/v1";
           };
-          models = {
-            "ornith-1.5:9b" = {
-              name = "Ornith 1.5 9B";
-              limit = {
-                context = 65536;
-                output = 4096;
-              };
+          # Un solo límite aplicado a todos los modelos. El mapa se genera
+          # automáticamente desde `models` (genAttrs), así PC y Laptop cargan
+          # sus propios modelos con los mismos contextos/salidas.
+          models = lib.genAttrs models (name: {
+            inherit name;
+            limit = {
+              context = 65536;
+              output = 4096;
             };
-            "qwen3.5:9b" = {
-              name = "Qwen3.5 9B";
-              limit = {
-                context = 65536;
-                output = 4096;
-              };
-            };
-            "mimo-v2.6:9b" = {
-              name = "MiMo v2.6 9B";
-              limit = {
-                context = 65536;
-                output = 4096;
-              };
-            };
-            "gemma4:12b" = {
-              name = "Gemma 4 12B";
-              limit = {
-                context = 65536;
-                output = 4096;
-              };
-            };
-          };
+          });
         };
 
         openrouter = {
@@ -333,7 +315,7 @@ in
     Declarative NixOS (Flakes, Home Manager at `~/.nixos-conf`), Wayland, Fish.
 
     # Capabilities & Tools
-    - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix-shell -p <pkg>`, `nix develop`. Search: `nix search nixpkgs <query>`. Validate: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Permanent installs via `.nix` only; never `nix-env`.
+    - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix develop`. Search: `nix search nixpkgs <query>`. Validate: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Permanent installs via `.nix` only; never `nix-env`.
     - **System:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Clipboard: `wl-paste`/`wl-copy`. Use `bash -c` for non-Fish syntax.
     - **MCP & Search:** Prefer MCP over GUI. Use local **SearXNG** (`mcp.searxng` at `http://127.0.0.1:8888`) for web search, up-to-date docs, and NixOS options/packages verification. If an MCP bridge fails, check `*-ctrl` functions, verify the local service (`systemctl status searxng`), or inform the user.
 

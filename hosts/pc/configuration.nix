@@ -12,6 +12,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ./theme.nix
+    ./models.nix
 
     # Núcleo
     ../../system/core/autoupgrade.nix

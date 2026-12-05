@@ -13,6 +13,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ./theme.nix
+    ./models.nix
 
     # Núcleo
     ../../system/core/autoupgrade.nix
@@ -39,7 +40,7 @@ in
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
     ../../system/services/nix.nix
-    # ../../system/services/ollama.nix
+    ../../system/services/ollama.nix
     # ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/searxng.nix
