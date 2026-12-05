@@ -75,6 +75,7 @@ nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
 nix-shell -p python3 --run "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
 ```
 
 ## Hosts

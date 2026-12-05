@@ -63,6 +63,13 @@ jobs:
               nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
           done
 
+      - name: Test de plugins de Noctalia
+        run: |
+          hm=$(nix build ".#nixosConfigurations.pc.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
+          NOCTALIA_BIN="$hm/home-path/bin/noctalia" \
+          NOCTALIA_CONFIG="$hm/home-files/.config/noctalia/config.toml" \
+            bash tests/noctalia-plugins-test.sh
+
       - name: Flake check
         run: nix flake check
 

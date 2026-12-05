@@ -103,8 +103,7 @@
     "marccvictoria/llamanager".panel_placement = "attached";
   };
 
-  # Plugins fijados en flake.lock: Noctalia los carga desde el store, sin
-  # descargarlos en runtime.
+  # Plugins desde el almacén de Nix, sin descargas en tiempo de ejecución.
   plugins.source = [
     {
       name = "official";

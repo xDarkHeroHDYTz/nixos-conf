@@ -32,23 +32,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Fijado al commit del módulo de Home Manager probado con el paquete
-    # Noctalia 5.6 de nixpkgs. Si lo actualizás, revisá la API de los plugins:
-    # `noctalia config validate` solo avisa y no falla.
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/8edd53891a96a290d8ee4a0fc0e9ae610477ccf2";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Repos de plugins de Noctalia, fijados en flake.lock. El commit oficial es
-    # el último con wallhaven en la API 43 (Noctalia 5.6 soporta hasta la 56).
+    # Fijado en el último commit con wallhaven 1.4.1 (API 43): 1.6.0 usa la
+    # API 59 y Noctalia 5.6 la ignora. Quitar la fijación cuando nixpkgs traiga API 59+.
     noctalia-plugins-official = {
       url = "github:noctalia-dev/official-plugins/bd4d5dc1bf674e7da013515fe2b9dc55b2cfb44f";
       flake = false;
     };
 
+    # Sigue main; flake.lock fija el commit.
     noctalia-plugins-community = {
-      url = "github:noctalia-dev/community-plugins/2820fad7a6b178df0141947f24242d94459d36c5";
+      url = "github:noctalia-dev/community-plugins";
       flake = false;
     };
 

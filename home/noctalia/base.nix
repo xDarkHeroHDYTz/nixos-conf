@@ -1,17 +1,14 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 
 {
-  imports = [ inputs.noctalia.homeModules.default ];
-
   programs.noctalia = {
     enable = true;
-    # Paquete cacheado de nixpkgs; evita compilar el que trae el flake.
+    # Paquete precompilado de nixpkgs (evita compilar Noctalia).
     package = pkgs.noctalia;
     systemd.enable = true;
   };
