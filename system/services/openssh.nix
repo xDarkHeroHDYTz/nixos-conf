@@ -75,15 +75,6 @@ _:
     ];
   };
 
-  # Llave de la PC que usa deploy-ally.sh; agregar aquí otras llaves reales.
-  users.users.lisandro = {
-    openssh = {
-      authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINo6RiROXHJSqhykGtLSjmvqw400GK2VPMbBfjyZtPGL lisandro@pc"
-      ];
-    };
-  };
-
   # Systemd override para asegurar que SSH inicie temprano
   systemd.services.sshd.serviceConfig = {
     Wants = [ "network-online.target" ];

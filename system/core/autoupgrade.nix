@@ -10,8 +10,7 @@
     enable = true;
     operation = "boot"; # Construye y prepara el arranque sin tocar la sesión en curso
 
-    # Checkout propio para el upgrade: no depende del repo de trabajo del
-    # usuario y no se rompe cuando deploy-ally.rsync deja archivos locales.
+    # Checkout propio para el upgrade: no depende del repo de trabajo del usuario.
     flake = "/var/lib/nixos-conf#${config.networking.hostName}";
     # nixpkgs agrega --refresh y --flake para flakes; no hace falta repetirlos.
     flags = [
