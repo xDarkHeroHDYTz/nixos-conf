@@ -11,7 +11,7 @@ in
 {
   imports = [
     # Configuracion del entorno de escritorio
-    ./desktop-configuration.nix
+    ./desktop.nix
 
     # Configuracion de programas
     # ../../home/pkgconf/cybersecurity.nix
