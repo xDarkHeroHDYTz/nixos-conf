@@ -21,6 +21,7 @@
       "gemini_api_key" = { };
       "searx_secret_key" = { };
       "wallhaven_api_key" = { };
+      "obsidian_api_key" = { };
     };
   };
 }

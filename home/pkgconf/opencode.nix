@@ -9,6 +9,7 @@ let
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
   geminiKeyPath = config.sops.secrets."gemini_api_key".path;
   searxSecretKeyPath = config.sops.secrets."searx_secret_key".path;
+  obsidianApiKeyPath = config.sops.secrets."obsidian_api_key".path;
 
   filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
@@ -211,6 +212,17 @@ in
             "mcp"
             "--connect"
             "7884"
+          ];
+        };
+
+        # Obsidian MCP plugin HTTP bridge (port 27124) via mcp-remote
+        obsidian-bridge = {
+          type = "local";
+          enabled = false;
+          command = [
+            "${pkgs.bash}/bin/bash"
+            "-c"
+            ''export PATH="${pkgs.nodejs}/bin:$PATH" NODE_TLS_REJECT_UNAUTHORIZED=0; exec npx -y mcp-remote https://127.0.0.1:27124/mcp/ --header "Authorization: Bearer $(cat ${obsidianApiKeyPath})"''
           ];
         };
       };
