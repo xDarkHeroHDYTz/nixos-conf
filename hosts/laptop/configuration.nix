@@ -8,6 +8,49 @@
 let
   homeFile = ./lisandro.nix;
   usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
+
+  # Linux 7.3 ejecuta el sondeo de módulos en un kthread con root vacío y el
+  # driver NVIDIA no puede leer /sys/.../config; sin este re-sondeo, RTD3
+  # queda deshabilitado (open-gpu-kernel-modules#1507).
+  nvidiaRtd3Rebind = pkgs.writeShellScript "nvidia-rtd3-rebind" ''
+    # udev carga nvidia con libkmod, que ignora las reglas `install` de
+    # modprobe.d; por eso el re-sondeo va en un servicio.
+    ${pkgs.systemd}/bin/udevadm settle --timeout=10 || true
+
+    if [ ! -d /sys/module/nvidia ]; then
+      ${pkgs.kmod}/bin/modprobe --ignore-install nvidia || exit 1
+    fi
+
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      set -- /proc/driver/nvidia/gpus/*/power
+      [ -e "$1" ] && break
+      ${pkgs.coreutils}/bin/sleep 0.2
+    done
+
+    gpus=()
+    for p in /proc/driver/nvidia/gpus/*/power; do
+      ${pkgs.gnugrep}/bin/grep -qE 'Runtime D3 status: *(Not supported|Disabled by default)' "$p" || continue
+      bdf=''${p#/proc/driver/nvidia/gpus/}
+      gpus+=("''${bdf%/power}")
+    done
+    [ ''${#gpus[@]} -eq 0 ] && exit 0
+
+    # nvidia_uvm/modeset/drm mantienen referencias que impiden desvincular
+    # la GPU.
+    mods=()
+    for m in nvidia_drm nvidia_modeset nvidia_uvm; do
+      [ -d "/sys/module/$m" ] && mods+=("$m")
+    done
+    [ ''${#mods[@]} -gt 0 ] && { ${pkgs.kmod}/bin/rmmod "''${mods[@]}" || exit 1; }
+
+    for bdf in "''${gpus[@]}"; do
+      echo "$bdf" > /sys/bus/pci/drivers/nvidia/unbind || exit 1
+      echo "$bdf" > /sys/bus/pci/drivers/nvidia/bind || exit 1
+    done
+
+    [ ''${#mods[@]} -gt 0 ] && { ${pkgs.kmod}/bin/modprobe -a "''${mods[@]}" || exit 1; }
+    exit 0
+  '';
 in
 {
   imports = [
@@ -50,7 +93,7 @@ in
     # ../../system/services/wivrn.nix
   ];
 
-  # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
+  # Overlay de Artcraft (suite creativa) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [
     inputs.artcraft.overlays.default
   ];
@@ -115,6 +158,7 @@ in
 
         CPU_BOOST_ON_AC = 1;
         CPU_BOOST_ON_BAT = 0;
+        CPU_HWP_DYN_BOOST_ON_BAT = 0;
 
         PLATFORM_PROFILE_ON_AC = "performance";
         PLATFORM_PROFILE_ON_BAT = "low-power";
@@ -163,7 +207,14 @@ in
   };
 
   hardware.nvidia = {
-    open = true; # RTX 2060 (Turing) sí soporta módulos abiertos
+    # RTD3 en Turing solo funciona con el módulo propietario y sin GSP.
+    open = false;
+    gsp.enable = false;
+    moduleParams = {
+      nvidia.NVreg_EnableGpuFirmware = 0;
+      # PRIME fija fbdev=1; es el único valor que hay que forzar.
+      nvidia-drm.fbdev = lib.mkForce 0;
+    };
     powerManagement = {
       finegrained = true;
     };
@@ -189,18 +240,49 @@ in
     "i915.enable_psr=1"
     "i915.fastboot=1"
     "nmi_watchdog=0"
-    # Fix brillo teclado baja brillo pantalla (Acer Predator PT515-51)
+    # Corrige: subir el brillo del teclado bajaba el de la pantalla
+    # (Acer Predator PT515-51)
     "video.use_native_backlight=1"
     "acpi_backlight=native"
+    # La unidad de re-sondeo se condiciona a este parámetro; el valor efectivo
+    # del módulo sale de hardware.nvidia.moduleParams.
+    "nvidia-drm.fbdev=0"
   ];
 
-  # --- UDEV HWDB: Fix teclas brillo teclado (Predator PT515-51) ---
-  # Subir brillo teclado emitía bajar brillo pantalla (0x87)
-  # Bajar brillo teclado no emitía nada
-  # Re-mapea scancodes a kbdillumup/kbdillumdown e ignora los que chocan
-  # Códigos inferidos de entrada PH 315-52; verificado en esta unidad
+  # Vuelve a probar la dGPU desde un proceso antes de que nvidia_modeset/drm
+  # la abran. Es la solución temporal al error de Linux 7.3 (#1507) y va en un
+  # servicio porque udev carga nvidia con libkmod y no ejecuta `install`.
+  systemd.services.nvidia-rtd3-rebind = {
+    description = "Vuelve a probar la GPU NVIDIA para habilitar D3 en Linux 7.3+";
+    after = [
+      "systemd-modules-load.service"
+      "systemd-udev-trigger.service"
+    ];
+    before = [
+      "display-manager.service"
+      "greetd.service"
+      "ollama.service"
+    ];
+    wantedBy = [ "multi-user.target" ];
+    # Solo aplica con fbdev=0; en la generación anterior nvidia_drm está en
+    # uso y rmmod fallaría.
+    unitConfig.ConditionKernelCommandLine = "nvidia-drm.fbdev=0";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      # Un fallo no debe abortar nixos-rebuild; el estado real se ve en /proc.
+      ExecStart = "-${nvidiaRtd3Rebind}";
+    };
+  };
+
+  # --- UDEV HWDB: corrige las teclas de brillo del teclado ---
+  # (Predator PT515-51)
+  # Subir el brillo del teclado emitía bajar el de la pantalla (0x87)
+  # Bajar el brillo del teclado no emitía nada
+  # Reasigna los códigos de tecla a kbdillumup/kbdillumdown e ignora los
+  # que chocan
+  # Códigos inferidos del modelo PH 315-52; verificados en esta unidad
   services.udev.extraHwdb = ''
-    # Acer Predator PT515-51
     evdev:atkbd:dmi:bvn*:bvr*:bd*:svnAcer*:pnPredatorPT515-51:*
      KEYBOARD_KEY_ef=kbdillumup       # Fn+F10 / subir brillo teclado (era brightnessdown)
      KEYBOARD_KEY_f0=kbdillumdown     # Fn+F9 / bajar brillo teclado
@@ -234,6 +316,16 @@ in
   };
 
   home-manager.users.${usuario} = import homeFile;
+
+  # niri no debe abrir la dGPU.
+  home-manager.sharedModules = [
+    ({ ... }: {
+      programs.niri.settings.debug = {
+        ignore-drm-device = "/dev/dri/by-path/pci-0000:01:00.0-render";
+        render-drm-device = "/dev/dri/by-path/pci-0000:00:02.0-render";
+      };
+    })
+  ];
 
   programs.wireshark = {
     enable = true;

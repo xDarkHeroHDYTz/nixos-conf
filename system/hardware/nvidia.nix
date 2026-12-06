@@ -1,17 +1,11 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 
 {
-  boot.kernelParams = [
-    "nvidia-drm.modeset=1"
-    "nvidia-drm.fbdev=1"
-    "nvidia.NVreg_EnableGpuFirmware=1"
-    "nvidia.NVreg_TemporaryFilePath=/var/tmp"
-  ];
-
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
@@ -27,12 +21,22 @@
     package = config.boot.kernelPackages.nvidiaPackages.latest;
     modesetting.enable = true;
     powerManagement.enable = true;
-    open = true;
+    # La 4070 usa módulos abiertos + GSP; el laptop Turing los desactiva sin mkForce.
+    open = lib.mkDefault true;
+    gsp.enable = lib.mkDefault true;
+
+    moduleParams = {
+      nvidia = {
+        NVreg_EnableGpuFirmware = lib.mkDefault 1;
+        NVreg_TemporaryFilePath = "/var/tmp";
+      };
+    };
+
     nvidiaSettings = true;
   };
 
-  # Habilita CUDA globalmente en nixpkgs para todos los paquetes que lo soporten.
-  # Cache binaria CUDA (solo en hosts NVIDIA) para evitar compilación local.
+  # Habilita CUDA en nixpkgs para los paquetes que lo soporten.
+  # Caché binaria de CUDA (solo en hosts NVIDIA) para evitar compilación local.
   nixpkgs.config.cudaSupport = true;
 
   nix.settings.substituters = [ "https://cache.nixos-cuda.org" ];
@@ -40,5 +44,6 @@
     "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
   ];
 
-  programs.gamemode.settings.gpu.nv_powermizer_mode = 1; # Fuerza "Prefer Maximum Performance" en GPU dedicada solo al jugar
+  # Fuerza el máximo rendimiento de la GPU dedicada solo al jugar.
+  programs.gamemode.settings.gpu.nv_powermizer_mode = 1;
 }
