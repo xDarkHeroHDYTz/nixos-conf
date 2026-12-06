@@ -30,6 +30,12 @@ in
           };
         };
       };
+
+      # niri no debe abrir la dGPU.
+      debug = {
+        ignore-drm-device = "/dev/dri/by-path/pci-0000:01:00.0-render";
+        render-drm-device = "/dev/dri/by-path/pci-0000:00:02.0-render";
+      };
     };
   };
 
