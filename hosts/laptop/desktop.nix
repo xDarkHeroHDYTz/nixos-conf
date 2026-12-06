@@ -40,8 +40,8 @@ in
     battery.warning_threshold = 15;
 
     hooks = {
-      battery_charging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";
-      battery_discharging = "niri msg output eDP-1 mode \"1920x1080@144.028\"";
+      battery_charging = "niri msg output eDP-1 mode \"1920x1080@144.028\"";
+      battery_discharging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";
     };
 
     idle.behavior.lock = {
