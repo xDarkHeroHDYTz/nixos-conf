@@ -3,6 +3,9 @@
   ...
 }:
 
+let
+  c = config.lib.stylix.colors.withHashtag;
+in
 {
   imports = [
     ./include-effects.nix # Aplicar efecto blur (No incluido en el flake).
@@ -42,10 +45,10 @@
         clip-to-geometry = true;
       }
 
-      {
-        matches = [ { is-active = false; } ];
-        opacity = 0.96;
-      }
+      # {
+      #   matches = [ { is-active = false; } ];
+      #   opacity = 0.96;
+      # }
 
       {
         matches = [ { app-id = "(?i)^(steam_app_.*|cs2|hoi4|efootball.exe|mpv)$"; } ];
@@ -90,13 +93,13 @@
         width = 5;
         active = {
           gradient = {
-            from = "${config.lib.stylix.colors.withHashtag.base0D}";
-            to = "${config.lib.stylix.colors.withHashtag.base0C}";
+            from = "${c.base0D}";
+            to = "${c.base0C}";
             angle = 45;
           };
         };
         inactive = {
-          color = "${config.lib.stylix.colors.withHashtag.base02}B0";
+          color = "${c.base02}B0";
         };
       };
 
@@ -104,17 +107,12 @@
         enable = true;
         width = 2;
         active.gradient = {
-          from = "${config.lib.stylix.colors.withHashtag.base0D}a0";
-          to = "${config.lib.stylix.colors.withHashtag.base0C}20";
+          from = "${c.base0D}a0";
+          to = "${c.base0C}20";
           angle = 45;
           relative-to = "workspace-view";
         };
-        inactive.color = "${config.lib.stylix.colors.withHashtag.base01}50";
-      };
-
-      border = {
-        enable = false;
-        width = 0;
+        inactive.color = "${c.base01}50";
       };
     };
 

@@ -1,0 +1,22 @@
+scheme: "Oscuro Intenso"
+author: "Paleta custom: negro puro, gris oscuro, naranja y rojo intenso"
+
+# TONOS NEUTROS Y DE INTERFAZ
+base00: "000000" # Fondo por defecto (negro puro)
+base01: "1a1a1a" # Fondo alternativo / barras de estado (gris oscuro)
+base02: "333333" # Fondo de selección / resaltado (gris oscuro)
+base03: "4d4d4d" # Comentarios / texto deshabilitado (gris oscuro)
+base04: "666666" # Primer plano oscuro (gris medio)
+base05: "cccccc" # Texto principal (gris claro)
+base06: "e6e6e6" # Primer plano claro (gris muy claro)
+base07: "ffffff" # Fondo claro / texto brillante (blanco)
+
+# PALETA DE ACENTOS: NARANJA Y ROJO INTENSO (mejor diferenciados)
+base08: "ff0000" # Rojo intenso puro (errores / variables)
+base09: "ff7700" # Naranja medio (constantes / números)
+base0A: "ffaa00" # Naranja ámbar (clases / tipos)
+base0B: "ff4400" # Rojo-naranja brillante (cadenas / adiciones)
+base0C: "cc3300" # Rojo ladrillo (regex / escapes)
+base0D: "aa0000" # Rojo sangre (funciones / métodos)
+base0E: "880033" # Rojo vino (palabras clave / control)
+base0F: "550011" # Rojo muy oscuro pero visible (delimitadores / alternativo)
