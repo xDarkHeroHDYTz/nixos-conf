@@ -131,6 +131,13 @@ run_loop() {
         release:*) raw_release "${ev#release:}" ;;
       esac
     done
+    # Espera a que el bucle principal procese la pulsación antes de contar el tiempo de mantenimiento.
+    if [ "$gaming" = 0 ]; then
+      for _ in {1..100}; do
+        [ -s "$tmp/wpctl-$name" ] && break
+        sleep 0.01
+      done
+    fi
     sleep "$hold"
   ) > "$dev" &
   local writer=$!
@@ -141,9 +148,9 @@ run_loop() {
   wait "$writer"
 }
 
-# Mantener arriba: un paso inmediato y luego el salto al máximo.
-# Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2s (más realista y tolerante a carga).
-# Da 3s de margen por si el runner programa lento el loop principal.
+# Mantener pulsada: un paso inmediato y luego el salto al máximo.
+# Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2 s (más realista y tolerante a carga).
+# Da 3 s de margen por si el ejecutor arranca lento el bucle principal.
 export HOLD_TICK_DELAY=0.05
 run_loop hold 0 3 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
@@ -166,8 +173,8 @@ if grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-release"; then
   exit 1
 fi
 
-# EOF mientras la tecla está apretada (dispositivo desconectado) no debe
-# contar como hold: no puede saltar al máximo.
+# El fin de archivo (EOF) con la tecla apretada (dispositivo desconectado) no
+# debe contar como pulsación mantenida: no puede saltar al máximo.
 run_loop eof 0 0 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-eof" || {
   echo "FAIL: EOF case should still apply the initial step" >&2
@@ -189,7 +196,7 @@ if grep -Fq 'set-volume' "$tmp/wpctl-mute"; then
   exit 1
 fi
 
-# En Desktop Mode las teclas no se tocan.
+# En modo escritorio las teclas no se tocan.
 run_loop desktop 1 0.3 press:115
 if [ -s "$tmp/wpctl-desktop" ]; then
   echo "FAIL: volume keys must be ignored outside Gaming Mode" >&2

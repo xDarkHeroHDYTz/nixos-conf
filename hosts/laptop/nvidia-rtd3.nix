@@ -36,9 +36,8 @@ in
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      # Si falla, que quede visible en systemctl --failed; el orden no bloquea
-      # al display manager.
-      ExecStart = "${nvidiaRtd3Rebind}/bin/nvidia-rtd3-rebind";
+      # Un fallo de rmmod no debe abortar el cambio de generación; queda en el registro.
+      ExecStart = "-${nvidiaRtd3Rebind}/bin/nvidia-rtd3-rebind";
     };
   };
 }
