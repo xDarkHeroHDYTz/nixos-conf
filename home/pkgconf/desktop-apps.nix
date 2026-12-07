@@ -71,7 +71,6 @@ in
   programs = {
     btop.enable = true;
     cava.enable = true;
-    lazygit.enable = true;
     mpv.enable = true;
     obsidian.enable = true;
     zathura.enable = true;

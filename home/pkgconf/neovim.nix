@@ -14,6 +14,7 @@ in
     vimAlias = true;
     plugins = with pkgs.vimPlugins; [
       base16-nvim # Tema Stylix
+      LazyVim
     ];
   };
 
