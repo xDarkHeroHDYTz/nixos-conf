@@ -51,7 +51,7 @@ parse_event() {
 }
 
 main() {
-  local dev="${VOLUME_KEYS_DEV:-/dev/input/ally-volume-keys}" code value row parsed held=0 ticks=0 delay=3600 rc reader_pid
+  local dev="${VOLUME_KEYS_DEV:-/dev/input/ally-volume-keys}" code value row parsed held=0 ticks=0 delay=3600 rc reader_pid held_since now
   local tick_delay="${HOLD_TICK_DELAY:-0.15}"
 
   # El symlink udev se crea en gaming.nix; esperamos a que exista (ExecStartPre + retry).
@@ -90,6 +90,7 @@ main() {
         continue
       fi
       held=$code
+      held_since=${EPOCHREALTIME//[.,]/}
       ticks=0
       delay="$tick_delay"
       step "$code"
@@ -101,14 +102,26 @@ main() {
       if [ "$held" -eq 0 ] && [ "$rc" -le 128 ]; then
         break
       fi
-      if [ "$held" -ne 0 ] && kill -0 "$reader_pid" 2>/dev/null && in_gaming_mode; then
-        ticks=$((ticks + 1))
-        if [ "$ticks" -ge 4 ]; then
-          hold_full "$held"
-          held=0
-          delay=3600
+      if [ "$held" -ne 0 ] && in_gaming_mode; then
+        if kill -0 "$reader_pid" 2>/dev/null; then
+          ticks=$((ticks + 1))
+          if [ "$ticks" -ge 4 ]; then
+            hold_full "$held"
+            held=0
+            delay=3600
+          else
+            step "$held"
+          fi
         else
-          step "$held"
+          # En EOF no hay más timeouts; si la tecla estuvo apretada al menos
+          # 1 s, se considera pulsación larga; si no, se descarta.
+          now=${EPOCHREALTIME//[.,]/}
+          if [ $((now - held_since)) -ge 1000000 ]; then
+            hold_full "$held"
+          fi
+          held=0
+          ticks=0
+          delay=3600
         fi
       else
         held=0
