@@ -14,6 +14,7 @@
   wallpaper.directory = "${inputs.self.outPath}/wallpapers";
 
   bar.default = {
+    background_opacity = 0.85;
     capsule_fill = "surface";
     capsule_padding = 10.0;
     center = [
