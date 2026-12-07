@@ -36,7 +36,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      # Un fallo de rmmod no debe abortar el cambio de generación; queda en el registro.
+      # Un fallo de rmmod no debe abortar el cambio de generación.
       ExecStart = "-${nvidiaRtd3Rebind}/bin/nvidia-rtd3-rebind";
     };
   };

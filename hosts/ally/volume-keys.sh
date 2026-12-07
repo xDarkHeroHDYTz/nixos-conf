@@ -51,7 +51,7 @@ parse_event() {
 }
 
 main() {
-  local dev="${VOLUME_KEYS_DEV:-/dev/input/ally-volume-keys}" code value row parsed held=0 ticks=0 delay=3600 rc
+  local dev="${VOLUME_KEYS_DEV:-/dev/input/ally-volume-keys}" code value row parsed held=0 ticks=0 delay=3600 rc reader_pid
   local tick_delay="${HOLD_TICK_DELAY:-0.15}"
 
   # El symlink udev se crea en gaming.nix; esperamos a que exista (ExecStartPre + retry).
@@ -66,6 +66,8 @@ main() {
   # El proceso de gamescope solo existe en Gaming Mode; en Desktop Mode Plasma
   # ya maneja estas teclas.
   exec 3< <(stdbuf -oL od -An -v -tu1 -w24 < "$dev")
+  # PID de od: si sigue vivo, un read fallido fue timeout; si murió, fue EOF.
+  reader_pid=$!
 
   while :; do
     if IFS= read -r -t "$delay" -u 3 row; then
@@ -93,13 +95,13 @@ main() {
       step "$code"
     else
       rc=$?
-      # read -t: rc > 128 es timeout; rc <= 128 es EOF o error. El EOF con una
-      # tecla apretada significa que el dispositivo desapareció, no que siga
-      # apretada: hay que soltarla, no contar ticks hasta el máximo.
+      # Bash puede devolver 1 tanto en timeout como en EOF; no usar rc para
+      # distinguirlos. Si od sigue vivo fue un timeout de retención; si murió,
+      # el dispositivo se desconectó y hay que soltar la tecla.
       if [ "$held" -eq 0 ] && [ "$rc" -le 128 ]; then
         break
       fi
-      if [ "$held" -ne 0 ] && [ "$rc" -gt 128 ] && in_gaming_mode; then
+      if [ "$held" -ne 0 ] && kill -0 "$reader_pid" 2>/dev/null && in_gaming_mode; then
         ticks=$((ticks + 1))
         if [ "$ticks" -ge 4 ]; then
           hold_full "$held"

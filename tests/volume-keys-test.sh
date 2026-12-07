@@ -131,7 +131,7 @@ run_loop() {
         release:*) raw_release "${ev#release:}" ;;
       esac
     done
-    # Espera a que el bucle principal procese la pulsación antes de contar el tiempo de mantenimiento.
+    # Espera el primer paso antes de contar el mantenimiento.
     if [ "$gaming" = 0 ]; then
       for _ in {1..100}; do
         [ -s "$tmp/wpctl-$name" ] && break
@@ -196,7 +196,6 @@ if grep -Fq 'set-volume' "$tmp/wpctl-mute"; then
   exit 1
 fi
 
-# En modo escritorio las teclas no se tocan.
 run_loop desktop 1 0.3 press:115
 if [ -s "$tmp/wpctl-desktop" ]; then
   echo "FAIL: volume keys must be ignored outside Gaming Mode" >&2
