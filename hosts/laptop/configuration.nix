@@ -98,7 +98,6 @@ in
     undervolt = {
       enable = true;
       coreOffset = -160;
-      gpuOffset = -65;
       uncoreOffset = -70;
       temp = 90;
     };
