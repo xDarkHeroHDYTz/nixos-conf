@@ -324,8 +324,12 @@ in
     systemd.user.services.night-mode-bridge = {
       description = "Genera el shader de modo nocturno de gamescope desde el slider de Steam";
       wantedBy = [ "default.target" ];
+      # Solo tiene sentido dentro de la sesión de Gamescope; en Plasma no hay
+      # shader que generar. Espera hasta 30 s a que gamescope arranque; si no
+      # aparece, la unidad se salta sin fallar.
       serviceConfig = {
         ExecStart = "${nightModeBridge}/bin/night-mode-bridge";
+        ExecCondition = "${pkgs.coreutils}/bin/timeout 30 ${pkgs.bash}/bin/bash -c 'until ${pkgs.procps}/bin/pgrep -x \"gamescope|gamescope-wl\" >/dev/null; do sleep 1; done'";
         Restart = "always";
         RestartSec = 2;
       };

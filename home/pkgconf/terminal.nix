@@ -26,7 +26,6 @@
         ncg = "sudo nix-collect-garbage -d";
         nso = "sudo nix-store --optimise -vv";
         ytpl-dl = "yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-thumbnail --embed-metadata -o \"${config.xdg.userDirs.music}/%(playlist)s/%(title)s.%(ext)s\"";
-        comfyui = "nix run github:utensils/comfyui-nix#cuda -- --enable-manager";
       };
       shellInit = ''
         set -g fish_greeting ""

@@ -103,15 +103,12 @@ in
         searxng = {
           type = "local";
           enabled = true;
-          # npx usa "#!/usr/bin/env node"; sin node en PATH falla al arrancar.
-          command = [
-            "${pkgs.bash}/bin/bash"
-            "-c"
-            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y mcp-searxng''
-          ];
+          # mcp-searxng empaquetado en nixpkgs: versión fija, sin npx ni red.
+          command = [ "${pkgs.mcp-searxng}/bin/mcp-searxng" ];
           environment = {
-            # mcp-searxng solo necesita SEARXNG_URL. El secret_key de SearXNG
-            # firma sesiones; no es una API key y no debe pasar al MCP.
+            # mcp-searxng solo necesita SEARXNG_URL. El token es opcional y se
+            # descartó por recomendación; no pasar searx_secret_key (solo firma
+            # sesiones de SearXNG).
             SEARXNG_URL = "http://127.0.0.1:8888";
           };
         };
@@ -124,7 +121,7 @@ in
           command = [
             "${pkgs.bash}/bin/bash"
             "-c"
-            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y -p mcp-remote -c "NODE_TLS_REJECT_UNAUTHORIZED=0 exec mcp-remote https://127.0.0.1:27124/mcp/ --header-file $OBSIDIAN_MCP_HEADERS"''
+            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y -p mcp-remote@0.17.4 -c "NODE_TLS_REJECT_UNAUTHORIZED=0 exec mcp-remote https://127.0.0.1:27124/mcp/ --header-file $OBSIDIAN_MCP_HEADERS"''
           ];
           environment = {
             OBSIDIAN_MCP_HEADERS = obsidianHeadersPath;

@@ -20,6 +20,22 @@ STATE_FILE="${STATE_FILE:-/run/steam-session}"
 
 log() { logger -t steam-session-switch -- "$*"; }
 
+# Expone exactamente una identidad de gamepad. Steam necesita deck-uhid en Gaming
+# Mode; Plasma necesita un gamepad SDL estándar en Desktop Mode.
+set_input_plumber_targets() {
+  local target="$1"
+  local -a targets
+  case "$target" in
+    desktop) targets=(gamepad mouse keyboard) ;;
+    *) targets=(deck-uhid mouse keyboard) ;;
+  esac
+  log "Setting InputPlumber targets for ${target}: ${targets[*]}"
+  busctl call org.shadowblip.InputPlumber \
+    /org/shadowblip/InputPlumber/CompositeDevice0 \
+    org.shadowblip.Input.CompositeDevice SetTargetDevices as \
+    "${#targets[@]}" "${targets[@]}" || log "WARNING: could not set InputPlumber targets"
+}
+
 if [ -z "$USER_NAME" ]; then
   echo "Usage: $0 <desktop|gaming> <conf-script> <desktop-session> <gaming-session> <user>" >&2
   exit 2
@@ -126,17 +142,7 @@ if [ "$TARGET" = "desktop" ]; then
   pkill -KILL -u "$USER_NAME" -x steamwebhelper >/dev/null 2>&1 || true
 fi
 
-# Expone exactamente una identidad de gamepad. Steam necesita deck-uhid en Gaming
-# Mode; Plasma necesita un gamepad SDL estándar en Desktop Mode.
-case "$TARGET" in
-  desktop) TARGETS=(gamepad mouse keyboard) ;;
-  gaming) TARGETS=(deck-uhid mouse keyboard) ;;
-esac
-log "Setting InputPlumber targets for ${TARGET}: ${TARGETS[*]}"
-busctl call org.shadowblip.InputPlumber \
-  /org/shadowblip/InputPlumber/CompositeDevice0 \
-  org.shadowblip.Input.CompositeDevice SetTargetDevices as \
-  "${#TARGETS[@]}" "${TARGETS[@]}" || log "WARNING: could not set InputPlumber targets"
+set_input_plumber_targets "$TARGET"
 
 # Reinicia el display manager. ExecStartPre reescribe la sesión de autologin
 # de SDDM según /run/steam-session, y Relogin=true vuelve a loguear al usuario.
@@ -152,6 +158,9 @@ if ! systemctl restart display-manager.service; then
     "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
       log "ERROR: could not restore SDDM session override"
   fi
+  # El mapping se cambió antes del restart; si la sesión anterior vuelve, el
+  # gamepad también tiene que volver a ese modo.
+  set_input_plumber_targets "${PREV_STATE:-gaming}"
   if systemctl restart display-manager.service; then
     log "Switch to ${TARGET} failed; previous session restored"
   else

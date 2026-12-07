@@ -2,6 +2,7 @@
 # attrset y aplica sus diferencias con lib.recursiveUpdate, que fusiona los
 # attrsets anidados; las listas se reemplazan completas.
 {
+  config,
   inputs,
   ...
 }:
@@ -90,7 +91,9 @@
 
   plugin_settings = {
     "avivbintangaringga/nix-monitor" = {
-      update_command = "nix flake update --flake ~/.nixos-conf && sudo nixos-rebuild switch --flake ~/.nixos-conf#$(hostname -s)";
+      # Solo reconstruye el lock actual; `nix flake update` se hace a mano en
+      # una terminal y se revisa antes de cambiar la generación.
+      update_command = "sudo nixos-rebuild switch --flake ~/.nixos-conf#$(hostname -s)";
       clean_command = "sudo nix-collect-garbage -d";
       optimize_command = "sudo nix-store --optimise -vv";
     };
@@ -123,7 +126,7 @@
     launch_apps_as_systemd_services = true;
     polkit_agent = true;
     screen_time_enabled = true;
-    screenshot.directory = "/home/lisandro/Imágenes/Capturas de pantalla";
+    screenshot.directory = "${config.home.homeDirectory}/Imágenes/Capturas de pantalla";
     settings_window_translucent = true;
     launcher = {
       categories = false;

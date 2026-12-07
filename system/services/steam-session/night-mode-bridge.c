@@ -9,7 +9,6 @@
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
-#include <pwd.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -157,8 +156,8 @@ int main(void)
 
     home = getenv("HOME");
     if (!home || !*home) {
-        struct passwd *pw = getpwuid(getuid());
-        home = (pw && pw->pw_dir) ? pw->pw_dir : "/home/lisandro";
+        fprintf(stderr, "HOME is not set\n");
+        return 1;
     }
     if (snprintf(dir, sizeof(dir), "%s/.local/share/gamescope/reshade/Shaders", home) >= (int)sizeof(dir)) {
         fprintf(stderr, "shader path too long\n");

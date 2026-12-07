@@ -55,6 +55,9 @@ jobs:
       - name: Night mode bridge test
         run: nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
 
+      - name: NVIDIA RTD3 rebind test
+        run: bash tests/nvidia-rtd3-test.sh
+
       - name: Niri config test
         run: |
           for host in pc laptop; do
@@ -65,10 +68,12 @@ jobs:
 
       - name: Test de plugins de Noctalia
         run: |
-          hm=$(nix build ".#nixosConfigurations.pc.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
-          NOCTALIA_BIN="$hm/home-path/bin/noctalia" \
-          NOCTALIA_CONFIG="$hm/home-files/.config/noctalia/config.toml" \
-            bash tests/noctalia-plugins-test.sh
+          for host in pc laptop; do
+            hm=$(nix build ".#nixosConfigurations.$host.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
+            NOCTALIA_BIN="$hm/home-path/bin/noctalia" \
+            NOCTALIA_CONFIG="$hm/home-files/.config/noctalia/config.toml" \
+              bash tests/noctalia-plugins-test.sh
+          done
 
       - name: Flake check
         run: nix flake check

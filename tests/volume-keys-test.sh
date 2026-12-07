@@ -166,6 +166,18 @@ if grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-release"; then
   exit 1
 fi
 
+# EOF mientras la tecla está apretada (dispositivo desconectado) no debe
+# contar como hold: no puede saltar al máximo.
+run_loop eof 0 0 press:115
+grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-eof" || {
+  echo "FAIL: EOF case should still apply the initial step" >&2
+  exit 1
+}
+if grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-eof"; then
+  echo "FAIL: EOF while held must not jump to max" >&2
+  exit 1
+fi
+
 # Mute no debe cambiar el volumen.
 run_loop mute 0 0.3 press:113
 grep -Fq 'set-mute @DEFAULT_AUDIO_SINK@ toggle' "$tmp/wpctl-mute" || {

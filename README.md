@@ -73,6 +73,7 @@ bash tests/volume-keys-test.sh
 bash tests/steam-session-scripts-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
+bash tests/nvidia-rtd3-test.sh
 nix-shell -p python3 --run "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
 bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
@@ -127,7 +128,7 @@ bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
 - **Session switch**: `steamos-session-select gaming|desktop`; logs: `journalctl -t steam-session-switch`
 - **Volumen**: Solo en Game Mode, grupo `input`, hold ~0.6s para min/max; test: `tests/volume-keys-test.sh`
 - **Suspend**: `mem_sleep_default=deep`; verifica `cat /sys/power/mem_sleep` = `[deep]`
-- **SSH**: Config solo-clave; `ssh-copy-id` mientras acepte contraseña
+- **SSH**: Config solo-clave (Ally). En una instalación nueva, primero `net_trust` en la Ally y copiá la clave desde consola/USB; `ssh-copy-id` no sirve porque la autenticación por contraseña está desactivada.
 
 ## Mantenimiento
 

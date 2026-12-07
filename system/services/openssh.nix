@@ -7,6 +7,8 @@ _:
       # Seguridad básica
       PermitRootLogin = "no";
       # Solo con clave: no hay contraseña que adivinar desde la LAN.
+      # En una instalación nueva, copiar la clave desde consola/USB después de
+      # `net_trust`; no habilitar autenticación por contraseña.
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PubkeyAuthentication = true;

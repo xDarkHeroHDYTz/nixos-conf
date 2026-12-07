@@ -93,14 +93,13 @@ main() {
       step "$code"
     else
       rc=$?
-      # read -t devuelve 1 tanto en timeout como en EOF.
-      # Si hay tecla held (delay corto), rc=1 es timeout -> continuamos.
-      # Si no hay tecla held (delay=3600), rc=1 es EOF -> salimos.
-      # rc > 128 = señal -> continuamos.
+      # read -t: rc > 128 es timeout; rc <= 128 es EOF o error. El EOF con una
+      # tecla apretada significa que el dispositivo desapareció, no que siga
+      # apretada: hay que soltarla, no contar ticks hasta el máximo.
       if [ "$held" -eq 0 ] && [ "$rc" -le 128 ]; then
         break
       fi
-      if [ "$held" -ne 0 ] && in_gaming_mode; then
+      if [ "$held" -ne 0 ] && [ "$rc" -gt 128 ] && in_gaming_mode; then
         ticks=$((ticks + 1))
         if [ "$ticks" -ge 4 ]; then
           hold_full "$held"

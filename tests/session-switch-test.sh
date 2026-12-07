@@ -127,6 +127,10 @@ fi
   echo "failed switch should restore the previous state" >&2
   exit 1
 }
+grep -q 'SetTargetDevices as 3 deck-uhid mouse keyboard' "$tmp/targets" || {
+  echo "failed switch should restore the gaming controller mapping" >&2
+  exit 1
+}
 
 # Un fallo transitorio de restart se reintenta con la sesión anterior.
 printf 'gaming\n' > "$tmp/steam-session"
@@ -143,6 +147,10 @@ fi
 grep -q 'Switch to desktop failed; previous session restored' "$tmp/log"
 [ "$(cat "$tmp/steam-session")" = "gaming" ] || {
   echo "transient failure should restore the previous state" >&2
+  exit 1
+}
+grep -q 'SetTargetDevices as 3 deck-uhid mouse keyboard' "$tmp/targets" || {
+  echo "transient failure should restore the gaming controller mapping" >&2
   exit 1
 }
 [ "$(grep -c '^restart display-manager.service$' "$tmp/calls")" = "2" ] || {

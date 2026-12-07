@@ -76,10 +76,39 @@
   home-manager.sharedModules = [
     {
       programs.fish.functions = {
+        # nmcli -t escapa ':' como '\:' en los nombres; separar por el sufijo
+        # de tipo evita cortar un nombre que ya contiene ':'.
+        _wifi_active_connection = {
+          description = "Nombre de la conexión WiFi activa, sin ambigüedad de ':'";
+          body = ''
+            nmcli -t -f NAME,TYPE connection show --active |
+              string match -r '.*:802-11-wireless$' |
+              string replace -r ':802-11-wireless$' "" |
+              string replace -a '\:' ':' |
+              head -1
+          '';
+        };
+
+        _wifi_reconnect = {
+          description = "Baja y vuelve a subir una conexión, con un reintento";
+          body = ''
+            set -l conn $argv[1]
+            nmcli connection down "$conn"
+            if nmcli connection up "$conn"
+              return 0
+            end
+            nmcli connection up "$conn"
+            or begin
+              echo "ERROR: no se pudo reactivar '$conn'" >&2
+              return 1
+            end
+          '';
+        };
+
         net_trust = {
           description = "Marcar red WiFi actual como SEGURA (firewalld + WARP + MAC permanente)";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ':802-11-wireless' | cut -d: -f1 | head -1)
+            set -l conn (_wifi_active_connection)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
@@ -88,7 +117,9 @@
             echo "▸ Marcando '"$conn"' como SEGURA (nixos-fw-default + MAC permanente)..."
             nmcli connection modify "$conn" connection.zone nixos-fw-default
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address permanent
-            nmcli connection down "$conn"; and nmcli connection up "$conn"
+            if not _wifi_reconnect "$conn"
+              return 1
+            end
             echo "✓ '"$conn"' ahora es SEGURA"
             echo "  Zona: nixos-fw-default"
             echo "  MAC: permanente (aleatorización desactivada)"
@@ -102,7 +133,7 @@
         net_untrust = {
           description = "Marcar red WiFi actual como INSEGURA (firewalld + WARP + MAC aleatoria)";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ':802-11-wireless' | cut -d: -f1 | head -1)
+            set -l conn (_wifi_active_connection)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
@@ -111,7 +142,9 @@
             echo "▸ Marcando '"$conn"' como INSEGURA (drop + MAC aleatoria)..."
             nmcli connection modify "$conn" connection.zone ""
             nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address ""
-            nmcli connection down "$conn"; and nmcli connection up "$conn"
+            if not _wifi_reconnect "$conn"
+              return 1
+            end
             echo "✓ '"$conn"' ahora es INSEGURA"
             echo "  Zona: drop (pública)"
             echo "  MAC: aleatoria (aleatorización activada)"
@@ -125,15 +158,15 @@
         net_zone = {
           description = "Mostrar zona de firewalld y estado MAC de la red WiFi actual";
           body = ''
-            set -l conn (nmcli -t -f NAME,TYPE connection show --active | grep ':802-11-wireless' | cut -d: -f1 | head -1)
+            set -l conn (_wifi_active_connection)
             if test -z "$conn"
               echo "No hay conexión WiFi activa"
               return 1
             end
             set -l zone (nmcli -g connection.zone connection show "$conn")
             set -l mac_mode (nmcli -g 802-11-wireless.cloned-mac-address connection show "$conn")
-            echo "Conexión: "$conn
-            echo "Zona firewalld: "$zone
+            echo "Conexión: $conn"
+            echo "Zona firewalld: $zone"
             if test "$mac_mode" = "permanent"
               echo "MAC: permanente"
             else
