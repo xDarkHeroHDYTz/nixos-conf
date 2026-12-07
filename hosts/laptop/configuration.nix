@@ -63,9 +63,10 @@ in
     firewall.enable = true;
   };
 
-  # Desactiva Wake-on-LAN del Ethernet; no se usa y mantiene el NIC alimentado.
+  # Desactiva el WoL mágico del Ethernet; no se usa. Durante el runtime
+  # suspend r8169 activa WAKE_PHY para detectar el cable, no WoL mágico.
   services.udev.extraRules = ''
-    ACTION=="add", SUBSYSTEM=="net", KERNEL=="enp64s0", RUN+="${pkgs.ethtool}/bin/ethtool -s %k wol d"
+    ACTION=="add", SUBSYSTEM=="net", ENV{ID_NET_DRIVER}=="r8169", RUN+="${pkgs.ethtool}/bin/ethtool -s %k wol d"
   '';
 
   time.timeZone = "America/Argentina/Buenos_Aires";
