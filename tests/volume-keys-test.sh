@@ -131,12 +131,16 @@ run_loop() {
         release:*) raw_release "${ev#release:}" ;;
       esac
     done
-    # En CI el arranque puede tardar varios segundos; espera hasta 10 s.
+    # En CI el arranque puede tardar varios segundos; espera hasta 60 s.
     if [ "$gaming" = 0 ]; then
-      for _ in {1..200}; do
+      for _ in {1..600}; do
         [ -s "$tmp/wpctl-$name" ] && break
-        sleep 0.05
+        sleep 0.1
       done
+      if [ ! -s "$tmp/wpctl-$name" ]; then
+        echo "FAIL: el bucle principal no procesó la pulsación" >&2
+        exit 1
+      fi
     fi
     sleep "$hold"
   ) > "$dev" &
