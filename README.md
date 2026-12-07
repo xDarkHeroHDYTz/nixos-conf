@@ -104,7 +104,7 @@ bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
 ## Características principales
 
 - **WM**: Niri (scrollable-tiling) + Noctalia (PC/Laptop); Plasma 6 (Ally Desktop) / Gamescope (Ally Gaming)
-- **Tema**: Stylix (Intenso Oscuro, Frutiger Aero Laptop, Nord Ally)
+- **Tema**: Stylix (Intenso Oscuro, Nord Laptop, Nord Ally)
 - **Seguridad**: sops/age, SSH solo clave (Ally), firewall NixOS, firewalld, DoT, LibreWolf hardened
 - **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync)
 - **Creatividad**: Artcraft suite vía MCP en OpenCode

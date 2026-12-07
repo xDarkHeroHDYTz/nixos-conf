@@ -5,13 +5,13 @@
 
 {
   stylix = {
-    image = ../../wallpapers/wallhaven-1q2zww.png;
-    base16Scheme = ./frutiger-aero.yaml;
+    image = ../../wallpapers/wallhaven-o5zoy5.jpg;
+    base16Scheme = "${pkgs.base16-schemes}/share/themes/nord.yaml";
 
     icons = {
       enable = true;
-      dark = "Tela-dark";
-      light = "Tela-dark";
+      dark = "Tela-nord-dark";
+      light = "Tela-nord";
       package = pkgs.tela-icon-theme;
     };
   };
