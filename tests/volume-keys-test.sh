@@ -131,9 +131,9 @@ run_loop() {
         release:*) raw_release "${ev#release:}" ;;
       esac
     done
-    # En CI el arranque puede tardar varios segundos; espera hasta 60 s.
+    # Espera a que el bucle principal procese la pulsación antes del hold.
     if [ "$gaming" = 0 ]; then
-      for _ in {1..600}; do
+      for _ in {1..100}; do
         [ -s "$tmp/wpctl-$name" ] && break
         sleep 0.1
       done
@@ -144,20 +144,12 @@ run_loop() {
     fi
     sleep "$hold"
   ) > "$dev" &
-  local writer=$! main_pid
+  local writer=$!
   : > "$tmp/wpctl-$name"
   PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
     VOLUME_KEYS_DEV="$dev" HOLD_TICK_DELAY="${HOLD_TICK_DELAY:-0.15}" \
-    bash -x "$repo/hosts/ally/volume-keys.sh" 2> "$tmp/main-$name.log" &
-  main_pid=$!
-  if ! wait "$writer"; then
-    kill "$main_pid" 2>/dev/null || true
-    wait "$main_pid" 2>/dev/null || true
-    echo "--- traza del bucle principal ---" >&2
-    sed -n '1,160p' "$tmp/main-$name.log" >&2 || true
-    exit 1
-  fi
-  wait "$main_pid"
+    bash "$repo/hosts/ally/volume-keys.sh"
+  wait "$writer"
 }
 
 # Mantener pulsada: un paso inmediato y luego el salto al máximo.

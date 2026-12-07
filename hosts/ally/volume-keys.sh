@@ -65,7 +65,8 @@ main() {
 
   # El proceso de gamescope solo existe en Gaming Mode; en Desktop Mode Plasma
   # ya maneja estas teclas.
-  exec 3< <(stdbuf -oL od -An -v -tu1 -w24 < "$dev")
+  # coreutils 9.4 (CI) almacena la entrada hasta EOF; -i0 la entrega por línea.
+  exec 3< <(stdbuf -i0 -o0 od -An -v -tu1 -w24 < "$dev")
   # PID de od: si sigue vivo, un read fallido fue timeout; si murió, fue EOF.
   reader_pid=$!
 
