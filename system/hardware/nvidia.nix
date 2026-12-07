@@ -21,7 +21,7 @@
     package = config.boot.kernelPackages.nvidiaPackages.latest;
     modesetting.enable = true;
     powerManagement.enable = true;
-    # La 4070 usa módulos abiertos + GSP; el laptop Turing los desactiva sin mkForce.
+    # La 4070 usa módulos abiertos + GSP; el portátil Turing los desactiva sin mkForce.
     open = lib.mkDefault true;
     gsp.enable = lib.mkDefault true;
 
@@ -35,8 +35,15 @@
     nvidiaSettings = true;
   };
 
-  # Habilita CUDA en nixpkgs para los paquetes que lo soporten.
-  # Caché binaria de CUDA (solo en hosts NVIDIA) para evitar compilación local.
+  # nvidia-sleep.sh usa #!/bin/bash, que no existe en NixOS; sin esto
+  # systemd falla al suspender con 203/EXEC.
+  systemd.services = {
+    nvidia-suspend.serviceConfig.ExecStart = lib.mkForce "${pkgs.bash}/bin/bash ${config.hardware.nvidia.package.out}/bin/nvidia-sleep.sh suspend";
+    nvidia-resume.serviceConfig.ExecStart = lib.mkForce "${pkgs.bash}/bin/bash ${config.hardware.nvidia.package.out}/bin/nvidia-sleep.sh resume";
+    nvidia-hibernate.serviceConfig.ExecStart = lib.mkForce "${pkgs.bash}/bin/bash ${config.hardware.nvidia.package.out}/bin/nvidia-sleep.sh hibernate";
+  };
+
+  # Caché binaria de CUDA (solo en equipos NVIDIA) para evitar compilación local.
   nixpkgs.config.cudaSupport = true;
 
   nix.settings.substituters = [ "https://cache.nixos-cuda.org" ];
