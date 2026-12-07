@@ -106,9 +106,7 @@ in
           # mcp-searxng empaquetado en nixpkgs: versión fija, sin npx ni red.
           command = [ "${pkgs.mcp-searxng}/bin/mcp-searxng" ];
           environment = {
-            # mcp-searxng solo necesita SEARXNG_URL. El token es opcional y se
-            # descartó por recomendación; no pasar searx_secret_key (solo firma
-            # sesiones de SearXNG).
+            # mcp-searxng solo necesita SEARXNG_URL; no usa el secret_key de SearXNG.
             SEARXNG_URL = "http://127.0.0.1:8888";
           };
         };
@@ -330,7 +328,7 @@ in
     - **MCP y búsqueda:** Preferir MCP sobre GUI. Usar **SearXNG** local (`mcp.searxng` en `http://127.0.0.1:8888`) para búsquedas web, documentación actualizada y verificación de opciones/paquetes de NixOS. Si falla un puente MCP, revisar las funciones `*-ctrl`, verificar el servicio local (`systemctl status searxng`) o avisar al usuario.
 
     # Seguridad y criterios
-    - `/nix/store` y los archivos `/etc` generados por Nix son inmutables: editar solo `.nix`. Nunca leer, imprimir ni exponer secretos (`/run/secrets/`, `SEARXNG_API_KEY`).
+    - `/nix/store` y los archivos `/etc` generados por Nix son inmutables: editar solo `.nix`. Nunca leer, imprimir ni exponer secretos (`/run/secrets/`).
     - Los diagnósticos de solo lectura y los comandos efímeros no requieren confirmación; confirmar antes de `nixos-rebuild switch`, `home-manager switch` o acciones destructivas.
     - Inspeccionar antes de asumir, buscar en SearXNG cuando la documentación o las versiones de paquetes sean inciertas, mantener soluciones declarativas y reproducibles, y validar antes de terminar.
   '';
