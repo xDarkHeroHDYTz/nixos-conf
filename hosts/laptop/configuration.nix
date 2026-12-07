@@ -63,6 +63,11 @@ in
     firewall.enable = true;
   };
 
+  # Desactiva Wake-on-LAN del Ethernet; no se usa y mantiene el NIC alimentado.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="net", KERNEL=="enp64s0", RUN+="${pkgs.ethtool}/bin/ethtool -s %k wol d"
+  '';
+
   time.timeZone = "America/Argentina/Buenos_Aires";
   i18n.defaultLocale = "es_AR.UTF-8";
 
