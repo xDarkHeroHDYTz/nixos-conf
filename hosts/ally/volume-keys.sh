@@ -66,17 +66,19 @@ main() {
   # El proceso de gamescope solo existe en Gaming Mode; en Desktop Mode Plasma
   # ya maneja estas teclas.
   # coreutils 9.4 (CI) almacena la entrada hasta EOF; -i0 la entrega por línea.
+  # stdbuf es opcional: si no está disponible, se usa od directamente (puede
+  # bufferizar, pero en producción coreutils siempre lo incluye).
   STDBUF="$(command -v stdbuf 2>/dev/null || true)"
   if [ -z "$STDBUF" ]; then
     for p in /usr/bin/stdbuf /run/current-system/sw/bin/stdbuf /nix/var/nix/profiles/default/bin/stdbuf; do
       [ -x "$p" ] && STDBUF="$p" && break
     done
   fi
-  if [ -z "$STDBUF" ]; then
-    echo "stdbuf (coreutils) no encontrado, necesario para leer el dispositivo de teclas" >&2
-    exit 1
+  if [ -n "$STDBUF" ]; then
+    exec 3< <("$STDBUF" -i0 -o0 od -An -v -tu1 -w24 < "$dev")
+  else
+    exec 3< <(od -An -v -tu1 -w24 < "$dev")
   fi
-  exec 3< <("$STDBUF" -i0 -o0 od -An -v -tu1 -w24 < "$dev")
   # PID de od: si sigue vivo, un read fallido fue timeout; si murió, fue EOF.
   reader_pid=$!
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifica el parser de filas evdev que usan las teclas de volumen de la Ally.
+# Verifica el parser de filas evdev y el bucle principal de las teclas de volumen.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/hosts/ally/volume-keys.sh"
@@ -87,28 +87,16 @@ assert_wpctl 'set-volume @DEFAULT_AUDIO_SINK@ 0'
 toggle_mute
 assert_wpctl 'set-mute @DEFAULT_AUDIO_SINK@ toggle'
 
-# --- Loop principal con un dispositivo falso -------------------------------
-raw_press() {
-  printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0'
-  case "$1" in
-    115) printf '\163\0' ;;
-    114) printf '\162\0' ;;
-    113) printf '\161\0' ;;
-  esac
-  printf '\1\0\0\0'
-}
-
-raw_release() {
-  printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0'
-  case "$1" in
-    115) printf '\163\0' ;;
-    114) printf '\162\0' ;;
-    113) printf '\161\0' ;;
-  esac
-  printf '\0\0\0\0'
-}
-
+# --- Mock de od para el bucle principal ------------------------------
+# `exec cat` reemplaza el proceso de bash por cat: reenvía stdin a stdout
+# sin buffering de bash y flushea inmediatamente al pipe del script.
 mkdir -p "$tmp/bin"
+cat > "$tmp/bin/od" <<'EOF'
+#!/usr/bin/env bash
+exec cat
+EOF
+chmod +x "$tmp/bin/od"
+
 cat > "$tmp/bin/wpctl" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$MOCK_WPCTL"
@@ -124,11 +112,30 @@ run_loop() {
   shift 3
   local dev="$tmp/dev-$name"
   mkfifo "$dev"
+  : > "$tmp/wpctl-$name"
+
+  # Iniciar el script de volumen PRIMERO (en background). Se bloqueará en
+  # `read` esperando datos del FIFO. Así od ya está listo para leer cuando el
+  # writer escriba, evitando la carrera donde el writer cierra el FIFO antes
+  # de que od abra para lectura.
+  PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
+    VOLUME_KEYS_DEV="$dev" HOLD_TICK_DELAY="${HOLD_TICK_DELAY:-0.15}" \
+    bash "$repo/hosts/ally/volume-keys.sh" &
+  local script_pid=$!
+
+  # Pequeña espera para que el script inicie od y abra el FIFO para lectura.
+  sleep 0.2
+
+  # El writer escribe eventos evdev en formato od (24 campos) a stdout
+  # (conectado al FIFO por ") > "$dev"") y mantiene el FIFO abierto durante
+  # el hold.
   (
     for ev in "$@"; do
       case "$ev" in
-        press:*) raw_press "${ev#press:}" ;;
-        release:*) raw_release "${ev#release:}" ;;
+        press:*)
+          printf '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 %s 0 1 0 0 0\n' "${ev#press:}" ;;
+        release:*)
+          printf '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 %s 0 0 0 0 0\n' "${ev#release:}" ;;
       esac
     done
     # Espera a que el bucle principal procese la pulsación antes del hold.
@@ -139,22 +146,20 @@ run_loop() {
       done
       if [ ! -s "$tmp/wpctl-$name" ]; then
         echo "FAIL: el bucle principal no procesó la pulsación" >&2
+        kill "$script_pid" 2>/dev/null
         exit 1
       fi
     fi
     sleep "$hold"
   ) > "$dev" &
   local writer=$!
-  : > "$tmp/wpctl-$name"
-  PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
-    VOLUME_KEYS_DEV="$dev" HOLD_TICK_DELAY="${HOLD_TICK_DELAY:-0.15}" \
-    bash "$repo/hosts/ally/volume-keys.sh"
+
   wait "$writer"
+  wait "$script_pid"
 }
 
 # Mantener pulsada: un paso inmediato y luego el salto al máximo.
-# Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2 s (más realista y tolerante a carga).
-# Da 3 s de margen por si el ejecutor arranca lento el bucle principal.
+# Usa HOLD_TICK_DELAY=0.05 para que 4 ticks = 0.2 s.
 export HOLD_TICK_DELAY=0.05
 run_loop hold 0 3 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-hold" || {
