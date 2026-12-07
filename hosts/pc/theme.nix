@@ -6,7 +6,7 @@
 {
   stylix = {
     image = ../../wallpapers/wallhaven-vqrgj8.jpg;
-    base16Scheme = ./oscuro-intenso.yaml;
+    base16Scheme = ./oled-warm.yaml;
 
     icons = {
       enable = true;
