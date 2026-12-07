@@ -144,12 +144,20 @@ run_loop() {
     fi
     sleep "$hold"
   ) > "$dev" &
-  local writer=$!
+  local writer=$! main_pid
   : > "$tmp/wpctl-$name"
   PATH="$tmp/bin:$PATH" MOCK_WPCTL="$tmp/wpctl-$name" GAMING_RC="$gaming" \
     VOLUME_KEYS_DEV="$dev" HOLD_TICK_DELAY="${HOLD_TICK_DELAY:-0.15}" \
-    bash "$repo/hosts/ally/volume-keys.sh"
-  wait "$writer"
+    bash -x "$repo/hosts/ally/volume-keys.sh" 2> "$tmp/main-$name.log" &
+  main_pid=$!
+  if ! wait "$writer"; then
+    kill "$main_pid" 2>/dev/null || true
+    wait "$main_pid" 2>/dev/null || true
+    echo "--- traza del bucle principal ---" >&2
+    sed -n '1,160p' "$tmp/main-$name.log" >&2 || true
+    exit 1
+  fi
+  wait "$main_pid"
 }
 
 # Mantener pulsada: un paso inmediato y luego el salto al máximo.
