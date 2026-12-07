@@ -5,7 +5,7 @@
 
 {
   stylix = {
-    image = ../../wallpapers/wallhaven-xlger3.jpg;
+    image = ../../wallpapers/wallhaven-vqrgj8.jpg;
     base16Scheme = ./oscuro-intenso.yaml;
 
     icons = {
