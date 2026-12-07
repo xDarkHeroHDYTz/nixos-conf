@@ -10,11 +10,9 @@
 
     icons = {
       enable = true;
-      dark = "Gruvbox-Plus-Dark";
-      light = "Gruvbox-Plus-Light";
-      package = pkgs.gruvbox-plus-icons.override {
-        folder-color = "red";
-      };
+      dark = "Papirus-Dark";
+      light = "Papirus-Light";
+      package = pkgs.papirus-icon-theme;
     };
   };
 }
