@@ -5,8 +5,6 @@
   ...
 }:
 
-  # sudo nixos-rebuild switch --flake .#pc --install-bootloader
-  # sudo enroll-cachyos-eac
 {
   # EACv2 usa systemd-boot firmado por CachyOS; lanzaboote no es compatible.
   boot.lanzaboote.enable = lib.mkForce false;
@@ -28,9 +26,15 @@
   # Enrola la CA de CachyOS en la db de sbctl: sudo enroll-cachyos-eac
   environment.systemPackages = [ pkgs.linux_cachyos-eac-bin.enroll ];
 
+  services.flatpak = {
+    packages = [ "com.epicgames.launcher" ]; # El launcher nativo se autoactualiza y falla en NixOS; usamos el Flatpak.
+    overrides = {
+      "com.epicgames.launcher".Context.filesystems = [ "/home/lisandro/Games" ]; # Sin esto el sandbox ve `$HOME` como un tmpfs de 16 GB y reporta ~15,6 GB.
+    };
+  };
+
   specialisation.eac.configuration = {
     boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-eac-bin;
-    environment.systemPackages = [ pkgs.epic-games-launcher ];
 
     # El kernel EAC solo trae módulos NVIDIA open firmados.
     hardware.nvidia = {

@@ -73,25 +73,25 @@ let
       VirtualKeyboardButtonTextColor = colors.base05;
       VirtualKeyboardButtonHoverTextColor = colors.base0D;
 
-      # Dropdowns
+      # Desplegables
       DropdownTextColor = colors.base05;
       DropdownSelectedBackgroundColor = "${colors.base01}bb";
       DropdownBackgroundColor = "${colors.base00}cc";
       DropdownBorderColor = colors.base02;
 
-      # Highlight/Selección (afecta menús contextuales, dropdowns, items seleccionados)
+      # Resaltado/Selección (afecta menús contextuales, desplegables, items seleccionados)
       HighlightTextColor = colors.base00;
       HighlightBackgroundColor = colors.base0D;
       HighlightBorderColor = colors.base0D;
 
-      # Hover states
+      # Estados hover
       HoverUserIconColor = colors.base0E;
       HoverPasswordIconColor = colors.base0E;
       HoverSystemButtonsIconsColor = colors.base0E;
       HoverSessionButtonTextColor = colors.base0E;
       HoverVirtualKeyboardButtonTextColor = colors.base0E;
 
-      # Blur - menos intenso, más natural
+      # Desenfoque - menos intenso, más natural
       PartialBlur = "true";
       BlurMax = "20";
       Blur = "1.5";

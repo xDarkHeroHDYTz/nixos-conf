@@ -11,7 +11,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
-    # ./eac.nix
+    ./eac.nix
     ./models.nix
     ./theme.nix
 

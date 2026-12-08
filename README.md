@@ -40,7 +40,7 @@ sops home/secrets/secrets.yaml
 # 4. Rebuild
 sudo nixos-rebuild switch --flake .#pc
 sudo nixos-rebuild switch --flake .#laptop
-sudo nixos-rebuild switch --flake .#ally   # En la Ally
+sudo nixos-rebuild switch --flake .#ally
 ```
 
 ## Secure Boot + TPM2 (LUKS)
@@ -53,6 +53,85 @@ sudo sbctl enroll-keys --microsoft
 sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --tpm2-with-pin=yes /dev/disk/by-uuid/<UUID_ROOT>
 sbctl verify
 ```
+
+## EACv2 (Easy Anti-Cheat) — Solo PC
+
+Requisitos de firmware:
+- **Secure Boot: Enabled**
+- **TPM 2.0: Enabled** (Intel PTT / AMD fTPM)
+- **IOMMU: Enabled** (Intel VT-d / AMD-Vi)
+
+El módulo está en `hosts/pc/eac.nix` y se importa solo en PC. Usa:
+- `chaotic.cachyos-eac` → systemd-boot firmado por CachyOS + kernel firmado `linuxPackages_cachyos-eac-bin`
+- Especialización `eac` con kernel 7.3.x firmado, NVIDIA open + GSP, y Epic Games Launcher (Flatpak `com.epicgames.launcher`)
+
+### Setup inicial (solo primera vez)
+
+```bash
+# 1. Desactivar Secure Boot en BIOS → Clear Secure Boot Keys → Setup Mode
+# 2. En el sistema (Setup Mode activo):
+sudo sbctl status           # Setup Mode: Enabled
+sudo enroll-cachyos-eac     # Enrola CA de CachyOS en db
+sudo sbctl status           # Setup Mode: Disabled, Vendor Keys: custom
+
+# 3. BIOS → Secure Boot: Enabled → Guardar y salir
+# 4. Con Secure Boot ON en firmware:
+sudo sbctl status           # Setup Mode: Disabled, Secure Boot: Enabled
+sudo nixos-rebuild boot --flake .#pc --install-bootloader
+
+# 5. Reiniciar y elegir entrada (eac) en systemd-boot
+```
+
+### Verificación post-reboot
+
+```bash
+uname -r                              # 7.3.x-cachyos-eac (kernel firmado)
+grep -o 'sysctl.kernel.kexec_load_disabled=1' /proc/cmdline
+sysctl kernel.kexec_load_disabled     # 1
+cat /sys/kernel/security/lockdown     # [integrity]
+cat /sys/kernel/security/lsm          # landlock,lockdown,yama,integrity,bpf
+```
+
+### Flatpak Epic Games Launcher
+
+El launcher nativo se autoactualiza y falla en NixOS; se usa el Flatpak:
+
+```nix
+services.flatpak.packages = [ "com.epicgames.launcher" ];
+services.flatpak.overrides = {
+  "com.epicgames.launcher".Context.filesystems = [ "/home/lisandro/Games" ];
+};
+```
+
+Sin el override de `filesystems` el sandbox reporta ~15 GB (tmpfs) en vez del disco real.
+
+### EAC Helper (si Fortnite no arranca)
+
+```bash
+# Descargar easyanticheat_eos_setup desde la guía de Epic
+chmod +x easyanticheat_eos_setup
+sudo ./easyanticheat_eos_setup install standalone
+```
+
+El servicio `easyanticheat_eos` ya está definido en la especialización EAC (vía `chaotic.cachyos-eac.service.enable`).
+
+### Requisitos del kernel EAC (validados por el módulo)
+
+El módulo comprueba que el kernel firmado tenga:
+- `CONFIG_EFI_STUB`, `CONFIG_MODULES`, `CONFIG_MODULE_SIG`, `CONFIG_KEXEC_CORE`
+- `CONFIG_SECURITYFS`, `CONFIG_SECURITY_LOCKDOWN_LSM`, `CONFIG_SECURITY_LANDLOCK`
+- `CONFIG_SECURITY_YAMA`, `CONFIG_INTEGRITY`, `CONFIG_BPF_LSM`
+- `CONFIG_INTEL_IOMMU` o `CONFIG_AMD_IOMMU`
+- `CONFIG_TCG_TPM`
+
+Si falta alguno, la evaluación falla con `assertions`.
+
+### Notas
+
+- **Solo PC**: laptop y Ally usan lanzaboote y kernel base CachyOS sin EAC.
+- **NVIDIA**: en la especialización EAC se fuerza `hardware.nvidia.open = true` + `gsp.enable = true` (módulos firmados `stable`).
+- **Secure Boot**: el hook `boot.loader.systemd-boot.extraInstallCommands` firma los kernels base con `sbctl`; el kernel EAC ya viene firmado por CachyOS.
+- **No mezclar**: no firmes el kernel/loader EAC con `sbctl`; usa solo `enroll-cachyos-eac` para la CA.
 
 ## Comandos útiles
 

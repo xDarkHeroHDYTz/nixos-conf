@@ -15,7 +15,6 @@ in
     nixd
 
     # --- GAMING ---
-    epic-games-launcher
     faugus-launcher
     hydralauncher
     pcsx2
