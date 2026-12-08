@@ -37,7 +37,7 @@ in
 
     # Servicios
     ../../system/services/audio.nix
-    ../../system/services/epic-games-launcher.nix
+    ../../system/services/epic-games.nix
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
