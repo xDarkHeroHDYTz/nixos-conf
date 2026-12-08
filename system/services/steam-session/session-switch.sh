@@ -21,12 +21,13 @@ STATE_FILE="${STATE_FILE:-/run/steam-session}"
 log() { logger -t steam-session-switch -- "$*"; }
 
 # Expone exactamente una identidad de gamepad. Steam necesita deck-uhid en Gaming
-# Mode; Plasma necesita un gamepad SDL estándar en Desktop Mode.
+# Mode; Plasma necesita un mando Xbox (xbox-series) en Desktop Mode para que el
+# módulo Game Controller lo detecte correctamente.
 set_input_plumber_targets() {
   local target="$1"
   local -a targets
   case "$target" in
-    desktop) targets=(gamepad mouse keyboard) ;;
+    desktop) targets=(xbox-series mouse keyboard) ;;
     *) targets=(deck-uhid mouse keyboard) ;;
   esac
   log "Setting InputPlumber targets for ${target}: ${targets[*]}"

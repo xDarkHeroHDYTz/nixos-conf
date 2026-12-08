@@ -103,8 +103,9 @@ options:
   auto_manage: true
 
 target_devices:
-  # Predeterminado de Gaming Mode. Desktop Mode agrega un gamepad SDL normal en
-  # system/services/steam-session/session-switch.sh.
+  # Gaming Mode: solo deck-uhid (Legion Go S) para Steam. Sin mando Xbox.
+  # Desktop Mode: cambia a xbox-series vía session-switch.sh para que
+  # Plasma lo detecte como mando Xbox estándar.
   - deck-uhid
   - mouse
   - keyboard

@@ -89,7 +89,7 @@ if grep -Fq -- ' -f ' "$tmp/calls"; then
   exit 1
 fi
 grep -q 'Switch to desktop complete' "$tmp/log"
-grep -q 'SetTargetDevices as 3 gamepad mouse keyboard' "$tmp/targets"
+grep -q 'SetTargetDevices as 3 xbox-series mouse keyboard' "$tmp/targets"
 [ "$(cat "$tmp/steam-session")" = "desktop" ] || {
   echo "state file should record desktop" >&2
   exit 1
