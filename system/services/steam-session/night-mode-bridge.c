@@ -1,6 +1,6 @@
 // Lee GAMESCOPE_COLOR_NIGHT_MODE y controla el shader ReShade vía el
-// protocolo Wayland gamescope_reshade, porque el LUT nativo de modo nocturno
-// de gamescope necesita propiedades de color de plano AMD que este kernel no expone.
+// protocolo Wayland gamescope_reshade. El atom GAMESCOPE_RESHADE_EFFECT
+// le dice a gamescope qué shader cargar; los uniforms se setean por Wayland.
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <errno.h>
@@ -8,6 +8,7 @@
 #include <math.h>
 #include <pwd.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +23,6 @@
 static struct wl_display *display;
 static struct wl_registry *registry;
 static struct gamescope_reshade *reshade;
-static bool effect_enabled = false;
 
 static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
                             const char *interface, uint32_t version)
@@ -73,7 +73,6 @@ static void wayland_disconnect(void)
         wl_display_disconnect(display);
         display = NULL;
     }
-    effect_enabled = false;
 }
 
 static void set_uniform(const char *key, const void *value, size_t size)
@@ -87,6 +86,15 @@ static void set_uniform(const char *key, const void *value, size_t size)
 
     gamescope_reshade_set_uniform_variable(reshade, key, &array);
     wl_array_release(&array);
+}
+
+static void set_reshade_effect(Display *dpy, Atom atom)
+{
+    const char shader_name[] = "night-mode.fx";
+    XChangeProperty(dpy, DefaultRootWindow(dpy), atom, XA_STRING, 8,
+                    PropModeReplace, (const unsigned char *)shader_name,
+                    (int)strlen(shader_name));
+    XFlush(dpy);
 }
 
 static float read_amount(Display *dpy, Atom atom)
@@ -115,24 +123,10 @@ static float read_amount(Display *dpy, Atom atom)
     return amount;
 }
 
-static int night_temperature_for_amount(float amount)
-{
-    int temperature = (int)lroundf(6500.0f - 3000.0f * amount);
-    temperature = ((temperature + 25) / 50) * 50;
-
-    if (temperature < 3500)
-        temperature = 3500;
-    if (temperature > 6500)
-        temperature = 6500;
-
-    return temperature;
-}
-
 int main(void)
 {
     Display *dpy = NULL;
     const char *home;
-    char shader_path[PATH_MAX];
 
     while (!dpy) {
         dpy = XOpenDisplay(NULL);
@@ -142,19 +136,29 @@ int main(void)
 
     Atom atom = XInternAtom(dpy, "GAMESCOPE_COLOR_NIGHT_MODE", False);
 
+    // gamescope 3.17 does not load --reshade-effect reliably at startup, but it
+    // does load the effect named by this root property. Set it here so the
+    // shader is always present before the uniforms below are sent.
+    Atom reshade_atom = XInternAtom(dpy, "GAMESCOPE_RESHADE_EFFECT", False);
+    set_reshade_effect(dpy, reshade_atom);
+
     home = getenv("HOME");
     if (!home || !*home) {
         struct passwd *pw = getpwuid(getuid());
         home = (pw && pw->pw_dir) ? pw->pw_dir : "/home/lisandro";
     }
-    if (snprintf(shader_path, sizeof(shader_path), "%s/.local/share/gamescope/reshade/Shaders/night-mode.fx", home) >= (int)sizeof(shader_path)) {
-        fprintf(stderr, "shader path too long\n");
-        return 1;
-    }
 
     float last_amount = -1.0f;
+    int tick = 0;
 
     for (;;) {
+        // The first set can land before gamescope's Xwayland has finished
+        // starting, which drops it. Re-assert every 2 s so gamescope sees it.
+        if (++tick >= 4) {
+            tick = 0;
+            set_reshade_effect(dpy, reshade_atom);
+        }
+
         if (!reshade && wayland_connect() < 0) {
             wayland_disconnect();
             sleep(1);
@@ -162,20 +166,13 @@ int main(void)
         }
 
         float amount = read_amount(dpy, atom);
-        if (amount != last_amount) {
+        if (amount != last_amount || tick == 0) {
             last_amount = amount;
 
-            int temperature = night_temperature_for_amount(amount);
-            float temp_f = (float)temperature;
+            float temperature = 6500.0f - 3000.0f * amount;
             uint32_t enabled = amount > 0.001f;
 
-            if (!effect_enabled) {
-                gamescope_reshade_set_effect(reshade, shader_path);
-                gamescope_reshade_enable_effect(reshade);
-                effect_enabled = true;
-            }
-
-            set_uniform("colorTemperature", &temp_f, sizeof(temp_f));
+            set_uniform("colorTemperature", &temperature, sizeof(temperature));
             set_uniform("enableNightMode", &enabled, sizeof(enabled));
         }
 
