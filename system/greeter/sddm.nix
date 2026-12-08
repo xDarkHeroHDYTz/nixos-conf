@@ -28,7 +28,7 @@ let
       Background = "${config.stylix.image}";
       BackgroundSpeed = "1.0";
       PauseBackground = "";
-      CropBackground = "false";
+      CropBackground = "true";
       BackgroundHorizontalAlignment = "center";
       BackgroundVerticalAlignment = "center";
       DimBackground = "0.15";
@@ -122,6 +122,7 @@ in
       kdePackages.qtsvg
       kdePackages.qtvirtualkeyboard
       kdePackages.qtmultimedia
+      kdePackages.qtwayland
       sddmAstronaut
     ];
 
@@ -165,7 +166,5 @@ in
   environment.variables = {
     XCURSOR_THEME = config.stylix.cursor.name;
     XCURSOR_SIZE = toString config.stylix.cursor.size;
-    # Asegura que el tema esté en XDG_DATA_DIRS (append, no override)
-    XDG_DATA_DIRS = lib.mkForce "${config.stylix.cursor.package}/share/icons";
   };
 }

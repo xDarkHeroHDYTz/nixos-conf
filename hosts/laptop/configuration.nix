@@ -26,8 +26,8 @@ in
     # ../../system/desktop/plasma.nix
 
     # Gestor de sesión
-    ../../system/greeter/greetd.nix
-    # ../../system/greeter/sddm.nix
+    # ../../system/greeter/greetd.nix
+    ../../system/greeter/sddm.nix
 
     # Hardware
     ../../system/hardware/audient.nix
