@@ -70,7 +70,6 @@ in
 
   programs = {
     btop.enable = true;
-    cava.enable = true;
     mpv.enable = true;
     obsidian.enable = true;
     zathura.enable = true;
