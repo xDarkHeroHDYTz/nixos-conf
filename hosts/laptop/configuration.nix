@@ -27,6 +27,7 @@ in
 
     # Gestor de sesión
     ../../system/greeter/greetd.nix
+    # ../../system/greeter/sddm.nix
 
     # Hardware
     ../../system/hardware/audient.nix

@@ -5,7 +5,6 @@
 
 {
   stylix = {
-    # Fondo oscuro apropiado para gaming
     image = ../../wallpapers/wallhaven-1p7k83.jpg;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/nord.yaml";
 

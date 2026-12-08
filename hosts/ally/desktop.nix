@@ -1,30 +1,9 @@
-# SDDM y paquetes del escritorio Plasma del Ally.
 {
   pkgs,
   ...
 }:
 
 {
-  # --- GREETER SDDM (Plasma / táctil) ---
-  # `services.steam-session` habilita SDDM y su autologin; estos ajustes solo
-  # afectan al greeter, que solo se muestra si se pierde el autologin.
-  services.displayManager.sddm = {
-    extraPackages = with pkgs; [ kdePackages.qtvirtualkeyboard ];
-
-    settings = {
-      General = {
-        InputMethod = "virtualkeyboard";
-        DisplayServer = "wayland";
-      };
-      Theme = {
-        Current = "breeze";
-        CursorTheme = "breeze_cursors";
-      };
-      Wayland.EnableHiDPI = true;
-      X11.EnableHiDPI = true;
-    };
-  };
-
   # --- PAQUETES DE DESKTOP MODE ---
   # system/desktop/plasma.nix quita la mayoría de apps KDE para mantener el
   # sistema chico; un escritorio handheld es más usable con lo esencial.

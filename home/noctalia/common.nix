@@ -128,6 +128,7 @@
     launch_apps_as_systemd_services = true;
     polkit_agent = true;
     screen_time_enabled = true;
+    avatar_path = "${config.home.homeDirectory}/.face";
     screenshot.directory = "${config.home.homeDirectory}/Imágenes/Capturas de pantalla";
     settings_window_translucent = true;
     launcher = {

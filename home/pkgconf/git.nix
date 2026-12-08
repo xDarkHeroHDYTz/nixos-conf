@@ -1,7 +1,7 @@
 _:
 
 {
-  programs  = {
+  programs = {
     git = {
       enable = true;
       settings = {

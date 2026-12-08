@@ -37,6 +37,9 @@ in
     # Escritorio: Plasma 6 para handheld con pantalla táctil
     ../../system/desktop/plasma.nix
 
+    # Gestor de sesión
+    ../../system/greeter/sddm.nix
+
     # Hardware
     ../../system/hardware/bluetooth.nix
     ../../system/hardware/network-hardened.nix
