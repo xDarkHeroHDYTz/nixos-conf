@@ -177,9 +177,12 @@ in
   # en el PATH del servicio no puede ocultarlos.
   systemd.services.inputplumber.path = [ pkgs.acl ];
 
-  # Reemplaza el perfil stock de la ROG Ally X: el hid-asus mainline no lo
-  # reconoce el driver rog_ally de InputPlumber, y el target deck-uhid hace que
-  # Steam identifique el mando como una Legion Go S (giroscopio + botones traseros).
+  # Deshabilita el perfil stock 50-rog_ally_x.yaml (expone xbox-elite y duplica el mando).
+  # Se carga antes que el stock (/etc vs /usr/share) e ignora todos los source devices.
+  environment.etc."inputplumber/devices.d/50-rog-ally-x.yaml".source =
+    ./inputplumber/50-rog-ally-x.yaml;
+
+  # Perfil custom: expone solo deck-uhid (Legion Go S) para Steam.
   environment.etc."inputplumber/devices.d/40-rog-ally-x.yaml".source =
     ./inputplumber/40-rog-ally-x.yaml;
 

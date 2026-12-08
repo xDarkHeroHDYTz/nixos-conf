@@ -1,0 +1,42 @@
+# Deshabilita el perfil stock 50-rog_ally_x.yaml que expone xbox-elite.
+# Este archivo se carga antes que el stock (mismo nombre en /etc vs /usr/share)
+# y tiene auto_manage: false para que no reclame los dispositivos.
+version: 1
+kind: CompositeDevice
+name: ASUS ROG Ally X (disabled)
+single_source: false
+matches:
+  - dmi_data:
+      board_name: RC72LA
+      sys_vendor: ASUSTeK COMPUTER INC.
+source_devices:
+  - group: gamepad
+    ignore: true
+    hidraw:
+      vendor_id: 0x0b05
+      product_id: 0x1b4c
+      interface_num: 2
+  - group: gamepad
+    ignore: true
+    hidraw:
+      vendor_id: 0x0b05
+      product_id: 0x1b4c
+      interface_num: 5
+  - group: gamepad
+    ignore: true
+    evdev:
+      vendor_id: 0b05
+      product_id: 1b4c
+      handler: event*
+  - group: imu
+    ignore: true
+    iio:
+      name: bmi323-imu
+  - group: led
+    ignore: true
+    udev:
+      sys_name: ally:rgb:joystick_rings
+      subsystem: leds
+options:
+  auto_manage: false
+target_devices: []
