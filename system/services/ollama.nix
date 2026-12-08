@@ -25,6 +25,7 @@
       # Una petición a la vez (uso personal de OpenCode): el KV cache no se
       # multiplica por el número de slots paralelos.
       OLLAMA_NUM_PARALLEL = "1";
+      OLLAMA_KEEP_ALIVE = "5m";
     };
   };
 }
