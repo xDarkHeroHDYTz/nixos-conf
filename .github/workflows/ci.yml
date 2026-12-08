@@ -34,8 +34,8 @@ jobs:
           # NCCL y el resto del cierre CUDA no están en cache.nixos.org. Sin
           # esta caché, el build intenta compilar NCCL y choca con un hash
           # viejo en nixpkgs.
-          echo "extra-substituters = https://cache.nixos-cuda.org" | sudo tee -a /etc/nix/nix.conf
-          echo "extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=" | sudo tee -a /etc/nix/nix.conf
+          echo "extra-substituters = https://cache.nixos-cuda.org https://nyx-cache.chaotic.cx/" | sudo tee -a /etc/nix/nix.conf
+          echo "extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk=" | sudo tee -a /etc/nix/nix.conf
 
       - name: Session switch test
         run: bash tests/session-switch-test.sh

@@ -18,7 +18,13 @@
   services.xserver.videoDrivers = [ "nvidia" ];
 
   hardware.nvidia = {
-    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    # El especializado de EAC (solo PC) usa los módulos firmados `stable`;
+    # el sistema base usa `latest`.
+    package =
+      if config.isSpecialisation then
+        config.boot.kernelPackages.nvidiaPackages.stable
+      else
+        config.boot.kernelPackages.nvidiaPackages.latest;
     modesetting.enable = true;
     powerManagement.enable = true;
     # La 4070 usa módulos abiertos + GSP; el portátil Turing los desactiva sin mkForce.

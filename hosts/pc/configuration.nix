@@ -11,8 +11,9 @@ in
 {
   imports = [
     ./hardware-configuration.nix
-    ./theme.nix
+    # ./eac.nix
     ./models.nix
+    ./theme.nix
 
     # Núcleo
     ../../system/core/autoupgrade.nix

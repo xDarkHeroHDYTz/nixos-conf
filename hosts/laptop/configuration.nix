@@ -13,8 +13,8 @@ in
   imports = [
     ./hardware-configuration.nix
     ./nvidia-rtd3.nix
-    ./theme.nix
     ./models.nix
+    ./theme.nix
 
     # Núcleo
     ../../system/core/autoupgrade.nix
