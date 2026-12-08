@@ -18,13 +18,14 @@
   services.xserver.videoDrivers = [ "nvidia" ];
 
   hardware.nvidia = {
-    # El especializado de EAC (solo PC) usa los módulos firmados `stable`;
-    # el sistema base usa `latest`.
+    # El kernel cachyos-eac (linuxPackages_cachyos-eac-bin) solo expone nvidiaPackages.stable (620.85.02).
+    # El kernel regular (linuxPackages_cachyos o nixpkgs) expone latest y stable.
+    # Usamos stable como fallback cuando latest no existe (p.ej. cachyos-eac-bin).
     package =
       if config.isSpecialisation then
         config.boot.kernelPackages.nvidiaPackages.stable
       else
-        config.boot.kernelPackages.nvidiaPackages.latest;
+        config.boot.kernelPackages.nvidiaPackages.latest or config.boot.kernelPackages.nvidiaPackages.stable;
     modesetting.enable = true;
     powerManagement.enable = true;
     # La 4070 usa módulos abiertos + GSP; el portátil Turing los desactiva sin mkForce.
