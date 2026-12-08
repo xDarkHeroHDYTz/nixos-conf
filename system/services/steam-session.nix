@@ -85,26 +85,33 @@ let
       "$out/share/polkit-1/actions/com.steampowered.SteamOSManager1.policy"
   '';
   # Shader ReShade neutro; el bridge de abajo le pasa el atom de modo nocturno
-  # de Steam. También fuerza a gamescope a pasar por el compositor.
+  # de Steam y setea uniforms vía el protocolo Wayland gamescope_reshade.
   nightModeShader = pkgs.writeText "night-mode.fx" (builtins.readFile "${assets}/night-mode.fx");
 
-  # Lee GAMESCOPE_COLOR_NIGHT_MODE y genera un shader con esa temperatura
-  # incorporada, porque el LUT nativo de modo nocturno de gamescope necesita
-  # propiedades de color de plano AMD que este kernel no expone.
+  # Lee GAMESCOPE_COLOR_NIGHT_MODE y controla el shader ReShade vía el
+  # protocolo Wayland gamescope_reshade, porque el LUT nativo de modo nocturno
+  # de gamescope necesita propiedades de color de plano AMD que este kernel no expone.
   nightModeBridge = pkgs.stdenv.mkDerivation {
     pname = "gamescope-night-mode-bridge";
     version = "1.0";
     src = assets;
     nativeBuildInputs = with pkgs; [
       pkg-config
+      wayland-scanner
     ];
     buildInputs = with pkgs; [
       libX11
+      wayland
     ];
     buildPhase = ''
       runHook preBuild
-      $CC -O2 -Wall -o night-mode-bridge night-mode-bridge.c \
-        $(pkg-config --cflags --libs x11) -lm
+      wayland-scanner client-header gamescope-reshade.xml \
+        gamescope-reshade-client-protocol.h
+      wayland-scanner private-code gamescope-reshade.xml \
+        gamescope-reshade-protocol.c
+      $CC -O2 -Wall -o night-mode-bridge \
+        night-mode-bridge.c gamescope-reshade-protocol.c \
+        $(pkg-config --cflags --libs wayland-client x11)
       runHook postBuild
     '';
     installPhase = ''
