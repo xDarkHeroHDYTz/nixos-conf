@@ -15,7 +15,6 @@ in
     ./theme.nix
 
     # Núcleo
-    ../../system/core/autoupgrade.nix
     ../../system/core/boot.nix
     ../../system/core/eac.nix
     ../../system/core/packages.nix

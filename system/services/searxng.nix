@@ -11,8 +11,7 @@
   imports = [ inputs.sops-nix.nixosModules.sops ];
 
   sops = {
-    defaultSopsFile = ../../home/secrets/secrets.yaml;
-    age.keyFile = "${config.users.users.lisandro.home}/.config/sops/age/keys.txt";
+    defaultSopsFile = ./../../home/secrets/secrets.yaml;
     secrets."searx_secret_key" = {
       owner = "searx";
       mode = "0400";

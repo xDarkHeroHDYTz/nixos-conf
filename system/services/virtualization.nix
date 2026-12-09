@@ -17,8 +17,11 @@
         swtpm.enable = true;
 
         # Dispositivos NVIDIA y nodos de render para EGL/VirtIO-3D.
-        # cgroup_device_acl es lo que da acceso a /dev/dri/renderD*; no hace
-        # falta desactivar los namespaces de QEMU para la aceleración 3D.
+        # cgroup_device_acl da acceso directo a GPU y render nodes.
+        # Requiere IOMMU habilitado en el kernel para evitar que una VM
+        # comprometida acceda a memoria de GPU del host. Sin IOMMU, esto es
+        # un vector de escape de máquina virtual.
+        # shortcut: revisar si VFIO mediado es más seguro que ACL directa.
         verbatimConfig = ''
           cgroup_device_acl = [
               "/dev/null", "/dev/full", "/dev/zero",
