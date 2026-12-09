@@ -32,7 +32,8 @@
 
     firewall = {
       allowPing = false;
-      checkReversePath = "loose"; # "loose" evita bloqueos al alternar entre WARP y túneles WireGuard
+      # checkReversePath no funciona correctamente con firewalld (nixpkgs #482438).
+      # Se configura rp_filter=2 (loose) vía sysctl abajo.
     };
   };
 
@@ -42,6 +43,12 @@
     "net.ipv4.conf.default.accept_redirects" = false;
     "net.ipv6.conf.all.accept_redirects" = false;
     "net.ipv6.conf.default.accept_redirects" = false;
+    # rp_filter=2 (loose): necesario al alternar entre WARP y WireGuard
+    # para evitar bloqueos de tráfico legítimo. firewalld no mapea bien
+    # networking.firewall.checkReversePath (nixpkgs #482438).
+    # firewalld también define rp_filter=1; usamos mkForce para priorizar loose.
+    "net.ipv4.conf.all.rp_filter" = lib.mkForce 2;
+    "net.ipv4.conf.default.rp_filter" = lib.mkForce 2;
   };
 
   services = {

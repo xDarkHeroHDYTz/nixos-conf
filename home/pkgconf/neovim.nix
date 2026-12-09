@@ -9,7 +9,7 @@ let
   terminal = config.home.sessionVariables.TERMINAL;
 in
 {
-  imports = [  inputs.nixvim.homeModules.nixvim ];
+  imports = [ inputs.nixvim.homeModules.nixvim ];
 
   programs.nixvim = {
     enable = true;

@@ -11,6 +11,7 @@
     fastfetch
     fzf
     neovim
+    nh
     tealdeer
     tree
     wget

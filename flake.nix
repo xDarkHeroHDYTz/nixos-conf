@@ -61,6 +61,11 @@
     };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
+
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -93,6 +98,7 @@
             inputs.lanzaboote.nixosModules.lanzaboote
             inputs.stylix.nixosModules.stylix
             inputs.nix-flatpak.nixosModules.nix-flatpak
+            inputs.nix-index-database.nixosModules.default
 
             home-manager.nixosModules.home-manager
 
