@@ -14,7 +14,6 @@
     tealdeer
     tree
     wget
-    zellij
 
     # --- Hardware, Discos y Monitores ---
     ddcutil
@@ -29,8 +28,11 @@
 
   hardware.i2c.enable = true;
 
-  programs.localsend.enable = true;
-  programs.nix-ld.enable = true;
+  programs = {
+    tmux.enable = true;
+    localsend.enable = true;
+    nix-ld.enable = true;
+  };
 
   nixpkgs.config.allowUnfree = true;
 }
