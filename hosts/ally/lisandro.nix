@@ -38,6 +38,9 @@ in
     ../../home/pkgconf/nix-index.nix
     ../../home/pkgconf/zed-editor.nix
 
+    # Plasma Manager (declarative Plasma 6 config)
+    inputs.plasma-manager.homeModules.plasma-manager
+
     # Secretos
     inputs.sops-nix.homeManagerModules.sops
     ../../home/secrets/secrets.nix

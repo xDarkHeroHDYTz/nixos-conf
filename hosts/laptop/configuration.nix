@@ -43,7 +43,7 @@ in
     ../../system/services/keyring.nix
     ../../system/services/nix.nix
     ../../system/services/ollama.nix
-    # ../../system/services/openssh.nix
+    ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/searxng.nix
     ../../system/services/stylix.nix

@@ -40,16 +40,17 @@ in
     ../../system/services/epic-games.nix
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
+    ../../system/services/harmonia.nix
     ../../system/services/keyring.nix
     ../../system/services/nix.nix
     ../../system/services/ollama.nix
-    # ../../system/services/openssh.nix
+    ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/searxng.nix
     ../../system/services/stylix.nix
     ../../system/services/system.nix
     ../../system/services/virtualization.nix
-    ../../system/services/wivrn.nix
+    ../../system/services/xr.nix
   ];
 
   # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
