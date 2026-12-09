@@ -173,6 +173,22 @@ in
     package = inputplumber;
   };
 
+  # Configura los targets de InputPlumber al arrancar.
+  # session-switch.sh solo lo hace durante cambios de sesión, no en el boot.
+  # Al reiniciar desde desktop mode, InputPlumber inicia sin targets gaming y
+  # Steam no reconoce el mando (deck-uhid) en modo gaming.
+  systemd.services.inputplumber-gaming-targets = {
+    description = "Configura targets de InputPlumber para el modo de arranque";
+    wantedBy = [ "display-manager.service" ];
+    after = [ "inputplumber.service" ];
+    requires = [ "inputplumber.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash ${./inputplumber-gaming-targets.sh}";
+      RemainAfterExit = "yes";
+    };
+  };
+
   # InputPlumber oculta los dispositivos fuente capturados con setfacl; sin acl
   # en el PATH del servicio no puede ocultarlos.
   systemd.services.inputplumber.path = [ pkgs.acl ];
