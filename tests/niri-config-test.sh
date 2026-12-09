@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Valida la configuración de niri con niri validate sin construir la generación completa.
+# Valida la configuración de niri con niri validate sin construir nada.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,11 +17,13 @@ if [ -n "${NIRI_CONFIG:-}" ]; then
   config_file="$NIRI_CONFIG"
 else
   echo "Evaluating niri config.kdl (nix eval, no system build)..."
-  # El atributo source es una derivación que genera config.kdl;
-  # nix build construye solo esa derivación, no todo el sistema.
-  config_file=$(nix build "$repo#nixosConfigurations.pc.config.home-manager.users.lisandro.xdg.configFile.\"niri-config\".source" --print-out-paths --no-link)
+  # El atributo finalConfig es el KDL renderizado como texto; nix eval
+  # devuelve directamente el string, sin construir ninguna derivación.
+  config_file=$(mktemp)
+  trap 'rm -f "$config_file"' EXIT
+  nix eval --raw "$repo#nixosConfigurations.pc.config.home-manager.users.lisandro.programs.niri.finalConfig" > "$config_file"
 
-  if [ -z "$config_file" ] || [ ! -f "$config_file" ]; then
+  if [ ! -s "$config_file" ]; then
     echo "FAIL: could not obtain niri config.kdl from nix eval" >&2
     exit 1
   fi
