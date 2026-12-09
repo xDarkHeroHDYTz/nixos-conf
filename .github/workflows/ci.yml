@@ -64,10 +64,7 @@ jobs:
       - name: Test de plugins de Noctalia
         run: |
           for host in pc laptop; do
-            hm=$(nix build ".#nixosConfigurations.$host.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
-            NOCTALIA_BIN="$hm/home-path/bin/noctalia" \
-            NOCTALIA_CONFIG="$hm/home-files/.config/noctalia/config.toml" \
-              bash tests/noctalia-plugins-test.sh
+            NOCTALIA_HOST="$host" bash tests/noctalia-plugins-test.sh
           done
 
       - name: Flake check

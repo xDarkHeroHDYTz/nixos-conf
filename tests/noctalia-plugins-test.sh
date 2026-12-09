@@ -4,25 +4,28 @@
 # revisar su salida.
 set -euo pipefail
 
-config="${NOCTALIA_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/config.toml}"
-bin="${NOCTALIA_BIN:-noctalia}"
+repo=$(cd "$(dirname "$0")/.." && pwd)
+host="${NOCTALIA_HOST:-pc}"
 
-if [ ! -f "$config" ]; then
-  if [ -n "${NOCTALIA_CONFIG:-}" ]; then
-    echo "FAIL: NOCTALIA_CONFIG not found: $config" >&2
-    exit 1
-  fi
-  echo "SKIP: no noctalia config at $config"
-  exit 0
+# Obtener binario de noctalia: solo esa derivación, no todo el sistema.
+if [ -n "${NOCTALIA_BIN:-}" ]; then
+  bin="$NOCTALIA_BIN"
+  [ -x "$bin" ] || { echo "FAIL: NOCTALIA_BIN not executable: $bin" >&2; exit 1; }
+else
+  echo "Obteniendo binario de noctalia (nix build, solo paquete noctalia)..."
+  bin_prefix=$(nix build nixpkgs#noctalia --print-out-paths --no-link)
+  bin="$bin_prefix/bin/noctalia"
+  [ -x "$bin" ] || { echo "FAIL: noctalia binary not found at $bin" >&2; exit 1; }
 fi
 
-if ! command -v "$bin" > /dev/null 2>&1; then
-  if [ -n "${NOCTALIA_BIN:-}" ]; then
-    echo "FAIL: NOCTALIA_BIN not executable: $bin" >&2
-    exit 1
-  fi
-  echo "SKIP: noctalia not found in PATH"
-  exit 0
+# Obtener config de noctalia: solo esa derivación, no todo el sistema.
+if [ -n "${NOCTALIA_CONFIG:-}" ]; then
+  config="$NOCTALIA_CONFIG"
+  [ -f "$config" ] || { echo "FAIL: NOCTALIA_CONFIG not found: $config" >&2; exit 1; }
+else
+  echo "Obteniendo config de noctalia para $host (nix build, un solo archivo)..."
+  config=$(nix build "$repo#nixosConfigurations.${host}.config.home-manager.users.lisandro.xdg.configFile.\"noctalia/config.toml\".source" --print-out-paths --no-link)
+  [ -f "$config" ] || { echo "FAIL: could not obtain noctalia config.toml for host $host" >&2; exit 1; }
 fi
 
 tmp=$(mktemp -d)
