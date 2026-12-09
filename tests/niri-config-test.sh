@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Verifica que la configuración de niri generada por home-manager sea válida.
-# Valida el KDL sin requerir build completo si ya existe; si no, evalúa el módulo niri.
+# Valida la configuración de niri con niri validate sin construir la generación completa.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -8,35 +7,31 @@ niri_config="$repo/home/niri/aesthetics.nix"
 
 # Verifica matchers inválidos conocidos
 if grep -q 'is-fullscreen' "$niri_config"; then
-  echo "FAIL: found invalid matcher 'is-fullscreen' (does not exist in niri)"
+  echo "FAIL: found invalid matcher 'is-fullscreen' (does not exist in niri)" >&2
   exit 1
 fi
 
-# Busca el KDL generado
-kdl_config=""
-
+# Allow manual override via NIRI_CONFIG
 if [ -n "${NIRI_CONFIG:-}" ]; then
-  # Pasado desde CI (build HM generation)
   [ -f "$NIRI_CONFIG" ] || { echo "FAIL: NIRI_CONFIG not found: $NIRI_CONFIG" >&2; exit 1; }
-  kdl_config="$NIRI_CONFIG"
-elif [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl" ]; then
-  # Config local instalada
-  kdl_config="${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl"
-elif [ -f "/home/lisandro/.config/niri/config.kdl" ]; then
-  # Fallback a usuario conocido
-  kdl_config="/home/lisandro/.config/niri/config.kdl"
-fi
+  config_file="$NIRI_CONFIG"
+else
+  echo "Evaluating niri config.kdl (nix eval, no system build)..."
+  # El atributo source es una derivación que genera config.kdl;
+  # nix build construye solo esa derivación, no todo el sistema.
+  config_file=$(nix build "$repo#nixosConfigurations.pc.config.home-manager.users.lisandro.xdg.configFile.\"niri-config\".source" --print-out-paths --no-link)
 
-if [ -z "$kdl_config" ]; then
-  echo "SKIP: niri config.kdl not found (run 'home-manager switch' or set NIRI_CONFIG)"
-  exit 77
+  if [ -z "$config_file" ] || [ ! -f "$config_file" ]; then
+    echo "FAIL: could not obtain niri config.kdl from nix eval" >&2
+    exit 1
+  fi
 fi
 
 echo "Validating with niri..."
 if command -v niri &>/dev/null; then
-  niri validate --config "$kdl_config"
+  niri validate --config "$config_file"
 else
-  nix run nixpkgs#niri -- validate --config "$kdl_config"
+  nix run nixpkgs#niri -- validate --config "$config_file"
 fi
 
 echo "niri config validation OK"

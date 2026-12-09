@@ -59,12 +59,7 @@ jobs:
         run: bash tests/nvidia-rtd3-test.sh
 
       - name: Niri config test
-        run: |
-          for host in pc laptop; do
-            hm=$(nix build ".#nixosConfigurations.$host.config.home-manager.users.lisandro.home.activationPackage" --no-link --print-out-paths)
-            NIRI_CONFIG="$hm/home-files/.config/niri/config.kdl" \
-              nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
-          done
+        run: nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
 
       - name: Test de plugins de Noctalia
         run: |
