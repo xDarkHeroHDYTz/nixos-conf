@@ -8,13 +8,10 @@
   environment.systemPackages = with pkgs; [
     # --- Utilidades de Terminal & CLI ---
     bat
-    colmena
-    disko
     fastfetch
     fzf
     neovim
     nh
-    nixos-anywhere
     tealdeer
     tree
     wget

@@ -81,21 +81,6 @@
       url = "github:nix-community/harmonia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    colmena = {
-      url = "github:nix-community/colmena";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    disko = {
-      url = "github:nix-community/disko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nixos-anywhere = {
-      url = "github:nix-community/nixos-anywhere";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -129,7 +114,6 @@
             inputs.stylix.nixosModules.stylix
             inputs.nix-flatpak.nixosModules.nix-flatpak
             inputs.nix-index-database.nixosModules.default
-            inputs.disko.nixosModules.disko
 
             home-manager.nixosModules.home-manager
 
@@ -146,13 +130,15 @@
             }
           ];
         };
-    in
-    {
+
       nixosConfigurations = {
         pc = mkSystem ./hosts/pc/configuration.nix;
         laptop = mkSystem ./hosts/laptop/configuration.nix;
         ally = mkSystem ./hosts/ally/configuration.nix;
       };
+    in
+    {
+      inherit nixosConfigurations;
 
       packages.${system} = {
         statix = nixpkgs.legacyPackages.${system}.statix;
@@ -160,5 +146,4 @@
       };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
-    };
-}
+    };  }
