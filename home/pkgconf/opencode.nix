@@ -47,6 +47,14 @@ in
         "@dietrichgebert/ponytail"
       ];
 
+      # Login (OAuth en el navegador, una sola vez). `nix shell` asegura node en
+      # PATH; con solo npx, el binario falla con `env: 'node'`:
+      #   nix shell nixpkgs#nodejs -c npx -y opencode-supermemory@latest login
+      # Guarda ~/.supermemory-opencode/credentials.json. Verificar con `status`.
+      # Headless: SUPERMEMORY_API_KEY o apiKey en ~/.config/opencode/supermemory.jsonc.
+      plugins = [ "opencode-supermemory" ];
+      permission.supermemory_recall = "allow";
+
       tools = {
         bash = true;
         read = true;
