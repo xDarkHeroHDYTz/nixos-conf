@@ -39,7 +39,6 @@ in
     ../../system/services/epic-games.nix
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
-    ../../system/services/harmonia.nix
     ../../system/services/keyring.nix
     ../../system/services/nix.nix
     ../../system/services/ollama.nix

@@ -12,6 +12,8 @@
 
   sops = {
     defaultSopsFile = ./../../home/secrets/secrets.yaml;
+    # Misma llave age que home-manager (home/secrets/secrets.nix).
+    age.keyFile = "${config.users.users.lisandro.home}/.config/sops/age/keys.txt";
     secrets."searx_secret_key" = {
       owner = "searx";
       mode = "0400";

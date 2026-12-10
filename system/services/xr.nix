@@ -1,12 +1,9 @@
 {
-  inputs,
+  pkgs,
   ...
 }:
-{
-  # nixpkgs-xr: overlay + binary cache for XR/VR/AR packages (WiVRn, OpenXR, SlimeVR, etc.)
-  # Binary cache: nix-community.cachix.org
-  imports = [ inputs.nixpkgs-xr.nixosModules.nixpkgs-xr ];
 
+{
   # WiVRn VR streaming service
   services.wivrn = {
     enable = true;
@@ -15,5 +12,18 @@
       enable = true;
       importOXRRuntimes = true;
     };
+  };
+
+  # Paquetes de usuario/sistema: capa OpenVR->OpenXR (xrizer) y overlay de escritorio (wayvr)
+  environment.systemPackages = with pkgs; [
+    xrizer
+    wayvr
+    pulseaudio
+    cage
+  ];
+
+  # Apunta OpenVR (SteamVR) hacia xrizer para evitar lanzar SteamVR completo
+  environment.sessionVariables = {
+    VR_OVERRIDE = "${pkgs.xrizer}/lib/xrizer";
   };
 }
