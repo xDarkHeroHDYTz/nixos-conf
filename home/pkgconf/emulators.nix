@@ -1,9 +1,17 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 # Emuladores, cores de RetroArch, ES-DE y directorios de ROMs.
 let
+  homeDir = config.home.homeDirectory;
+  romsDir = "${homeDir}/ROMs";
+
   # ES-DE resuelve %CORE_RETROARCH% a ~/.config/retroarch/cores, que no tiene todos los cores.
-  coreDir = "${config.home.homeDirectory}/.config/retroarch/libretro";
+  coreDir = "${homeDir}/.config/retroarch/libretro";
 
   # Cores pedidos, PS1 restaurado y flycast para conservar Dreamcast.
   retroarch = pkgs.retroarch.withCores (
@@ -70,6 +78,15 @@ in
           <theme>ps2</theme>
         </system>
         <system>
+          <name>ps3</name>
+          <fullname>Sony PlayStation 3</fullname>
+          <path>%ROMPATH%/ps3</path>
+          <extension>.bin .BIN .elf .ELF .iso .ISO .m3u .M3U .pkg .PKG .ps3 .PS3 .rap .RAP .7z .7Z .zip .ZIP</extension>
+          <command label="RPCS3 (Standalone)">%EMULATOR_RPCS3% --no-gui %ROM%</command>
+          <platform>ps3</platform>
+          <theme>ps3</theme>
+        </system>
+        <system>
           <name>ps4</name>
           <fullname>Sony PlayStation 4</fullname>
           <path>%ROMPATH%/ps4</path>
@@ -108,4 +125,56 @@ in
       </systemList>
     '';
   };
+
+  # Las configs de los emuladores son mutables y viven fuera de Nix;
+  # se parchean en cada switch para que apunten a su carpeta de ROMs.
+  home.activation.emulatorRomPaths = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.gnused
+        pkgs.crudini
+        pkgs.jq
+      ]
+    }:$PATH
+
+    pcsx2_ini="$HOME/.config/PCSX2/inis/PCSX2.ini"
+    if [ -f "$pcsx2_ini" ]; then
+      crudini --set "$pcsx2_ini" GameList RecursivePaths "${romsDir}/ps2"
+    fi
+
+    ppsspp_ini="$HOME/.config/ppsspp/PSP/SYSTEM/ppsspp.ini"
+    if [ -f "$ppsspp_ini" ]; then
+      crudini --set "$ppsspp_ini" General CurrentDirectory "${romsDir}/psp"
+    fi
+
+    retroarch_cfg="$HOME/.config/retroarch/retroarch.cfg"
+    if [ -f "$retroarch_cfg" ]; then
+      sed -i 's|^rgui_browser_directory = .*|rgui_browser_directory = "${romsDir}"|' "$retroarch_cfg"
+    fi
+
+    # Dolphin no crea el archivo hasta que se abre; se deja listo desde el principio.
+    mkdir -p "$HOME/.config/dolphin-emu"
+    dolphin_ini="$HOME/.config/dolphin-emu/Dolphin.ini"
+    crudini --set "$dolphin_ini" General ISOPaths 2
+    crudini --set "$dolphin_ini" General ISOPath0 "${romsDir}/gc"
+    crudini --set "$dolphin_ini" General ISOPath1 "${romsDir}/wii"
+    crudini --set "$dolphin_ini" General RecursiveISOPaths True
+
+    # RPCS3 no tiene opción de carpeta: escanea ~/.config/rpcs3/games.
+    mkdir -p "$HOME/.config/rpcs3/games"
+    ln -sfn "${romsDir}/ps3" "$HOME/.config/rpcs3/games/ps3"
+    rpcs3_cfg="$HOME/.config/rpcs3/config.yml"
+    if [ -f "$rpcs3_cfg" ]; then
+      sed -i 's|^  Use recursive scan: false$|  Use recursive scan: true|' "$rpcs3_cfg"
+    fi
+
+    shadps4_cfg="$HOME/.local/share/shadPS4/config.json"
+    if [ -f "$shadps4_cfg" ]; then
+      tmp="$(mktemp)"
+      jq --arg p "${romsDir}/ps4" '.General.install_dirs = [{"enabled": true, "path": $p}]' "$shadps4_cfg" > "$tmp"
+      cat "$tmp" > "$shadps4_cfg"
+      rm -f "$tmp"
+    fi
+  '';
 }
