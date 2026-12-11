@@ -17,13 +17,10 @@ in
     # --- GAMING ---
     faugus-launcher
     hydralauncher
-    pcsx2
     prismlauncher
     protonplus
     protontricks
     r2modman
-    retroarch-assets
-    retroarch-joypad-autoconfig
 
     # --- MULTIMEDIA (AUDIO, VIDEO, IMAGEN Y EDICIÓN) ---
     audacity

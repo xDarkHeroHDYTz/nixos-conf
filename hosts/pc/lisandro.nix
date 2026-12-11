@@ -1,7 +1,6 @@
 {
   inputs,
   lib,
-  pkgs,
   ...
 }:
 
@@ -16,6 +15,7 @@ in
     # Configuracion de programas
     # ../../home/pkgconf/cybersecurity.nix
     ../../home/pkgconf/desktop-apps.nix
+    ../../home/pkgconf/emulators.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix
@@ -37,17 +37,5 @@ in
     username = usuario;
     homeDirectory = "/home/${usuario}";
     stateVersion = "26.05";
-
-    packages = [
-      (pkgs.retroarch.withCores (
-        cores: with cores; [
-          beetle-psx-hw # PS1 con renderizado por hardware
-          flycast # Dreamcast
-          mupen64plus # N64 (mupen64plus-next)
-          snes9x # SNES
-          mgba # GBA
-        ]
-      ))
-    ];
   };
 }
