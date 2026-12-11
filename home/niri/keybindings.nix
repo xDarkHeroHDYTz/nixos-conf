@@ -58,6 +58,10 @@ in
       action = actions.spawn "noctalia" "msg" "panel-toggle" "marccvictoria/llamanager:panel";
       hotkey-overlay.title = "Toggle Llamanager Panel";
     };
+    "Mod+Ctrl+D" = {
+      action = actions.spawn "noctalia" "msg" "panel-toggle" "raycursive/niri-displays:panel";
+      hotkey-overlay.title = "Display Configuration Panel";
+    };
 
     # --- NOTIFICACIONES, ENERGÍA Y UTILIDADES ---
     "Mod+Shift+V" = {

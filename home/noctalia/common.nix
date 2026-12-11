@@ -84,6 +84,7 @@
   plugins.enabled = [
     "noctalia/wallhaven"
     "noctalia/bitwarden"
+    "raycursive/niri-displays"
     "avivbintangaringga/nix-monitor"
     "kenn/keybind-cheatsheet"
     "quantinium/competitive-programming-contest-tracker"

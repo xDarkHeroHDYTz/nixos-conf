@@ -110,8 +110,6 @@ in
       };
     };
 
-    plugins.enabled = common.plugins.enabled ++ [ "raycursive/niri-displays" ];
-
     plugin_settings."marccvictoria/llamanager".launcher = "bonsai-2:9b";
   };
 }
