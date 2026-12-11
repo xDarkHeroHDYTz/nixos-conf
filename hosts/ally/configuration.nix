@@ -98,7 +98,7 @@ in
   services.earlyoom = {
     enable = true;
     freeMemThreshold = 5;
-    freeSwapThreshold = 5;
+    freeSwapThreshold = 50;
   };
 
   services.fstrim.enable = true;

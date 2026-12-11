@@ -28,6 +28,7 @@
     file-roller
     ffmpegthumbnailer
     poppler
+    wsdd
   ];
 
   dconf.settings = {

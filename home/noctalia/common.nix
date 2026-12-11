@@ -103,7 +103,7 @@
       clear_clipboard_seconds = 30;
       vault_timeout = "60";
     };
-    "noctalia/wallhaven".directory = "${inputs.self.outPath}/wallpapers";
+    "noctalia/wallhaven".download_dir = "${config.home.homeDirectory}/.nixos-conf/wallpapers";
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
     "marccvictoria/llamanager".panel_placement = "attached";
   };

@@ -67,5 +67,8 @@
   # PROTON_ENABLE_NVAPI=1
   # DXVK_NVAPI_VKREFLEX=1
   # PROTON_ENABLE_NTSYNC=1 # Requiere /dev/ntsync (boot.kernelModules arriba)
-  # mangohud gamemoderun %command%
+  # CS2 es nativo, pero corre dentro del runtime "sniper" de Steam (no Proton).
+  # Ahí `gamemoderun` falla al cargar libgamemode.so y el juego queda sin
+  # Gamemode. Usar solo `mangohud %command%`; para probar Gamemode, quitarlo.
+  # mangohud %command%
 }

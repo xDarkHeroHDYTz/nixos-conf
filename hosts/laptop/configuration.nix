@@ -88,7 +88,7 @@ in
     earlyoom = {
       enable = true;
       freeMemThreshold = 5;
-      freeSwapThreshold = 5;
+      freeSwapThreshold = 50;
     };
 
     fstrim.enable = true;

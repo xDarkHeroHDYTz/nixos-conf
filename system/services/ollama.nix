@@ -3,6 +3,11 @@
   # `loadModels` se define por host:
   #   hosts/pc/models.nix
   #   hosts/laptop/models.nix
+  # El unit ya ordena tras network-online.target, pero NetworkManager declara
+  # la red online antes de que resuelva DNS. Sin límite de reintentos, espera
+  # y vuelve a intentar en vez de quedarse sin modelos.
+  systemd.services.ollama-model-loader.startLimitIntervalSec = 0;
+
   services.ollama = {
     enable = true;
     host = "127.0.0.1";
