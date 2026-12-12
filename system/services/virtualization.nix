@@ -6,11 +6,16 @@
 }:
 
 let
-  # Único usuario humano del sistema; evita hardcodear el nombre.
-  usuario = builtins.head (
-    builtins.filter (n: config.users.users.${n}.isNormalUser)
-      (builtins.attrNames config.users.users)
-  );
+  # Usuario humano del sistema; evita hardcodear el nombre.
+  # Se puede sobrescribir con virtualisation.shareUser si hay varios.
+  users = builtins.filter (n: config.users.users.${n}.isNormalUser)
+    (builtins.attrNames config.users.users);
+  usuario =
+    if config.virtualisation ? shareUser && config.virtualisation.shareUser != null
+    then config.virtualisation.shareUser
+    else if builtins.length users > 0
+      then builtins.head users
+      else throw "virtualization: no se encontró usuario con isNormalUser = true";
   home = config.users.users.${usuario}.home;
   group = config.users.users.${usuario}.group;
 in
@@ -78,13 +83,16 @@ in
   };
 
   # 445 solo en la interfaz de la red NAT; el resto de interfaces sigue cerrado.
-  # Con firewalld no se permiten reglas por interfaz.
-  networking.firewall.interfaces = lib.mkIf (!config.services.firewalld.enable) {
-    virbr0.allowedTCPPorts = [ 445 ];
-  };
+  # Con firewalld no se permiten reglas por interfaz; la zona libvirt maneja samba.
+  # mkIf en el attrset completo para que sea {} cuando firewalld está activo.
+  networking.firewall.interfaces =
+    lib.mkIf (!config.services.firewalld.enable) {
+      virbr0.allowedTCPPorts = [ 445 ];
+    };
 
-  # firewalld trae la zona libvirt desde el paquete; al definirla para agregar
-  # samba hay que replicar sus reglas (shortcut: revisar si libvirt cambia la zona).
+  # firewalld trae la zona libvirt desde el paquete libvirt.
+  # Al definirla aquí para agregar samba, reemplazamos la zona del paquete.
+  # shortcut: revisar si libvirt cambia la zona (target, services, rules).
   services.firewalld.zones.libvirt = lib.mkIf config.services.firewalld.enable {
     target = "ACCEPT";
     short = "libvirt";
