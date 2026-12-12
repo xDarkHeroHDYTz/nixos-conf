@@ -117,6 +117,10 @@ in
     # resolución nativa real de los dos monitores.
     "video=DP-2:2560x1440"
     "video=DP-3:2560x1440"
+    # IOMMU (AMD/Ryzen): necesario para que cgroup_device_acl en virtualization.nix
+    # aísle correctamente dispositivos NVIDIA/dri y evite escape de VM a GPU host.
+    "amd_iommu=on"
+    "iommu=pt"
   ];
 
   # --- USUARIOS Y HOME MANAGER ---

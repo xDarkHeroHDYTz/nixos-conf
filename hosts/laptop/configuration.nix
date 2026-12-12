@@ -203,6 +203,10 @@ in
     "i915.enable_psr=1"
     "i915.fastboot=1"
     "nmi_watchdog=0"
+    # IOMMU (Intel): necesario para que cgroup_device_acl en virtualization.nix
+    # aísle correctamente dispositivos NVIDIA/dri y evite escape de VM a GPU host.
+    "intel_iommu=on"
+    "iommu=pt"
     # Corrige: subir el brillo del teclado bajaba el de la pantalla
     # (Acer Predator PT515-51)
     "video.use_native_backlight=1"
