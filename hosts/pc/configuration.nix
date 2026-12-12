@@ -3,17 +3,12 @@
   inputs,
   ...
 }:
-
-let
-  homeFile = ./lisandro.nix;
-  usuario = import ./username.nix;
-in
 {
   imports = [
     ./hardware-configuration.nix
     ./models.nix
     ./theme.nix
-    ./user.nix
+    ./lisandro.nix
 
     # Núcleo
     ../../system/core/boot.nix
@@ -51,9 +46,6 @@ in
     ../../system/services/virtualization.nix
     ../../system/services/xr.nix
   ];
-
-  # Home-manager user config (imports ./lisandro.nix which uses ./username.nix)
-  home-manager.users.${usuario} = import homeFile;
 
   # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [
