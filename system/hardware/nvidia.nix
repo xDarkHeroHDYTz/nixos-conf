@@ -51,6 +51,41 @@
     "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
   ];
 
-  # Fuerza el máximo rendimiento de la GPU dedicada solo al jugar.
-  programs.gamemode.settings.gpu.nv_powermizer_mode = 1;
+  programs.gamemode.settings.gpu.nv_powermizer_mode = 1; # Fuerza el máximo rendimiento de la GPU dedicada solo al jugar.
+
+  # --- NVIDIA + virgl/Venus 3D acceleration setup ---
+  # Con drivers NVIDIA propietarios, SPICE + OpenGL (gl=on) falla con EGL_NOT_INITIALIZED
+  # CAUSA: NVIDIA no expone GBM/EGL compatible con SPICE GL directo.
+  #
+  #   1. Host config (este archivo):
+  #      - virtualisation.libvirtd.qemu.verbatimConfig:
+  #          seccomp_sandbox = 0          # necesario para virgl_render_server (Venus)
+  #          cgroup_device_acl = [ ... ]  # /dev/nvidia* + /dev/dri/renderD*
+  #      - boot.kernelParams (en host config): amd_iommu=on iommu=pt
+  #        (IOMMU obligatorio para que cgroup_device_acl aísle GPU/dri)
+  #
+  #   2. VM XML (virt-manager → CPUs → XML):
+  #      <graphics type="spice"><listen type="address" address="127.0.0.1"/></graphics>
+  #      <graphics type="egl-headless"><gl rendernode="/dev/dri/renderD128"/></graphics>
+  #      <video><model type="virtio" heads="1" primary="yes"><acceleration accel3d="yes"/></model></video>
+  #      <memoryBacking><source type="memfd"/><access mode="shared"/></memoryBacking>
+  #      <qemu:commandline>
+  #        <qemu:arg value="-global"/><qemu:arg value="virtio-vga-gl.blob=true"/>
+  #        <qemu:arg value="-global"/><qemu:arg value="virtio-vga-gl.hostmem=4G"/>
+  #        <qemu:arg value="-global"/><qemu:arg value="virtio-vga-gl.venus=true"/>
+  #      </qemu:commandline>
+  #      (requiere xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" en <domain>)
+  #
+  #   3. Windows guest drivers: virtio-win & vgpu3d
+  virtualisation.libvirtd.qemu.verbatimConfig = ''
+    seccomp_sandbox = 0
+    cgroup_device_acl = [
+        "/dev/null", "/dev/full", "/dev/zero",
+        "/dev/random", "/dev/urandom",
+        "/dev/ptmx", "/dev/kvm",
+        "/dev/nvidiactl", "/dev/nvidia0", "/dev/nvidia-modeset",
+        "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools",
+        "/dev/dri/renderD128", "/dev/dri/renderD129"
+    ]
+  '';
 }
