@@ -9,8 +9,10 @@ trap 'rm -rf "$tmp"' EXIT
 mock="$tmp/bin"
 mkdir -p "$mock"
 
-# Usuario de prueba configurable (default: lisandro, se puede sobreescribir con TEST_USER)
-TEST_USER="${TEST_USER:-lisandro}"
+# Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
+if [ -z "${TEST_USER:-}" ]; then
+  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+fi
 
 # El script real usa /run por defecto; los tests sobreescriben STATE_FILE por llamada.
 test_script="$script"

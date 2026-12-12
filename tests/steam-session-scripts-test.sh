@@ -7,8 +7,10 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Usuario de prueba configurable (default: lisandro, se puede sobreescribir con TEST_USER)
-TEST_USER="${TEST_USER:-lisandro}"
+# Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
+if [ -z "${TEST_USER:-}" ]; then
+  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+fi
 
 mock="$tmp/mock"
 mkdir -p "$mock"

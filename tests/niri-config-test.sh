@@ -4,8 +4,10 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 niri_config="$repo/home/niri/aesthetics.nix"
-# Usuario de home-manager configurable (default: lisandro, se puede sobreescribir con NIRI_USER)
-NIRI_USER="${NIRI_USER:-lisandro}"
+# Usuario principal desde la config NixOS (system.primaryUser), override con NIRI_USER
+if [ -z "${NIRI_USER:-}" ]; then
+  NIRI_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+fi
 
 # Verifica matchers inválidos conocidos
 if grep -q 'is-fullscreen' "$niri_config"; then
