@@ -32,7 +32,9 @@ in
 
     # Núcleo
     ../../system/core/boot.nix
+    ../../system/core/nix.nix
     ../../system/core/packages.nix
+    ../../system/core/system.nix
 
     # Escritorio: Plasma 6 para handheld con pantalla táctil
     ../../system/desktop/plasma.nix
@@ -50,13 +52,11 @@ in
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
-    ../../system/core/nix.nix
     # ../../system/services/ollama.nix
     ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/steam-session.nix
     ../../system/services/stylix.nix
-    ../../system/services/system.nix
     # ../../system/services/virtualization.nix
   ];
 

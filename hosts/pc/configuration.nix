@@ -17,7 +17,9 @@ in
     # Núcleo
     ../../system/core/boot.nix
     ../../system/core/eac.nix
+    ../../system/core/nix.nix
     ../../system/core/packages.nix
+    ../../system/core/system.nix
 
     # Escritorio
     ../../system/desktop/niri.nix
@@ -40,13 +42,11 @@ in
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
-    ../../system/core/nix.nix
     ../../system/services/ollama.nix
     ../../system/services/openssh.nix
     # ../../system/services/remote.nix
     ../../system/services/searxng.nix
     ../../system/services/stylix.nix
-    ../../system/services/system.nix
     ../../system/services/virtualization.nix
     ../../system/services/xr.nix
   ];
