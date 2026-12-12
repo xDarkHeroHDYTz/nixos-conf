@@ -88,7 +88,11 @@
         nixpkgs.lib.nixosSystem {
           specialArgs = { inherit inputs pkgs-stable; };
           modules = [
-            { nixpkgs.hostPlatform = { system = "x86_64-linux"; }; }
+            {
+              nixpkgs.hostPlatform = {
+                system = "x86_64-linux";
+              };
+            }
 
             configurationPath
 
