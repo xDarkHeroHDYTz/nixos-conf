@@ -6,13 +6,14 @@
 
 let
   homeFile = ./lisandro.nix;
-  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
+  usuario = import ./username.nix;
 in
 {
   imports = [
     ./hardware-configuration.nix
     ./models.nix
     ./theme.nix
+    ./user.nix
 
     # Núcleo
     ../../system/core/boot.nix
@@ -51,8 +52,8 @@ in
     ../../system/services/xr.nix
   ];
 
-  # Usuario principal (derivado del nombre del archivo home: lisandro.nix -> lisandro)
-  system.primaryUser = usuario;
+  # Home-manager user config (imports ./lisandro.nix which uses ./username.nix)
+  home-manager.users.${usuario} = import homeFile;
 
   # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [
@@ -125,25 +126,6 @@ in
     "amd_iommu=on"
     "iommu=pt"
   ];
-
-  # --- USUARIOS Y HOME MANAGER ---
-  users.users.${usuario} = {
-    isNormalUser = true;
-    description = "Lisandro Julian Roldán Barbato";
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-      "kvm"
-      "libvirtd"
-      "render"
-      "video"
-      "audio"
-      "gamemode"
-      "i2c"
-    ];
-  };
-
-  home-manager.users.${usuario} = import homeFile;
 
   system.stateVersion = "26.05";
 }

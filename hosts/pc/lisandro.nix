@@ -1,11 +1,7 @@
-{
-  inputs,
-  lib,
-  ...
-}:
+{ inputs, lib, ... }:
 
 let
-  usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
+  username = import ./username.nix;
 in
 {
   imports = [
@@ -34,8 +30,8 @@ in
   ];
 
   home = {
-    username = usuario;
-    homeDirectory = "/home/${usuario}";
+    username = username;
+    homeDirectory = "/home/${username}";
     stateVersion = "26.05";
   };
 }
