@@ -14,7 +14,11 @@
     defaultSopsFile = ./../../home/secrets/secrets.yaml;
     # Misma llave age que home-manager (home/secrets/secrets.nix).
     # Usuario principal definido en system.primaryUser (derivado del archivo home).
-    age.keyFile = "${config.users.users.${config.system.primaryUser}.home}/.config/sops/age/keys.txt";
+    age.keyFile = let
+      user = config.system.primaryUser;
+    in if user == null
+       then throw "system.primaryUser debe estar definido para searxng (age.keyFile)"
+       else "${config.users.users.${user}.home}/.config/sops/age/keys.txt";
     secrets."searx_secret_key" = {
       owner = "searx";
       mode = "0400";

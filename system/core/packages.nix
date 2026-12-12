@@ -1,20 +1,11 @@
 {
-  config,
-  lib,
   pkgs,
   ...
 }:
 
 {
-  options.system.primaryUser = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = "Usuario principal del sistema (derivado del nombre del archivo home, ej: lisandro.nix -> lisandro).";
-  };
-
-  config = {
-    # Paquetes base instalados a nivel de todo el sistema operativo
-    environment.systemPackages = with pkgs; [
+  # Paquetes base instalados a nivel de todo el sistema operativo
+  environment.systemPackages = with pkgs; [
     # --- Utilidades de Terminal & CLI ---
     bat
     fastfetch
@@ -42,8 +33,5 @@
     tmux.enable = true;
     localsend.enable = true;
     nix-ld.enable = true;
-  };
-
-  nixpkgs.config.allowUnfree = true;
   };
 }

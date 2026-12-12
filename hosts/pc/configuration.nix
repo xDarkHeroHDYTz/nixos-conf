@@ -40,7 +40,7 @@ in
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
-    ../../system/services/nix.nix
+    ../../system/core/nix.nix
     ../../system/services/ollama.nix
     ../../system/services/openssh.nix
     # ../../system/services/remote.nix

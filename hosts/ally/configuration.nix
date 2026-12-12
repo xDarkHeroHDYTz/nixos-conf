@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   ...
@@ -49,7 +50,7 @@ in
     ../../system/services/flatpak.nix
     ../../system/services/gaming.nix
     ../../system/services/keyring.nix
-    ../../system/services/nix.nix
+    ../../system/core/nix.nix
     # ../../system/services/ollama.nix
     ../../system/services/openssh.nix
     # ../../system/services/remote.nix
@@ -66,7 +67,7 @@ in
   # de vuelta con el icono "Return to Gaming Mode".
   services.steam-session = {
     enable = true;
-    user = usuario;
+    user = config.system.primaryUser;
     gamingSession = "steam";
     desktopSession = "plasma";
     deviceModel = "ROG Ally X";
