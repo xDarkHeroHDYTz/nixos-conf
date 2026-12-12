@@ -62,7 +62,7 @@ jobs:
         run: nix flake check
 
       - name: Format check (nixfmt)
-        run: nix fmt -- --check .
+        run: nix run nixpkgs#nixfmt-tree -- --ci
 
       - name: Statix check
         run: nix run .#statix -- check .
