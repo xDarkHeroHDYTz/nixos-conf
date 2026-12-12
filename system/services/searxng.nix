@@ -7,7 +7,9 @@
 
 let
   # secret_key determinística por hostname (build time)
-  secretKey = lib.substring 0 43 (lib.hashString "sha256" ("searxng-salt-" + config.networking.hostName));
+  secretKey = lib.substring 0 43 (
+    lib.hashString "sha256" ("searxng-salt-" + config.networking.hostName)
+  );
   # environmentFile para el servicio principal (searx)
   envFile = pkgs.writeText "searx-env" "SEARX_SECRET_KEY=${secretKey}\n";
 in
@@ -27,7 +29,12 @@ in
         port = 8888;
         secret_key = "$SEARX_SECRET_KEY";
       };
-      search = { formats = [ "html" "json" ]; };
+      search = {
+        formats = [
+          "html"
+          "json"
+        ];
+      };
     };
   };
 
