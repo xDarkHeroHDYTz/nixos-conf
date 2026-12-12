@@ -29,13 +29,14 @@ in
 {
   imports = [
     # Configuraciones de programas
-    ../../home/pkgconf/mangohud.nix
+    ../../home/pkgconf/emulators.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
+    ../../home/pkgconf/mangohud.nix
+    ../../home/pkgconf/nix-index.nix
     ../../home/pkgconf/terminal.nix
     ../../home/pkgconf/vesktop.nix
     ../../home/pkgconf/xdg.nix
-    ../../home/pkgconf/nix-index.nix
     ../../home/pkgconf/zed-editor.nix
 
     # Secretos
@@ -101,6 +102,5 @@ in
     gh.enable = true;
     yt-dlp.enable = true;
     obs-studio.enable = true;
-    zed-editor.enable = true;
   };
 }
