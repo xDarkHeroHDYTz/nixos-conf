@@ -1,36 +1,41 @@
-{ lib, ... }:
+{
+  lib,
+  inputs,
+  ...
+}:
 
 let
-  # Username derivado del nombre del archivo (lisandro.nix -> lisandro)
   username = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
-  fullName = "Lisandro Julian Roldán Barbato";
-  extraGroups = [
-    "wheel"
-    "networkmanager"
-    "kvm"
-    "libvirtd"
-    "render"
-    "video"
-    "audio"
-    "gamemode"
-    "i2c"
-  ];
 in
 {
-  # System-level user (NixOS)
-  users.users.${username} = {
-    isNormalUser = true;
-    description = fullName;
-    extraGroups = extraGroups;
-    home = "/home/${username}";
-  };
+  imports = [
+    # Configuracion del entorno de escritorio
+    ./desktop.nix
 
-  # Home-manager config for this user
-  home-manager.users.${username} = { ... }: {
-    home.username = username;
-    home.stateVersion = "26.05";
-  };
+    # Configuracion de programas
+    # ../../home/pkgconf/cybersecurity.nix
+    ../../home/pkgconf/desktop-apps.nix
+    ../../home/pkgconf/emulators.nix
+    ../../home/pkgconf/git.nix
+    ../../home/pkgconf/librewolf.nix
+    ../../home/pkgconf/mangohud.nix
+    ../../home/pkgconf/nautilus.nix
+    ../../home/pkgconf/neovim.nix
+    ../../home/pkgconf/opencode.nix
+    ../../home/pkgconf/terminal.nix
+    ../../home/pkgconf/vesktop.nix
+    ../../home/pkgconf/xdg.nix
+    ../../home/pkgconf/nix-index.nix
+    ../../home/pkgconf/zed-editor.nix
 
-  # Primary user for other modules (searxng, greetd, etc.)
-  system.primaryUser = username;
+    # Secretos
+    inputs.sops-nix.homeManagerModules.sops
+    ../../home/secrets/secrets.nix
+  ];
+
+  home = {
+    username = username;
+    homeDirectory = "/home/${username}";
+    stateVersion = "26.05";
+  };
 }

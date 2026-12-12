@@ -1,14 +1,14 @@
 {
-  lib,
   inputs,
   ...
 }:
+
 {
   imports = [
     ./hardware-configuration.nix
     ./models.nix
     ./theme.nix
-    ./lisandro.nix
+    ./users.nix
 
     # Núcleo
     ../../system/core/boot.nix
