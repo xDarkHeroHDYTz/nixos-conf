@@ -1,8 +1,19 @@
 {
+  config,
+  lib,
   pkgs,
   ...
 }:
 
+let
+  # Único usuario humano del sistema; evita hardcodear el nombre.
+  usuario = builtins.head (
+    builtins.filter (n: config.users.users.${n}.isNormalUser)
+      (builtins.attrNames config.users.users)
+  );
+  home = config.users.users.${usuario}.home;
+  group = config.users.users.${usuario}.group;
+in
 {
   programs.virt-manager.enable = true;
 
@@ -20,10 +31,12 @@
     spiceUSBRedirection.enable = true;
   };
 
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   # Carpeta compartida con las VMs Windows por SMB sobre la red NAT de libvirt.
   # Windows la monta como unidad de red; no requiere drivers ni WinFsp.
   systemd.tmpfiles.rules = [
-    "d /home/lisandro/Compartido 0755 lisandro users -"
+    "d ${home}/Compartido 0755 ${usuario} ${group} -"
   ];
 
   services.samba = {
@@ -49,15 +62,15 @@
 
       Compartido = {
         # Samba no expande ~ en path; usar ruta absoluta.
-        path = "/home/lisandro/Compartido";
+        path = "${home}/Compartido";
         comment = "Archivos entre NixOS y Windows";
         browseable = "yes";
         "read only" = "no";
-        "valid users" = "lisandro";
-        # Los archivos creados desde Windows quedan como lisandro:users.
-        # Agregar contraseña: sudo smbpasswd -a lisandro
-        "force user" = "lisandro";
-        "force group" = "users";
+        "valid users" = usuario;
+        # Los archivos creados desde Windows quedan como el usuario configurado.
+        # Agregar contraseña: sudo smbpasswd -a <usuario>
+        "force user" = usuario;
+        "force group" = group;
         "create mask" = "0644";
         "directory mask" = "0755";
       };
@@ -65,7 +78,25 @@
   };
 
   # 445 solo en la interfaz de la red NAT; el resto de interfaces sigue cerrado.
-  networking.firewall.interfaces.virbr0.allowedTCPPorts = [ 445 ];
+  # Con firewalld no se permiten reglas por interfaz.
+  networking.firewall.interfaces = lib.mkIf (!config.services.firewalld.enable) {
+    virbr0.allowedTCPPorts = [ 445 ];
+  };
+
+  # firewalld trae la zona libvirt desde el paquete; al definirla para agregar
+  # samba hay que replicar sus reglas (shortcut: revisar si libvirt cambia la zona).
+  services.firewalld.zones.libvirt = lib.mkIf config.services.firewalld.enable {
+    target = "ACCEPT";
+    short = "libvirt";
+    services = [ "dhcp" "dhcpv6" "dns" "ssh" "tftp" "samba" ];
+    protocols = [ "icmp" "ipv6-icmp" ];
+    rules = [
+      {
+        "@priority" = 32767;
+        reject = { };
+      }
+    ];
+  };
 
   environment.systemPackages = with pkgs; [
     dnsmasq
@@ -116,6 +147,4 @@
       virt-manager "$@"
     '')
   ];
-
-  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 }
