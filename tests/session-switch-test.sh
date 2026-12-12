@@ -4,6 +4,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 script="$repo/system/services/steam-session/session-switch.sh"
+host="${TEST_HOST:-pc}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mock="$tmp/bin"
@@ -11,7 +12,7 @@ mkdir -p "$mock"
 
 # Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
 if [ -z "${TEST_USER:-}" ]; then
-  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.system.primaryUser" 2>/dev/null || echo "lisandro")
 fi
 
 # El script real usa /run por defecto; los tests sobreescriben STATE_FILE por llamada.

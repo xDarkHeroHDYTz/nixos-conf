@@ -4,12 +4,13 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
+host="${TEST_HOST:-pc}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
 if [ -z "${TEST_USER:-}" ]; then
-  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.system.primaryUser" 2>/dev/null || echo "lisandro")
 fi
 
 mock="$tmp/mock"

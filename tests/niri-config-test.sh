@@ -4,9 +4,10 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 niri_config="$repo/home/niri/aesthetics.nix"
+host="${NIRI_HOST:-pc}"
 # Usuario principal desde la config NixOS (system.primaryUser), override con NIRI_USER
 if [ -z "${NIRI_USER:-}" ]; then
-  NIRI_USER=$(nix eval --raw "$repo#nixosConfigurations.pc.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+  NIRI_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.system.primaryUser" 2>/dev/null || echo "lisandro")
 fi
 
 # Verifica matchers inválidos conocidos
