@@ -7,6 +7,9 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# Usuario de prueba configurable (default: lisandro, se puede sobreescribir con TEST_USER)
+TEST_USER="${TEST_USER:-lisandro}"
+
 mock="$tmp/mock"
 mkdir -p "$mock"
 calls="$tmp/calls"
@@ -84,29 +87,29 @@ assert_conf() {
 
 for choice in desktop plasma kde; do
   printf '%s\n' "$choice" > "$state"
-  run_sddm plasma steam lisandro
-  assert_conf plasma.desktop lisandro
+  run_sddm plasma steam "$TEST_USER"
+  assert_conf plasma.desktop "$TEST_USER"
 done
 
 printf 'gaming\n' > "$state"
-run_sddm plasma steam lisandro
-assert_conf steam.desktop lisandro
+run_sddm plasma steam "$TEST_USER"
+assert_conf steam.desktop "$TEST_USER"
 
 rm -f "$state"
-run_sddm plasma steam lisandro
-assert_conf steam.desktop lisandro
+run_sddm plasma steam "$TEST_USER"
+assert_conf steam.desktop "$TEST_USER"
 
 printf 'unknown\n' > "$state"
-run_sddm plasma steam lisandro
-assert_conf steam.desktop lisandro
+run_sddm plasma steam "$TEST_USER"
+assert_conf steam.desktop "$TEST_USER"
 
 printf 'desktop\n' > "$state"
-run_sddm kde gamescope lisandro
-assert_conf kde.desktop lisandro
+run_sddm kde gamescope "$TEST_USER"
+assert_conf kde.desktop "$TEST_USER"
 
 printf 'gaming\n' > "$state"
-run_sddm kde gamescope lisandro
-assert_conf gamescope.desktop lisandro
+run_sddm kde gamescope "$TEST_USER"
+assert_conf gamescope.desktop "$TEST_USER"
 
 rm -f "$conf"
 if run_sddm plasma steam 2>/dev/null; then

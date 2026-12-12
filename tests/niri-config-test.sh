@@ -4,6 +4,8 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 niri_config="$repo/home/niri/aesthetics.nix"
+# Usuario de home-manager configurable (default: lisandro, se puede sobreescribir con NIRI_USER)
+NIRI_USER="${NIRI_USER:-lisandro}"
 
 # Verifica matchers inválidos conocidos
 if grep -q 'is-fullscreen' "$niri_config"; then
@@ -21,7 +23,7 @@ else
   # devuelve directamente el string, sin construir ninguna derivación.
   config_file=$(mktemp)
   trap 'rm -f "$config_file"' EXIT
-  nix eval --raw "$repo#nixosConfigurations.pc.config.home-manager.users.lisandro.programs.niri.finalConfig" > "$config_file"
+  nix eval --raw "$repo#nixosConfigurations.pc.config.home-manager.users.${NIRI_USER}.programs.niri.finalConfig" > "$config_file"
 
   if [ ! -s "$config_file" ]; then
     echo "FAIL: could not obtain niri config.kdl from nix eval" >&2

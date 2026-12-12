@@ -6,6 +6,8 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 host="${NOCTALIA_HOST:-pc}"
+# Usuario de home-manager configurable (default: lisandro, se puede sobreescribir con NOCTALIA_USER)
+NOCTALIA_USER="${NOCTALIA_USER:-lisandro}"
 
 # Obtener binario de noctalia: solo esa derivación, no todo el sistema.
 if [ -n "${NOCTALIA_BIN:-}" ]; then
@@ -24,7 +26,7 @@ if [ -n "${NOCTALIA_CONFIG:-}" ]; then
   [ -f "$config" ] || { echo "FAIL: NOCTALIA_CONFIG not found: $config" >&2; exit 1; }
 else
   echo "Obteniendo config de noctalia para $host (nix build, un solo archivo)..."
-  config=$(nix build "$repo#nixosConfigurations.${host}.config.home-manager.users.lisandro.xdg.configFile.\"noctalia/config.toml\".source" --print-out-paths --no-link)
+  config=$(nix build "$repo#nixosConfigurations.${host}.config.home-manager.users.${NOCTALIA_USER}.xdg.configFile.\"noctalia/config.toml\".source" --print-out-paths --no-link)
   [ -f "$config" ] || { echo "FAIL: could not obtain noctalia config.toml for host $host" >&2; exit 1; }
 fi
 

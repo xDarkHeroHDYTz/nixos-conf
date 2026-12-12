@@ -9,6 +9,9 @@ trap 'rm -rf "$tmp"' EXIT
 mock="$tmp/bin"
 mkdir -p "$mock"
 
+# Usuario de prueba configurable (default: lisandro, se puede sobreescribir con TEST_USER)
+TEST_USER="${TEST_USER:-lisandro}"
+
 # El script real usa /run por defecto; los tests sobreescriben STATE_FILE por llamada.
 test_script="$script"
 
@@ -20,10 +23,10 @@ cat > "$mock/logger" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$MOCK_LOG"
 EOF
-cat > "$mock/loginctl" <<'EOF'
+cat > "$mock/loginctl" <<EOF
 #!/usr/bin/env bash
-if [ "${1:-}" = "list-sessions" ]; then
-  echo "1 1000 lisandro seat0"
+if [ "\${1:-}" = "list-sessions" ]; then
+  echo "1 1000 \$TEST_USER seat0"
 fi
 EOF
 cat > "$mock/runuser" <<'EOF'
@@ -77,13 +80,13 @@ run_switch() {
   : > "$tmp/targets"
   MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
     PATH="$mock:$PATH" FAIL_RESTART="$1" STATE_FILE="$tmp/steam-session" \
-    bash "$test_script" desktop "" plasma steam lisandro
+    bash "$test_script" desktop "" plasma steam "$TEST_USER"
 }
 
 # Éxito: se reinicia display-manager y se reporta el switch completo.
 run_switch 0
 grep -q '^restart display-manager.service$' "$tmp/calls"
-grep -Fq -- '-KILL -u lisandro -x gamescope|gamescope-wl|gamescopereaper' "$tmp/calls"
+grep -Fq -- "-KILL -u $TEST_USER -x gamescope|gamescope-wl|gamescopereaper" "$tmp/calls"
 if grep -Fq -- ' -f ' "$tmp/calls"; then
   echo "pkill must use -x, not -f" >&2
   exit 1
@@ -101,7 +104,7 @@ grep -q 'SetTargetDevices as 3 xbox-series mouse keyboard' "$tmp/targets"
 : > "$tmp/targets"
 MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
   PATH="$mock:$PATH" STATE_FILE="$tmp/steam-session" \
-  bash "$test_script" gaming "" plasma steam lisandro
+  bash "$test_script" gaming "" plasma steam "$TEST_USER"
 grep -q 'SetTargetDevices as 3 deck-uhid mouse keyboard' "$tmp/targets"
 [ "$(cat "$tmp/steam-session")" = "gaming" ] || {
   echo "state file should record gaming" >&2
@@ -114,7 +117,7 @@ printf 'gaming\n' > "$tmp/steam-session"
 : > "$tmp/calls"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" FAIL_RESTART=1 \
-  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam lisandro; then
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam "$TEST_USER"; then
   echo "switch should fail when display-manager restart fails" >&2
   exit 1
 fi
@@ -140,7 +143,7 @@ rm -f "$tmp/restart-once"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
   MOCK_ONCE="$tmp/restart-once" PATH="$mock:$PATH" FAIL_RESTART_ONCE=1 \
-  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam lisandro; then
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "" plasma steam "$TEST_USER"; then
   echo "switch should still fail after a transient restart failure" >&2
   exit 1
 fi
@@ -164,7 +167,7 @@ printf 'gaming\n' > "$tmp/steam-session"
 : > "$tmp/calls"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" PATH="$mock:$PATH" \
-  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "$tmp/fail-conf" plasma steam lisandro; then
+  STATE_FILE="$tmp/steam-session" bash "$test_script" desktop "$tmp/fail-conf" plasma steam "$TEST_USER"; then
   echo "switch should fail when SDDM override write fails" >&2
   exit 1
 fi
@@ -211,7 +214,7 @@ wait "$locker"
 : > "$tmp/targets"
 if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
   PATH="$mock:$PATH" FAIL_FLOCK=1 STATE_FILE="$tmp/steam-session" \
-  bash "$test_script" desktop "" plasma steam lisandro; then
+  bash "$test_script" desktop "" plasma steam "$TEST_USER"; then
   echo "switch should fail when flock errors" >&2
   exit 1
 fi

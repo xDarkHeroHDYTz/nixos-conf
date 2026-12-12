@@ -126,7 +126,6 @@ static float read_amount(Display *dpy, Atom atom)
 int main(void)
 {
     Display *dpy = NULL;
-    const char *home;
 
     while (!dpy) {
         dpy = XOpenDisplay(NULL);
@@ -141,12 +140,6 @@ int main(void)
     // shader is always present before the uniforms below are sent.
     Atom reshade_atom = XInternAtom(dpy, "GAMESCOPE_RESHADE_EFFECT", False);
     set_reshade_effect(dpy, reshade_atom);
-
-    home = getenv("HOME");
-    if (!home || !*home) {
-        struct passwd *pw = getpwuid(getuid());
-        home = (pw && pw->pw_dir) ? pw->pw_dir : "/home/lisandro";
-    }
 
     float last_amount = -1.0f;
     int tick = 0;
