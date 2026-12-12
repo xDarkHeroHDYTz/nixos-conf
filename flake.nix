@@ -132,6 +132,6 @@
         deadnix = nixpkgs.legacyPackages.${system}.deadnix;
       };
 
-      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
+      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
     };
 }
