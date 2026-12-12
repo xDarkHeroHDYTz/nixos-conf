@@ -61,6 +61,6 @@
     { device = "/dev/mapper/luks-2cf93f25-4b7b-4667-ba82-c2c25890cd2c"; }
   ];
 
-  nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  nixpkgs.hostPlatform = lib.mkDefault { system = "x86_64-linux"; };
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }

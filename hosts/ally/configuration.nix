@@ -62,7 +62,7 @@ in
   # de vuelta con el icono "Return to Gaming Mode".
   services.steam-session = {
     enable = true;
-    user = config.system.primaryUser;
+    user = config.host.primaryUser;
     gamingSession = "steam";
     desktopSession = "plasma";
     deviceModel = "ROG Ally X";

@@ -77,13 +77,9 @@
       ...
     }:
     let
-      # builtins.currentSystem no está disponible en evaluación de flake;
-      # el warning de deprecación es solo cosmético.
-      system = "x86_64-linux";
-
       # Backup para apps que todavía no andan en nixpkgs-unstable.
       pkgs-stable = import inputs.nixpkgs-stable {
-        inherit system;
+        system = "x86_64-linux";
         config.allowUnfree = true;
       };
 
@@ -92,7 +88,7 @@
         nixpkgs.lib.nixosSystem {
           specialArgs = { inherit inputs pkgs-stable; };
           modules = [
-            { nixpkgs.hostPlatform = system; }
+            { nixpkgs.hostPlatform = { system = "x86_64-linux"; }; }
 
             configurationPath
 
@@ -127,11 +123,11 @@
     {
       inherit nixosConfigurations;
 
-      packages.${system} = {
-        statix = nixpkgs.legacyPackages.${system}.statix;
-        deadnix = nixpkgs.legacyPackages.${system}.deadnix;
+      packages.x86_64-linux = {
+        statix = nixpkgs.legacyPackages.x86_64-linux.statix;
+        deadnix = nixpkgs.legacyPackages.x86_64-linux.deadnix;
       };
 
-      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-rfc-style;
     };
 }

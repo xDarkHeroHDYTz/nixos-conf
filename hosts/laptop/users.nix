@@ -27,5 +27,5 @@ _:
   };
 
   # Usuario principal para otros modulos (searxng, greetd, etc.)
-  system.primaryUser = "lisandro";
+  host.primaryUser = "lisandro";
 }

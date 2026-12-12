@@ -12,7 +12,7 @@ mkdir -p "$mock"
 
 # Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
 if [ -z "${TEST_USER:-}" ]; then
-  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+  TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.host.primaryUser" 2>/dev/null || echo "lisandro")
 fi
 
 # El script real usa /run por defecto; los tests sobreescriben STATE_FILE por llamada.

@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 host="${NOCTALIA_HOST:-pc}"
 # Usuario principal desde la config NixOS (system.primaryUser), override con NOCTALIA_USER
 if [ -z "${NOCTALIA_USER:-}" ]; then
-  NOCTALIA_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.system.primaryUser" 2>/dev/null || echo "lisandro")
+  NOCTALIA_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.host.primaryUser" 2>/dev/null || echo "lisandro")
 fi
 
 # Obtener binario de noctalia: solo esa derivación, no todo el sistema.
