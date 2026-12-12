@@ -6,9 +6,6 @@
 }:
 
 let
-  homeFile = ./lisandro.nix;
-  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
-
   # Módulo ACPI call para ASUS WMI (control de TDP/ventilador)
   acpiCallPkg = pkgs.linuxPackages_cachyos.acpi_call;
 
@@ -29,6 +26,7 @@ in
     ./desktop.nix
     ./gaming.nix
     ./theme.nix
+    ./users.nix
 
     # Núcleo
     ../../system/core/boot.nix
@@ -59,9 +57,6 @@ in
     ../../system/services/stylix.nix
     # ../../system/services/virtualization.nix
   ];
-
-  # Usuario principal (derivado del nombre del archivo home: lisandro.nix -> lisandro)
-  system.primaryUser = usuario;
 
   # Gaming Mode al arrancar; Desktop Mode desde el botón de Steam Big Picture y
   # de vuelta con el icono "Return to Gaming Mode".
@@ -273,25 +268,6 @@ in
       fi
     '';
   };
-
-  # --- USUARIOS Y HOME MANAGER ---
-  users.users.${usuario} = {
-    isNormalUser = true;
-    description = "Lisandro Julian Roldán Barbato";
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-      "kvm"
-      "render"
-      "video"
-      "audio"
-      "gamemode"
-      "i2c"
-      "input"
-    ];
-  };
-
-  home-manager.users.${usuario} = import homeFile;
 
   system.stateVersion = "26.05";
 }

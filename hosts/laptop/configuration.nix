@@ -5,16 +5,13 @@
   ...
 }:
 
-let
-  homeFile = ./lisandro.nix;
-  usuario = lib.removeSuffix ".nix" (baseNameOf homeFile);
-in
 {
   imports = [
     ./hardware-configuration.nix
     ./nvidia-rtd3.nix
     ./models.nix
     ./theme.nix
+    ./users.nix
 
     # Núcleo
     ../../system/core/boot.nix
@@ -51,13 +48,15 @@ in
     # ../../system/services/wivrn.nix
   ];
 
-  # Usuario principal (derivado del nombre del archivo home: lisandro.nix -> lisandro)
-  system.primaryUser = usuario;
-
   # Overlay de Artcraft (suite creativa) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [
     inputs.artcraft.overlays.default
   ];
+
+  programs.wireshark = {
+    enable = true;
+    package = pkgs.wireshark;
+  };
 
   # --- IDENTIDAD, RED Y LOCALIZACIÓN ---
   networking = {
@@ -236,31 +235,6 @@ in
     # Agrupa escrituras para reducir despertares del SSD en batería
     "vm.dirty_writeback_centisecs" = 1500;
     "vm.laptop_mode" = 5;
-  };
-
-  # --- USUARIOS Y PROGRAMAS ---
-  users.users.${usuario} = {
-    isNormalUser = true;
-    description = "Lisandro Julian Roldán Barbato";
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-      "kvm"
-      "libvirtd"
-      "render"
-      "video"
-      "audio"
-      "gamemode"
-      "i2c"
-      "wireshark"
-    ];
-  };
-
-  home-manager.users.${usuario} = import homeFile;
-
-  programs.wireshark = {
-    enable = true;
-    package = pkgs.wireshark;
   };
 
   system.stateVersion = "26.05";

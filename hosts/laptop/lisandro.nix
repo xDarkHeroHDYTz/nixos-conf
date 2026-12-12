@@ -1,11 +1,11 @@
 {
-  inputs,
   lib,
+  inputs,
   ...
 }:
 
 let
-  usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
+  username = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
 in
 {
   imports = [
@@ -13,7 +13,7 @@ in
     ./desktop.nix
 
     # Configuracion de programas
-    ../../home/pkgconf/cybersecurity.nix
+    # ../../home/pkgconf/cybersecurity.nix
     ../../home/pkgconf/desktop-apps.nix
     ../../home/pkgconf/emulators.nix
     ../../home/pkgconf/git.nix
@@ -34,8 +34,8 @@ in
   ];
 
   home = {
-    username = usuario;
-    homeDirectory = "/home/${usuario}";
+    username = username;
+    homeDirectory = "/home/${username}";
     stateVersion = "26.05";
   };
 }

@@ -1,12 +1,12 @@
 {
-  inputs,
-  lib,
   pkgs,
+  lib,
+  inputs,
   ...
 }:
 
 let
-  usuario = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
+  username = lib.removeSuffix ".nix" (baseNameOf __curPos.file);
 
   # Definición única del lanzador "Return to Gaming Mode", instalado en el menú
   # de aplicaciones y en el escritorio de Plasma. Debe ser ejecutable: KDE no
@@ -44,30 +44,9 @@ in
   ];
 
   home = {
-    username = usuario;
-    homeDirectory = "/home/${usuario}";
+    username = username;
+    homeDirectory = "/home/${username}";
     stateVersion = "26.05";
-
-    packages = with pkgs; [
-      # --- GAMING ---
-      faugus-launcher
-      protonplus
-      protontricks
-      r2modman
-
-      # --- TERMINAL Y CLI ---
-      btop
-      bitwarden-cli
-      fetch
-      p7zip
-      wtype
-
-      # --- MULTIMEDIA ---
-      mpv
-    ];
-
-    # Icono en el escritorio de Plasma (Folder View) para volver a Gaming Mode.
-    file."Escritorio/return-to-gaming-mode.desktop".source = returnToGaming;
   };
 
   xdg = {
