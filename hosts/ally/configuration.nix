@@ -59,6 +59,9 @@ in
     # ../../system/services/virtualization.nix
   ];
 
+  # Usuario principal (derivado del nombre del archivo home: lisandro.nix -> lisandro)
+  system.primaryUser = usuario;
+
   # Gaming Mode al arrancar; Desktop Mode desde el botón de Steam Big Picture y
   # de vuelta con el icono "Return to Gaming Mode".
   services.steam-session = {

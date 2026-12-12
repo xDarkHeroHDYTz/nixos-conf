@@ -11,7 +11,7 @@
         command = "${pkgs.tuigreet}/bin/tuigreet --remember --remember-user-session --asterisks --container-padding 3 --width 60 --window-padding 2 --time --battery --no-xsession-wrapper --cmd niri-session";
         # Inicia la sesión de niri con login automático, sin prompt
         # command = "niri-session";
-        # user = "lisandro";
+        # user = config.system.primaryUser;
       };
     };
   };

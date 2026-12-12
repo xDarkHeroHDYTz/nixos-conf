@@ -51,6 +51,9 @@ in
     ../../system/services/xr.nix
   ];
 
+  # Usuario principal (derivado del nombre del archivo home: lisandro.nix -> lisandro)
+  system.primaryUser = usuario;
+
   # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [
     inputs.artcraft.overlays.default
