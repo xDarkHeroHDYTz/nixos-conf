@@ -13,6 +13,5 @@ _:
         push.autoSetupRemote = true;
       };
     };
-    lazygit.enable = true;
   };
 }
