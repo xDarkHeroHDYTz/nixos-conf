@@ -48,6 +48,27 @@ in
     inherit username;
     homeDirectory = "/home/${username}";
     stateVersion = "26.05";
+
+    packages = with pkgs; [
+      # --- GAMING ---
+      faugus-launcher
+      protonplus
+      protontricks
+      r2modman
+
+      # --- TERMINAL Y CLI ---
+      btop
+      bitwarden-cli
+      fetch
+      p7zip
+      wtype
+
+      # --- MULTIMEDIA ---
+      mpv
+    ];
+
+    # Icono en el escritorio de Plasma (Folder View) para volver a Gaming Mode.
+    file."Escritorio/return-to-gaming-mode.desktop".source = returnToGaming;
   };
 
   xdg = {
