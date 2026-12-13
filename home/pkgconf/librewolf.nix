@@ -101,7 +101,7 @@
           # IDIOMA Y LOCALIZACIÓN (Español Argentina)
           "intl.accept_languages" = "es-AR, es, en-US, en";
 
-          # ACTUALIZACIÓN AUTOMÁTICA DE ADD-ONS
+          # ACTUALIZACIÓN DE ADD-ONS (DESACTIVADA)
           "extensions.update.enabled" = false;
           "extensions.update.autoUpdateDefault" = false;
 
@@ -129,7 +129,7 @@
           "privacy.trackingprotection.enabled" = true;
           "dom.security.https_only_mode" = true;
 
-          # DNS SEGURO (MODO 2: PERSONALIZADO CON FALLBACK AUTOMÁTICO)
+          # DNS SEGURO (MODO 2: PERSONALIZADO CON RESERVA AUTOMÁTICA)
           "network.trr.mode" = 2;
           "network.trr.uri" = "https://dns.quad9.net/dns-query";
           "network.trr.custom_uri" = "https://dns.quad9.net/dns-query";
@@ -148,7 +148,7 @@
           # CONTROL DE REPRODUCCIÓN (Desactivar Picture-in-Picture)
           "media.videocontrols.picture-in-picture.enabled" = false;
 
-          # SOPORTE MULTIMEDIA Y STREAMING
+          # SOPORTE MULTIMEDIA Y TRANSMISIÓN
           "media.eme.enabled" = true;
           "media.gmp-provider.enabled" = true;
         };

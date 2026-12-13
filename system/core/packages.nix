@@ -6,7 +6,7 @@
 {
   # Paquetes base instalados a nivel de todo el sistema operativo
   environment.systemPackages = with pkgs; [
-    # --- Utilidades de Terminal & CLI ---
+    # --- Utilidades de terminal y CLI ---
     bat
     fastfetch
     fzf

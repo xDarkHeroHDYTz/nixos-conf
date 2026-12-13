@@ -41,11 +41,6 @@ in
         clip-to-geometry = true;
       }
 
-      # {
-      #   matches = [ { is-active = false; } ];
-      #   opacity = 0.96;
-      # }
-
       {
         matches = [ { app-id = "(?i)^(steam_app_.*|cs2|hoi4|efootball.exe|mpv)$"; } ];
         variable-refresh-rate = true;

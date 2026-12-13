@@ -6,7 +6,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 host="${NOCTALIA_HOST:-pc}"
-# Usuario principal desde la config NixOS (system.primaryUser), override con NOCTALIA_USER
+# Usuario principal desde la config NixOS (host.primaryUser), override con NOCTALIA_USER
 if [ -z "${NOCTALIA_USER:-}" ]; then
   NOCTALIA_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.host.primaryUser" 2>/dev/null || echo "lisandro")
 fi

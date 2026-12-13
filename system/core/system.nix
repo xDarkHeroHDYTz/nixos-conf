@@ -3,7 +3,7 @@
 {
   options.host.primaryUser = lib.mkOption {
     type = lib.types.str;
-    description = "Usuario principal del sistema (derivado del nombre del archivo home, ej: lisandro.nix -> lisandro).";
+    description = "Usuario principal del sistema; lo usan los módulos y tests que necesitan un usuario humano.";
   };
 
   config = {

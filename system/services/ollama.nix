@@ -23,9 +23,9 @@
       OLLAMA_CONTEXT_LENGTH = "65536";
       OLLAMA_FLASH_ATTENTION = "1";
       OLLAMA_KV_CACHE_TYPE = "q8_0";
-      # Por defecto se quedan 3 modelos residentes (3 × GPUs). Aquí hay 4
-      # modelos de 9-12B: limitar a 1 evita swap de VRAM/RAM y mantiene
-      # la latencia predecible. Subirlo si se alterna mucho entre modelos.
+      # Cada host carga 4 modelos (1,7-12B) además del general. Por defecto se
+      # quedan 3 residentes (3 × GPUs): limitar a 1 evita swap de VRAM/RAM y
+      # mantiene la latencia predecible. Subirlo si se alterna mucho.
       OLLAMA_MAX_LOADED_MODELS = "1";
       # Una petición a la vez (uso personal de OpenCode): el KV cache no se
       # multiplica por el número de slots paralelos.

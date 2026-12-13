@@ -10,14 +10,16 @@ Configuración modular declarativa para tres hosts:
 ```
 ├── flake.nix
 ├── hosts/
-│   ├── pc/          # PC: configuration.nix, hardware-configuration.nix, lisandro.nix, theme.nix
-│   ├── laptop/      # Laptop: configuration.nix, hardware-configuration.nix, lisandro.nix, theme.nix
-│   └── ally/        # Ally: config modular (gaming.nix, desktop.nix, inputplumber/, etc.)
+│   ├── pc/          # configuration, hardware, users, lisandro, desktop, theme, models
+│   ├── laptop/      # igual que pc + nvidia-rtd3.nix/.sh
+│   └── ally/        # configuration, users, lisandro, desktop, gaming, theme, inputplumber/, scripts
 ├── home/            # Módulos usuario (niri/, pkgconf/, secrets/)
 ├── system/          # Módulos sistema (core/, desktop/, hardware/, services/)
 ├── tests/           # Tests con mocks (no requieren root/hardware)
 └── wallpapers/
 ```
+
+Cada host define `host.primaryUser` en `hosts/<host>/users.nix`; los módulos y tests que necesitan un usuario humano lo leen de ahí.
 
 ## Instalación rápida
 
@@ -26,16 +28,16 @@ Configuración modular declarativa para tres hosts:
 git clone https://github.com/xDarkHeroHDYTz/nixos-conf ~/.nixos-conf
 cd ~/.nixos-conf
 
-# 2. Hardware configuration (solo primera vez)
+# 2. Configuración de hardware (solo primera vez)
 sudo cp /etc/nixos/hardware-configuration.nix hosts/pc/      # PC
 sudo cp /etc/nixos/hardware-configuration.nix hosts/laptop/  # Laptop
 sudo cp /etc/nixos/hardware-configuration.nix hosts/ally/    # Ally
 
-# 3. Secrets (sops/age)
-age-keygen -o ~/.config/sops/age/keys.txt
-# Editar .sops.yaml con tu clave pública
-nix-shell -p sops age
-sops home/secrets/secrets.yaml
+# 3. Secretos (sops/age)
+mkdir -p ~/.config/sops/age
+nix shell nixpkgs#age -c age-keygen -o ~/.config/sops/age/keys.txt
+# Editar home/secrets/.sops.yaml con tu clave pública
+nix shell nixpkgs#sops -c sops --config home/secrets/.sops.yaml home/secrets/secrets.yaml
 
 # 4. Rebuild
 sudo nixos-rebuild switch --flake .#pc
@@ -46,7 +48,7 @@ sudo nixos-rebuild switch --flake .#ally
 ## Secure Boot + TPM2 (LUKS)
 
 ```bash
-nix-shell -p sbctl
+nix shell nixpkgs#sbctl
 sudo sbctl create-keys
 sudo sbctl enroll-keys --microsoft
 
@@ -61,11 +63,11 @@ Requisitos de firmware:
 - **TPM 2.0: Enabled** (Intel PTT / AMD fTPM)
 - **IOMMU: Enabled** (Intel VT-d / AMD-Vi)
 
-El módulo está en `hosts/pc/eac.nix` y se importa solo en PC. Usa:
+El módulo está en `system/core/eac.nix` y se importa solo en PC. Usa:
 - `chaotic.cachyos-eac` → systemd-boot firmado por CachyOS + kernel firmado `linuxPackages_cachyos-eac-bin`
 - Especialización `eac` con kernel 7.3.x firmado, NVIDIA open + GSP, y Epic Games Launcher (Flatpak `com.epicgames.launcher`)
 
-### Setup inicial (solo primera vez)
+### Configuración inicial (solo primera vez)
 
 ```bash
 # 1. Desactivar Secure Boot en BIOS → Clear Secure Boot Keys → Setup Mode
@@ -82,7 +84,7 @@ sudo nixos-rebuild boot --flake .#pc --install-bootloader
 # 5. Reiniciar y elegir entrada (eac) en systemd-boot
 ```
 
-### Verificación post-reboot
+### Verificación tras reiniciar
 
 ```bash
 uname -r                              # 7.3.x-cachyos-eac (kernel firmado)
@@ -105,7 +107,7 @@ services.flatpak.overrides = {
 
 Sin el override de `filesystems` el sandbox reporta ~15 GB (tmpfs) en vez del disco real.
 
-### EAC Helper (si Fortnite no arranca)
+### Asistente EAC (si Fortnite no arranca)
 
 ```bash
 # Descargar easyanticheat_eos_setup desde la guía de Epic
@@ -115,16 +117,16 @@ sudo ./easyanticheat_eos_setup install standalone
 
 El servicio `easyanticheat_eos` ya está definido en la especialización EAC (vía `chaotic.cachyos-eac.service.enable`).
 
-### Requisitos del kernel EAC (validados por el módulo)
+### Requisitos del kernel EAC
 
-El módulo comprueba que el kernel firmado tenga:
+El kernel firmado de CachyOS incluye:
 - `CONFIG_EFI_STUB`, `CONFIG_MODULES`, `CONFIG_MODULE_SIG`, `CONFIG_KEXEC_CORE`
 - `CONFIG_SECURITYFS`, `CONFIG_SECURITY_LOCKDOWN_LSM`, `CONFIG_SECURITY_LANDLOCK`
 - `CONFIG_SECURITY_YAMA`, `CONFIG_INTEGRITY`, `CONFIG_BPF_LSM`
 - `CONFIG_INTEL_IOMMU` o `CONFIG_AMD_IOMMU`
 - `CONFIG_TCG_TPM`
 
-Si falta alguno, la evaluación falla con `assertions`.
+El módulo local no valida estas opciones; las aporta el kernel de CachyOS.
 
 ### Notas
 
@@ -137,10 +139,10 @@ Si falta alguno, la evaluación falla con `assertions`.
 
 ```bash
 nfu         # nix flake update --flake ~/.nixos-conf
-nrt         # nixos-rebuild test --flake ~/.nixos-conf#$HOST
-nrs         # nixos-rebuild switch --flake ~/.nixos-conf#$HOST
-ncg         # nix-collect-garbage -d
-nso         # nix-store --optimise -vv
+nrt         # sudo nixos-rebuild test --flake ~/.nixos-conf#$hostname
+nrs         # sudo nixos-rebuild switch --flake ~/.nixos-conf#$hostname
+ncg         # sudo nix-collect-garbage -d
+nso         # sudo nix-store --optimise -vv
 nh os switch  # Con nh: diff + limpieza generaciones
 ```
 
@@ -151,12 +153,14 @@ bash tests/session-switch-test.sh
 bash tests/volume-keys-test.sh
 bash tests/steam-session-scripts-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
-nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-test.sh
+nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-compile-test.sh
 bash tests/nvidia-rtd3-test.sh
-nix-shell -p python3 --run "python3 tests/steamos-manager-stub-test.py"
+nix shell nixpkgs#python3 -c "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
-bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
+bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 ```
+
+`TEST_HOST`, `NIRI_HOST` y `NOCTALIA_HOST` eligen el host (por defecto `pc`). `TEST_USER`, `NIRI_USER` y `NOCTALIA_USER` sobreescriben el usuario.
 
 ## Hosts
 
@@ -177,21 +181,21 @@ bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
 | Desktop | Niri | Niri | Plasma 6 (touch) |
 | Gaming | Steam en Niri | Steam en Niri | Gamescope (Game Mode) |
 | Kernel | CachyOS | CachyOS | CachyOS (ASUS WMI) |
-| Sleep | — | deep (S3) | deep |
+| Suspensión | — | deep (S3) | deep |
 | Bluetooth | No | Sí | Sí |
 
 ## Características principales
 
 - **WM**: Niri (scrollable-tiling) + Noctalia (PC/Laptop); Plasma 6 (Ally Desktop) / Gamescope (Ally Gaming)
 - **Tema**: Stylix (OLED Warm, Nord Laptop, Nord Ally)
-- **Seguridad**: sops/age, SSH solo clave (Ally), firewall NixOS, firewalld, DoT, LibreWolf hardened
+- **Seguridad**: sops/age (Home Manager), SSH solo clave (todos los hosts), firewall NixOS, firewalld, DoT, LibreWolf reforzado
 - **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync)
 - **Creatividad**: Artcraft suite vía MCP en OpenCode
-- **IA local**: Ollama + CUDA en PC (`127.0.0.1:11434`)
-- **Virtualización**: KVM/QEMU + VirGL + passthrough NVIDIA (PC/Laptop)
-- **Ally**: Sesión Gaming↔Desktop con rollback/reintento (`steamos-session-select`)
+- **IA local**: Ollama + CUDA en PC y Laptop (`127.0.0.1:11434`)
+- **Virtualización**: KVM/QEMU + VirGL/Venus con aceleración NVIDIA (PC/Laptop)
+- **Ally**: Sesión Gaming↔Desktop con reversión/reintento (`steamos-session-select`)
 
-## Troubleshooting
+## Solución de problemas
 
 - **Niri**: `journalctl --user -u niri`
 - **Noctalia**: `systemctl --user status noctalia`
@@ -205,9 +209,9 @@ bash tests/noctalia-plugins-test.sh   # requiere NOCTALIA_BIN/NOCTALIA_CONFIG
 - **Gamescope**: `journalctl --user -u gamescope-session` (verifica `capSysNice`)
 - **Teclado virtual**: SDDM `InputMethod=virtualkeyboard` + `qtvirtualkeyboard` + `plasma-keyboard`
 - **Session switch**: `steamos-session-select gaming|desktop`; logs: `journalctl -t steam-session-switch`
-- **Volumen**: Solo en Game Mode, grupo `input`, hold ~0.6s para min/max; test: `tests/volume-keys-test.sh`
-- **Suspend**: `mem_sleep_default=deep`; verifica `cat /sys/power/mem_sleep` = `[deep]`
-- **SSH**: Config solo-clave (Ally). En una instalación nueva, primero `net_trust` en la Ally y copiá la clave desde consola/USB; `ssh-copy-id` no sirve porque la autenticación por contraseña está desactivada.
+- **Volumen**: Solo en Game Mode, grupo `input`, mantener ~0.6s para mínimo/máximo; test: `tests/volume-keys-test.sh`
+- **Suspensión**: `mem_sleep_default=deep`; verifica `cat /sys/power/mem_sleep` = `[deep]`
+- **SSH**: Config solo-clave (todos los hosts). En una instalación nueva, primero `net_trust` en el host y copiá la clave desde consola/USB; `ssh-copy-id` no sirve porque la autenticación por contraseña está desactivada.
 
 ## Mantenimiento
 

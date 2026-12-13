@@ -142,7 +142,7 @@ in
     # Backlight de la GPU AMD
     SUBSYSTEM=="backlight", KERNEL=="amdgpu_bl*", \
       MODE="0664", GROUP="video", TAG+="uaccess"
-    # Backlight ACPI de video (fallback)
+    # Backlight ACPI de video (reserva)
     SUBSYSTEM=="backlight", KERNEL=="acpi_video*", \
       MODE="0664", GROUP="video", TAG+="uaccess"
   '';

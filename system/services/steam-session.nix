@@ -20,7 +20,7 @@ let
       (builtins.readFile "${assets}/steamos-session-select.sh")
   );
 
-  # Helper privilegiado, ejecutado por steamos-session-select@<target>.service.
+  # Ayudante privilegiado, ejecutado por steamos-session-select@<target>.service.
   sessionSwitch = pkgs.writeShellScript "steam-session-switch" (
     builtins.readFile "${assets}/session-switch.sh"
   );
@@ -31,7 +31,7 @@ let
   );
 
   # Implementación mínima de com.steampowered.SteamOSManager1. Los valores del
-  # host se sustituyen en build time para que la unit de systemd y los archivos
+  # host se sustituyen en tiempo de compilación para que la unit de systemd y los archivos
   # de activación D-Bus siempre coincidan.
   steamosManagerStub =
     pkgs.writers.writePython3 "steamos-manager-stub"
@@ -166,7 +166,7 @@ in
     # --- DISPLAY MANAGER (SDDM, invisible gracias al autologin) ---
     services.displayManager = {
       enable = true;
-      # Gaming Mode es el default de arranque; /run/steam-session solo existe
+      # Gaming Mode es el predeterminado de arranque; /run/steam-session solo existe
       # durante un cambio, y /run se limpia al reiniciar.
       defaultSession = cfg.gamingSession;
 

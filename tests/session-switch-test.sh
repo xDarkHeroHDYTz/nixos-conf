@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 mock="$tmp/bin"
 mkdir -p "$mock"
 
-# Usuario principal desde la config NixOS (system.primaryUser), override con TEST_USER
+# Usuario principal desde la config NixOS (host.primaryUser), override con TEST_USER
 if [ -z "${TEST_USER:-}" ]; then
   TEST_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.host.primaryUser" 2>/dev/null || echo "lisandro")
 fi

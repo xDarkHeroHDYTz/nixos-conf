@@ -106,14 +106,10 @@ let
 
       # Usar username en vez del nombre completo
       UseRealName = "false";
-
-      # Tema integrado (opcional: hyprland_kath, kitty, etc.)
-      # embeddedTheme = "hyprland_kath";
     };
   };
 in
 {
-  # Configura SDDM
   services.displayManager.sddm = {
     enable = true;
     package = lib.mkDefault pkgs.kdePackages.sddm;
@@ -126,14 +122,13 @@ in
       sddmAstronaut
     ];
 
-    # Configuración adicional
     settings = {
       General = {
         InputMethod = "qtvirtualkeyboard";
         Numlock = "on";
       };
       Theme = {
-        # El cursor ya se configura via themeConfig arriba, pero esto sirve para el tema Breeze fallback
+        # El cursor ya se configura en themeConfig; esto cubre el tema Breeze de reserva.
         CursorTheme = config.stylix.cursor.name;
         CursorSize = toString config.stylix.cursor.size;
       };
@@ -156,7 +151,7 @@ in
     config.stylix.cursor.package
   ];
 
-  # Configura el cursor para SDDM (usuario sddm)
+  # SDDM necesita acceso a DRM/Wayland (grupo video).
   users.users.sddm = {
     extraGroups = [ "video" ];
   };

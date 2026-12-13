@@ -38,6 +38,6 @@ _:
     # marcelo = import ./marcelo.nix;
   };
 
-  # Usuario principal para otros modulos (searxng, greetd, etc.)
+  # Usuario principal del sistema (lo usan los módulos y tests que requieren uno).
   host.primaryUser = "lisandro";
 }

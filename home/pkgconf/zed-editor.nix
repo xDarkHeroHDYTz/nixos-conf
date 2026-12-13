@@ -6,7 +6,7 @@
 }:
 
 let
-  # Workaround declarativo: Stylix genera el tema de Zed con `appearance = "unspecified"`.
+  # Ajuste declarativo: Stylix genera el tema de Zed con `appearance = "unspecified"`.
   # Se deriva en el Nix Store para forzar `appearance = "dark"` y evitar conflictos con Home Manager.
   originalStylixTheme = config.xdg.configFile."zed/themes/stylix.json".source;
 

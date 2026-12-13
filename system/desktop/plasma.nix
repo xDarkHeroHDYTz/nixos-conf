@@ -10,7 +10,7 @@
   services = {
     desktopManager.plasma6.enable = true;
     # Los hosts que inician Plasma directamente (ej. un selector de sesión estilo
-    # SteamOS) pueden habilitar SDDM normalmente; greetd sigue siendo el default.
+    # SteamOS) pueden habilitar SDDM normalmente; greetd sigue siendo el predeterminado.
     displayManager.sddm.enable = lib.mkDefault false;
   };
 
@@ -22,7 +22,7 @@
   programs.kde-pim.enable = false;
 
   # Plasma 6 activa Orca por defecto y con él speech-dispatcher, desactivado en
-  # system/services/system.nix. Aquí no se usa lector de pantalla.
+  # system/core/system.nix. Aquí no se usa lector de pantalla.
   services.orca.enable = false;
 
   environment.plasma6.excludePackages = with pkgs.kdePackages; [

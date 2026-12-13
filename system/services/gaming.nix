@@ -4,8 +4,8 @@
 }:
 
 {
-  # NT sync primitives (/dev/ntsync, 0666). Secure Boot está desactivado: el módulo
-  # sin firmar carga igual, no hacía falta desactivar nada.
+  # ntsync implementa las primitivas de sincronización NT (/dev/ntsync, 0666).
+  # Forma parte del kernel de CachyOS y se carga al inicio.
   boot.kernelModules = [ "ntsync" ];
 
   programs.gamemode = {

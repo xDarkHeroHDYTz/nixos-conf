@@ -45,7 +45,7 @@
     ../../system/services/searxng.nix
     ../../system/services/stylix.nix
     ../../system/services/virtualization.nix
-    # ../../system/services/wivrn.nix
+    # ../../system/services/xr.nix
   ];
 
   # Overlay de Artcraft (suite creativa) solo para PC/Laptop (no usado en Ally)

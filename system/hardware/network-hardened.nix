@@ -79,7 +79,7 @@
   };
 
   # Funciones fish de red para todos los usuarios gestionados por home-manager.
-  # El setup manual de WARP está documentado arriba.
+  # La configuración manual de WARP está documentada arriba.
   home-manager.sharedModules = [
     {
       programs.fish.functions = {

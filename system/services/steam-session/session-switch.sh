@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# steam-session-switch: helper privilegiado para cambiar entre Gaming Mode y
+# steam-session-switch: ayudante privilegiado para cambiar entre Gaming Mode y
 # Desktop Mode. Corre como root vía steamos-session-select@<target>.service.
 #
 # 1. Registra el modo pedido en /run (se limpia al arrancar, así Gaming Mode es
-#    siempre el default).
+#    siempre el predeterminado).
 # 2. Detiene la sesión actual y asegura que el compositor viejo libere DRM.
 # 3. Reinicia el display manager; su ExecStartPre reescribe el autologin de
 #    SDDM, así el usuario vuelve a entrar en el modo pedido.

@@ -3,7 +3,6 @@ _:
 {
   programs.mangohud = {
     enable = true;
-    # enableSessionWide = true;
     settings = {
       # --- GPU ---
       gpu_stats = true;
@@ -14,7 +13,6 @@ _:
 
       # --- VRAM ---
       vram = true;
-      # gpu_mem_temp = true;
       gpu_mem_clock = true;
 
       # --- CPU ---

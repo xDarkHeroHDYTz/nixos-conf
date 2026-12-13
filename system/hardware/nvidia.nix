@@ -53,18 +53,19 @@
 
   programs.gamemode.settings.gpu.nv_powermizer_mode = 1; # Fuerza el máximo rendimiento de la GPU dedicada solo al jugar.
 
-  # --- NVIDIA + virgl/Venus 3D acceleration setup ---
-  # Con drivers NVIDIA propietarios, SPICE + OpenGL (gl=on) falla con EGL_NOT_INITIALIZED
-  # CAUSA: NVIDIA no expone GBM/EGL compatible con SPICE GL directo.
+  # --- Aceleración 3D NVIDIA con virgl/Venus ---
+  # Con los drivers propietarios de NVIDIA, SPICE + OpenGL (gl=on) falla con EGL_NOT_INITIALIZED.
+  # Causa: NVIDIA no expone GBM/EGL compatible con SPICE GL directo.
   #
-  #   1. Host config (este archivo):
+  #   1. Configuración del host (este archivo):
   #      - virtualisation.libvirtd.qemu.verbatimConfig:
   #          seccomp_sandbox = 0          # necesario para virgl_render_server (Venus)
   #          cgroup_device_acl = [ ... ]  # /dev/nvidia* + /dev/dri/renderD*
-  #      - boot.kernelParams (en host config): amd_iommu=on iommu=pt
+  #      - boot.kernelParams (en la config del host): amd_iommu=on o intel_iommu=on
+  #        según CPU; iommu=pt siempre.
   #        (IOMMU obligatorio para que cgroup_device_acl aísle GPU/dri)
   #
-  #   2. VM XML (virt-manager → CPUs → XML):
+  #   2. XML de la VM (virt-manager → CPUs → XML):
   #      <graphics type="spice"><listen type="address" address="127.0.0.1"/></graphics>
   #      <graphics type="egl-headless"><gl rendernode="/dev/dri/renderD128"/></graphics>
   #      <video><model type="virtio" heads="1" primary="yes"><acceleration accel3d="yes"/></model></video>
@@ -76,7 +77,7 @@
   #      </qemu:commandline>
   #      (requiere xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" en <domain>)
   #
-  #   3. Windows guest drivers: virtio-win & vgpu3d
+  #   3. Controladores del Windows invitado: virtio-win y vgpu3d
   virtualisation.libvirtd.qemu.verbatimConfig = ''
     seccomp_sandbox = 0
     cgroup_device_acl = [

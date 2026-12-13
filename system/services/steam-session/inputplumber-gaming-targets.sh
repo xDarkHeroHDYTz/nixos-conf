@@ -7,7 +7,7 @@
 # puede tener cached el mando Xbox y no reconocer deck-uhid en gaming.
 #
 # Lee /run/steam-session si existe (cambio pendiente), si no asume gaming
-# (default de arranque en steam-session.nix: defaultSession = gamingSession).
+# (predeterminado de arranque en steam-session.nix: defaultSession = gamingSession).
 set -uo pipefail
 
 STATE_FILE="/run/steam-session"

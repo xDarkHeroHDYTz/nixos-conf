@@ -15,7 +15,6 @@ in
     settings = {
       input.keyboard.xkb = {
         layout = "latam";
-        # variant = "";
       };
 
       outputs = {

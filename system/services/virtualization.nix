@@ -121,7 +121,7 @@ in
     dnsmasq
     vulkan-tools
 
-    # El lanzador del menú debe usar el wrapper para levantar la red NAT.
+    # El lanzador del menú debe usar el envoltorio para levantar la red NAT.
     # Prioridad 1 para pisar el .desktop que instala el paquete virt-manager.
     (
       (pkgs.writeTextDir "share/applications/virt-manager.desktop" ''
@@ -145,7 +145,7 @@ in
 
     (writeScriptBin "virt-manager-net" ''
       #!/usr/bin/env bash
-      # Wrapper: inicia red default al abrir virt-manager, la detiene al cerrar.
+      # Envoltorio: inicia la red predeterminada al abrir virt-manager y la detiene al cerrar.
       # Uso: virt-manager-net [args...]  (en lugar de virt-manager)
       set -euo pipefail
 
@@ -159,7 +159,7 @@ in
       fi
 
       # Trap para limpiar al salir (SIGINT, SIGTERM, EXIT).
-      # Solo destruye si este wrapper la inició.
+      # Solo destruye si este envoltorio la inició.
       cleanup() {
         if [ "$started" -eq 1 ]; then
           virsh -c "$URI" net-destroy "$NET" >/dev/null 2>&1 || true

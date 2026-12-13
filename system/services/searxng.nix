@@ -6,20 +6,13 @@
 }:
 
 let
-  # secret_key determinística por hostname (build time)
+  # Clave determinística por hostname; no requiere un secreto cifrado.
   secretKey = lib.substring 0 43 (
     lib.hashString "sha256" ("searxng-salt-" + config.networking.hostName)
   );
-  # environmentFile para el servicio principal (searx)
   envFile = pkgs.writeText "searx-env" "SEARX_SECRET_KEY=${secretKey}\n";
 in
 {
-  # --- SERVICIO SEARXNG ---
-  # secret_key generada en build time (determinística por hostname).
-  # Se pasa via environmentFile (pkgs.writeText) para que envsubst la inyecte en settings.yml
-  # Workaround: el módulo searx no propaga EnvironmentFile a searx-init,
-  # inyectamos la variable directo en el unit file.
-
   services.searx = {
     enable = true;
     environmentFile = envFile;
@@ -38,6 +31,7 @@ in
     };
   };
 
-  # Workaround: inyectar SEARX_SECRET_KEY a searx-init para envsubst
+  # El módulo searx no propaga environmentFile a searx-init; se inyecta la
+  # clave en su unidad para que envsubst la resuelva al generar settings.yml.
   systemd.services.searx-init.environment.SEARX_SECRET_KEY = secretKey;
 }

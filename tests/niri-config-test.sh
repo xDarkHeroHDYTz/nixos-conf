@@ -5,7 +5,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 niri_config="$repo/home/niri/aesthetics.nix"
 host="${NIRI_HOST:-pc}"
-# Usuario principal desde la config NixOS (system.primaryUser), override con NIRI_USER
+# Usuario principal desde la config NixOS (host.primaryUser), override con NIRI_USER
 if [ -z "${NIRI_USER:-}" ]; then
   NIRI_USER=$(nix eval --raw "$repo#nixosConfigurations.${host}.config.host.primaryUser" 2>/dev/null || echo "lisandro")
 fi
@@ -26,7 +26,7 @@ else
   # devuelve directamente el string, sin construir ninguna derivación.
   config_file=$(mktemp)
   trap 'rm -f "$config_file"' EXIT
-  nix eval --raw "$repo#nixosConfigurations.pc.config.home-manager.users.${NIRI_USER}.programs.niri.finalConfig" > "$config_file"
+  nix eval --raw "$repo#nixosConfigurations.${host}.config.home-manager.users.${NIRI_USER}.programs.niri.finalConfig" > "$config_file"
 
   if [ ! -s "$config_file" ]; then
     echo "FAIL: could not obtain niri config.kdl from nix eval" >&2

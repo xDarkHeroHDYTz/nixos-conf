@@ -127,7 +127,7 @@ in
     };
   };
 
-  # --- OPEN GAMEPAD UI ---
+  # --- INTERFAZ DE OPEN GAMEPAD ---
   programs.opengamepadui = {
     enable = true;
     package = pkgs.opengamepadui;

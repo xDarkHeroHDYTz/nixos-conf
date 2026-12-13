@@ -4,7 +4,7 @@
 }:
 
 {
-  # WiVRn VR streaming service
+  # Servicio de transmisión VR WiVRn
   services.wivrn = {
     enable = true;
     openFirewall = true;
