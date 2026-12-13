@@ -178,8 +178,8 @@ in
       sddm = {
         enable = true;
         autoLogin = {
-          # Re-loguea automáticamente cuando termina una sesión. Esto es lo que hace
-          # el cambio seamless (sin greeter, sin teclado virtual).
+          # Re-loguea automáticamente si el usuario cierra la sesión manualmente.
+          # El cambio Gaming/Desktop explícito maneja el display manager aparte.
           relogin = true;
         };
       };

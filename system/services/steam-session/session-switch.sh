@@ -5,8 +5,8 @@
 # 1. Registra el modo pedido en /run (se limpia al arrancar, así Gaming Mode es
 #    siempre el predeterminado).
 # 2. Detiene la sesión actual y asegura que el compositor viejo libere DRM.
-# 3. Reinicia el display manager; su ExecStartPre reescribe el autologin de
-#    SDDM, así el usuario vuelve a entrar en el modo pedido.
+# 3. Detiene y vuelve a arrancar el display manager; su ExecStartPre reescribe
+#    el autologin de SDDM, así el usuario vuelve a entrar en el modo pedido.
 #
 # Argumentos: <target> <sddm-conf-script> <desktop-session> <gaming-session> <user>
 set -uo pipefail
@@ -72,13 +72,12 @@ elif [ "$lock_status" -ne 0 ]; then
 fi
 
 USER_UID="$(id -u "$USER_NAME")"
-RUNTIME_DIR="/run/user/${USER_UID}"
 
 log "Switch requested: ${TARGET} (${SESSION}) for ${USER_NAME}"
 
 # Recuerda la elección para el próximo arranque del display manager y actualiza
-# el override de autologin de SDDM ya mismo (SDDM puede re-loguear antes del
-# restart). El script SDDM lee este archivo, así que el valor nuevo debe
+# el override de autologin de SDDM ya mismo (SDDM puede re-loguear si el usuario
+# cierra la sesión). El script SDDM lee este archivo, así que el valor nuevo debe
 # escribirse primero; guardá el anterior para restaurarlo si el switch falla.
 PREV_STATE="$(cat "$STATE_FILE" 2>/dev/null || true)"
 printf '%s\n' "$TARGET" > "$STATE_FILE" || {
@@ -97,22 +96,19 @@ if [ -n "$CONF_SCRIPT" ]; then
   }
 fi
 
-# Primero detené los targets de usuario de Plasma: kwin/plasmashell viven en el
-# user manager, no en el scope de la sesión logind, así que terminar solo la
-# sesión los dejaría agarrando el dispositivo DRM.
-if [ -S "${RUNTIME_DIR}/bus" ]; then
-  log "Stopping Plasma user targets"
-  runuser -u "$USER_NAME" -- env \
-    XDG_RUNTIME_DIR="$RUNTIME_DIR" \
-    DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
-    systemctl --user stop plasma-workspace-wayland.target graphical-session.target \
-    >/dev/null 2>&1 || true
-fi
-
 # Termina la sesión gráfica (seat0) del usuario. Las sesiones SSH son otra
 # sesión y no se tocan.
 sid="$(loginctl list-sessions --no-legend 2>/dev/null |
   awk -v u="$USER_NAME" '$3 == u && $4 == "seat0" { print $1; exit }')"
+
+# Pará el display manager antes de terminar la sesión. Con Relogin=true, SDDM
+# arranca una sesión nueva en cuanto muere la vieja; si después reiniciáramos el
+# display manager, mataríamos esa sesión recién creada y KWin quedaría huérfano,
+# sin acceso a DRM/input.
+systemctl stop display-manager.service || {
+  log "ERROR: could not stop display-manager"
+  exit 1
+}
 
 # Solo tiene que irse el compositor del modo *viejo*. Apuntar solo a ese
 # (en vez de a todos los nombres de compositor) evita matar una sesión que SDDM
@@ -143,13 +139,21 @@ if [ "$TARGET" = "desktop" ]; then
   pkill -KILL -u "$USER_NAME" -x steamwebhelper >/dev/null 2>&1 || true
 fi
 
+# El user manager sobrevive a los cambios de sesión y conserva el entorno de
+# la sesión anterior (sin WAYLAND_DISPLAY/DISPLAY) y una sesión logind de tipo
+# "manager" sin seat. KWin y los servicios de Plasma arrancan desde ahí sin
+# acceso a DRM/input. Pararlo fuerza a que el próximo login cree un manager
+# limpio, como en un arranque normal.
+log "Stopping user manager for ${USER_NAME}"
+systemctl stop "user@${USER_UID}.service" || log "WARNING: could not stop user@${USER_UID}.service"
+
 set_input_plumber_targets "$TARGET"
 
-# Reinicia el display manager. ExecStartPre reescribe la sesión de autologin
-# de SDDM según /run/steam-session, y Relogin=true vuelve a loguear al usuario.
-log "Restarting display-manager for ${SESSION}"
-if ! systemctl restart display-manager.service; then
-  log "ERROR: could not restart display-manager; rolling back"
+# Arranca el display manager. ExecStartPre reescribe la sesión de autologin
+# de SDDM según /run/steam-session y Relogin=true vuelve a loguear al usuario.
+log "Starting display-manager for ${SESSION}"
+if ! systemctl start display-manager.service; then
+  log "ERROR: could not start display-manager; rolling back"
   if [ -n "$PREV_STATE" ]; then
     printf '%s\n' "$PREV_STATE" > "$STATE_FILE" || true
   else
@@ -159,13 +163,13 @@ if ! systemctl restart display-manager.service; then
     "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
       log "ERROR: could not restore SDDM session override"
   fi
-  # El mapping se cambió antes del restart; si la sesión anterior vuelve, el
+  # El mapping se cambió antes del arranque; si la sesión anterior vuelve, el
   # gamepad también tiene que volver a ese modo.
   set_input_plumber_targets "${PREV_STATE:-gaming}"
-  if systemctl restart display-manager.service; then
+  if systemctl start display-manager.service; then
     log "Switch to ${TARGET} failed; previous session restored"
   else
-    log "ERROR: could not restart display-manager after rollback"
+    log "ERROR: could not start display-manager after rollback"
   fi
   exit 1
 fi
