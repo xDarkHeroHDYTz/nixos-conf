@@ -73,7 +73,7 @@ in
           <fullname>Sony PlayStation 2</fullname>
           <path>%ROMPATH%/ps2</path>
           <extension>.bin .BIN .chd .CHD .ciso .CISO .cso .CSO .desktop .dump .DUMP .elf .ELF .gz .GZ .m3u .M3U .mdf .MDF .img .IMG .iso .ISO .isz .ISZ .ngr .NRG .zso .ZSO</extension>
-          <command label="PCSX2 (Standalone)">${pkgs.coreutils}/bin/env SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1 %EMULATOR_PCSX2% -batch %ROM%</command>
+          <command label="PCSX2 (Standalone)">export SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1; if [ -S "$XDG_RUNTIME_DIR/gamescope-0" ]; then export WAYLAND_DISPLAY=gamescope-0 QT_QPA_PLATFORM=wayland; fi; exec %EMULATOR_PCSX2% -batch %ROM%</command>
           <platform>ps2</platform>
           <theme>ps2</theme>
         </system>
