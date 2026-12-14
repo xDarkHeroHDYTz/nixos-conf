@@ -11,7 +11,10 @@
   audio.enable_overdrive = true;
   backdrop.enabled = true;
 
-  wallpaper.directory = "${inputs.self.outPath}/wallpapers";
+  wallpaper = {
+    default.path = config.stylix.image;
+    directory = "${inputs.self.outPath}/wallpapers";
+  };
 
   bar.default = {
     background_opacity = config.stylix.opacity.desktop;
