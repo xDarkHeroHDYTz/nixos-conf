@@ -107,35 +107,35 @@ in
         options.desc = "Buffer siguiente";
       }
 
-      # --- PESTAÑAS (tabpages reales de Vim) ---
+      # --- PESTAÑAS (buffers mostrados por bufferline) ---
       {
         mode = "n";
         key = "<leader>tn";
-        action = "<cmd>tabnew<CR>";
+        action = "<cmd>enew<CR>";
         options.desc = "Nueva pestaña";
       }
       {
         mode = "n";
         key = "<leader>tc";
-        action = "<cmd>tabclose<CR>";
+        action = "<cmd>bd<CR>";
         options.desc = "Cerrar pestaña";
       }
       {
         mode = "n";
         key = "<leader>tl";
-        action = "<cmd>tabnext<CR>";
+        action = "<cmd>BufferLineCycleNext<CR>";
         options.desc = "Pestaña siguiente";
       }
       {
         mode = "n";
         key = "<leader>th";
-        action = "<cmd>tabprev<CR>";
+        action = "<cmd>BufferLineCyclePrev<CR>";
         options.desc = "Pestaña anterior";
       }
       {
         mode = "n";
         key = "<leader>to";
-        action = "<cmd>tabonly<CR>";
+        action = "<cmd>BufferLineCloseOthers<CR>";
         options.desc = "Cerrar las demás pestañas";
       }
 
@@ -585,7 +585,11 @@ in
         enable = true;
         theme = "dashboard";
       };
-      bufferline.enable = true;
+      bufferline = {
+        enable = true;
+        # Sin el "!" de bufferline por defecto: no descartar buffers modificados.
+        settings.options.close_command = "bdelete %d";
+      };
       lualine.enable = true;
       noice.enable = true;
       notify.enable = true;
