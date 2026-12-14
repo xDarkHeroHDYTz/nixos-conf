@@ -7,6 +7,75 @@
 
 let
   terminal = config.home.sessionVariables.TERMINAL;
+  c = config.lib.stylix.colors.withHashtag;
+
+  # Cápsulas estilo Starship: fondo de color con texto legible y tapas
+  # redondeadas sobre el fondo del editor.
+  bar = bg: fg: {
+    inherit bg fg;
+  };
+  segments = {
+    a = bar c.base0D c.base06;
+    b = bar c.base0E c.base06;
+    c = bar c.base00 c.base05;
+    x = bar c.base0B c.base00;
+    y = bar c.base0A c.base00;
+    z = bar c.base0C c.base07;
+  };
+  lualineTheme = {
+    normal = segments;
+    insert = segments;
+    visual = segments;
+    replace = segments;
+    command = segments;
+    terminal = segments;
+    inactive = {
+      a = bar c.base02 c.base04;
+      b = bar c.base02 c.base04;
+      c = bar c.base00 c.base04;
+      x = bar c.base02 c.base04;
+      y = bar c.base02 c.base04;
+      z = bar c.base02 c.base04;
+    };
+  };
+
+  # Cada sección se envuelve en dos componentes que solo dibujan las tapas.
+  # `last` quita el separador sobrante antes de la tapa derecha.
+  noSeparator = {
+    left = "";
+    right = "";
+  };
+  cap = glyph: color: {
+    __unkeyed-1.__raw = "function() return '' end";
+    fmt.__raw = "function() return '%#LualineCap${color}#${glyph}' end";
+    padding = 0;
+    separator = noSeparator;
+  };
+  capWhen =
+    condition: glyph: color:
+    (cap glyph color)
+    // {
+      cond.__raw = "function() return ${condition} end";
+    };
+  capsuleWhen =
+    condition: color: components:
+    [
+      (capWhen condition "" color)
+    ]
+    ++ components
+    ++ [
+      (capWhen condition "" color)
+    ];
+  capsule = color: components: capsuleWhen "true" color components;
+  last =
+    component:
+    if builtins.isString component then
+      {
+        __unkeyed-1 = component;
+        separator = noSeparator;
+      }
+    else
+      component // { separator = noSeparator; };
 in
 {
   imports = [ inputs.nixvim.homeModules.nixvim ];
@@ -21,6 +90,35 @@ in
     globals = {
       mapleader = " ";
       maplocalleader = " ";
+    };
+
+    # Tapas de las cápsulas: el glifo se pinta del color del segmento sobre
+    # el fondo del editor.
+    highlight = {
+      LualineCapMode = {
+        fg = c.base0D;
+        bg = c.base00;
+      };
+      LualineCapBranch = {
+        fg = c.base0E;
+        bg = c.base00;
+      };
+      LualineCapFile = {
+        fg = c.base02;
+        bg = c.base00;
+      };
+      LualineCapFileType = {
+        fg = c.base0B;
+        bg = c.base00;
+      };
+      LualineCapProgress = {
+        fg = c.base0A;
+        bg = c.base00;
+      };
+      LualineCapLocation = {
+        fg = c.base0C;
+        bg = c.base00;
+      };
     };
 
     # Atajos de teclado
@@ -590,7 +688,111 @@ in
         # Sin el "!" de bufferline por defecto: no descartar buffers modificados.
         settings.options.close_command = "bdelete %d";
       };
-      lualine.enable = true;
+      lualine = {
+        enable = true;
+        settings = {
+          options = {
+            theme = lualineTheme;
+            # Las tapas las dibujan componentes aparte; lualine no agrega
+            # separadores automáticos.
+            section_separators = {
+              left = "";
+              right = "";
+            };
+            component_separators = {
+              left = "";
+              right = "";
+            };
+            padding = 0;
+          };
+          sections = {
+            lualine_a = capsule "Mode" [
+              (last {
+                __unkeyed-1 = "mode";
+                padding = 0;
+              })
+            ];
+            lualine_b = capsuleWhen "vim.b.gitsigns_status_dict ~= nil" "Branch" [
+              {
+                __unkeyed-1 = "branch";
+                icons_enabled = false;
+                separator = noSeparator;
+                padding = 0;
+                fmt.__raw = ''
+                  function(text)
+                    if text == "" then return "" end
+                    local gs = vim.b.gitsigns_status_dict
+                    local has_diff = gs and ((gs.added or 0) + (gs.changed or 0) + (gs.removed or 0) > 0)
+                    return " " .. text .. (has_diff and "  " or "")
+                  end
+                '';
+              }
+              (last {
+                __unkeyed-1 = "diff";
+                colored = false;
+                padding = 0;
+              })
+            ];
+            lualine_c = capsule "File" [
+              (last {
+                __unkeyed-1 = "filename";
+                path = 1;
+                color = bar c.base02 c.base06;
+                padding = 0;
+                symbols = {
+                  modified = "●";
+                  readonly = "";
+                  unnamed = "[Sin nombre]";
+                  newfile = "[Nuevo]";
+                };
+              })
+            ];
+            lualine_x = capsuleWhen "vim.bo.filetype ~= '' or #vim.diagnostic.get(0) > 0" "FileType" [
+              {
+                __unkeyed-1 = "diagnostics";
+                colored = false;
+                separator = noSeparator;
+                padding = 0;
+                fmt.__raw = ''
+                  function(text)
+                    if text == "" then
+                      return ""
+                    end
+                    return text .. (vim.bo.filetype ~= "" and " " or "")
+                  end
+                '';
+              }
+              (last {
+                __unkeyed-1 = "filetype";
+                colored = false;
+                icons_enabled = false;
+                padding = 0;
+              })
+            ];
+            lualine_y = capsule "Progress" [
+              (last {
+                __unkeyed-1 = "progress";
+                padding = 0;
+              })
+            ];
+            lualine_z = capsule "Location" [
+              (last {
+                __unkeyed-1 = "location";
+                padding = 0;
+                fmt.__raw = "function(text) return vim.trim(text) end";
+              })
+            ];
+          };
+          inactive_sections = {
+            lualine_a = [ ];
+            lualine_b = [ ];
+            lualine_c = [ "filename" ];
+            lualine_x = [ "location" ];
+            lualine_y = [ ];
+            lualine_z = [ ];
+          };
+        };
+      };
       noice.enable = true;
       notify.enable = true;
 
