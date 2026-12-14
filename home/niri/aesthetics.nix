@@ -33,10 +33,10 @@ in
     window-rules = [
       {
         geometry-corner-radius = {
-          top-left = 20.0;
-          top-right = 20.0;
-          bottom-left = 20.0;
-          bottom-right = 20.0;
+          top-left = 12.0;
+          top-right = 12.0;
+          bottom-left = 12.0;
+          bottom-right = 12.0;
         };
         clip-to-geometry = true;
       }
@@ -72,7 +72,17 @@ in
         proportion = 0.5;
       };
       background-color = "transparent";
-      shadow.enable = true;
+      shadow = {
+        enable = true;
+        softness = 24;
+        spread = 2;
+        offset = {
+          x = 0;
+          y = 4;
+        };
+        color = "#00000059";
+        inactive-color = "#00000033";
+      };
 
       tab-indicator = {
         enable = true;
@@ -81,28 +91,15 @@ in
         length = {
           total-proportion = 0.75;
         };
-        width = 5;
-        active = {
-          gradient = {
-            from = "${c.base0D}";
-            to = "${c.base0C}";
-            angle = 45;
-          };
-        };
-        inactive = {
-          color = "${c.base02}B0";
-        };
+        width = 4;
+        active.color = "${c.base0D}";
+        inactive.color = "${c.base03}99";
       };
 
       focus-ring = {
         enable = true;
         width = 2;
-        active.gradient = {
-          from = "${c.base0D}a0";
-          to = "${c.base0C}20";
-          angle = 45;
-          relative-to = "workspace-view";
-        };
+        active.color = "${c.base0D}e6";
         inactive.color = "${c.base01}50";
       };
     };

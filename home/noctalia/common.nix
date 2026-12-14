@@ -14,7 +14,7 @@
   wallpaper.directory = "${inputs.self.outPath}/wallpapers";
 
   bar.default = {
-    background_opacity = 0.85;
+    background_opacity = config.stylix.opacity.desktop;
     capsule_fill = "surface";
     capsule_padding = 10.0;
     center = [
@@ -131,7 +131,6 @@
     screen_time_enabled = true;
     avatar_path = "${config.home.homeDirectory}/.face";
     screenshot.directory = "${config.home.homeDirectory}/Imágenes/Capturas de pantalla";
-    settings_window_translucent = true;
     launcher = {
       categories = false;
       compact = true;

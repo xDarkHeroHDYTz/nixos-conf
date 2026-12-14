@@ -15,6 +15,7 @@ in
       enable = true;
       enableFishIntegration = true;
       settings = {
+        background-blur = true;
         command = "${pkgs.fish}/bin/fish --login";
         gtk-single-instance = true;
         keybind = [
