@@ -28,11 +28,8 @@ let
     "-r"
     "120"
     "--adaptive-sync"
-    # El scan-out directo evita la gestión de color de gamescope. Cargar cualquier
-    # efecto ReShade fuerza la composición, lo que permite aplicar el LUT nativo
-    # de modo nocturno; este shader en sí no hace nada.
-    "--reshade-effect"
-    "night-mode.fx"
+    # Sin ReShade se conserva el scan-out directo (menos GPU y consumo).
+    # A cambio, Steam no puede aplicar el LUT del modo nocturno.
   ];
 
   gamescopeEnv = {
