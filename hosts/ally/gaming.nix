@@ -42,10 +42,6 @@ let
     VKD3D_SWAPCHAIN_LATENCY_FRAMES = "3";
     WINEDLLOVERRIDES = "dxgi=n";
     vk_xwayland_wait_ready = "false";
-    GAMESCOPE_DISABLE_ASYNC_FLIPS = "1";
-    # Específico de AMD
-    RADV_PERFTEST = "aco,nggc,rbplus,rt,sqtt";
-    AMD_DEBUG = "nodcc,nodma";
     # MANGOHUD_CONFIGFILE queda sin definir a propósito: gamescope crea una
     # config temporal escribible que Steam reescribe para mostrar/ocultar el overlay del QAM.
   };
