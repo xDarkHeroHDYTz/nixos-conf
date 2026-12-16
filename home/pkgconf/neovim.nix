@@ -9,18 +9,20 @@ let
   terminal = config.home.sessionVariables.TERMINAL;
   c = config.lib.stylix.colors.withHashtag;
 
-  # Cápsulas estilo Starship: fondo de color con texto legible y tapas
-  # redondeadas sobre el fondo del editor.
-  bar = bg: fg: {
-    inherit bg fg;
+  # Cápsulas estilo Starship: el tema usa fondo del editor (base00) en todas
+  # las secciones; cada cápsula pone su color via `color` en sus componentes.
+  # El argumento se ignora; solo sirve para que el tema tenga la forma correcta.
+  bar = _: {
+    bg = c.base00;
+    fg = c.base00;
   };
   segments = {
-    a = bar c.base0D c.base06;
-    b = bar c.base0E c.base06;
-    c = bar c.base00 c.base05;
-    x = bar c.base0B c.base00;
-    y = bar c.base0A c.base00;
-    z = bar c.base0C c.base07;
+    a = bar c.base0D;
+    b = bar c.base0E;
+    c = bar c.base0B;
+    x = bar c.base0A;
+    y = bar c.base0C;
+    z = bar c.base0D;
   };
   lualineTheme = {
     normal = segments;
@@ -30,12 +32,12 @@ let
     command = segments;
     terminal = segments;
     inactive = {
-      a = bar c.base02 c.base04;
-      b = bar c.base02 c.base04;
-      c = bar c.base00 c.base04;
-      x = bar c.base02 c.base04;
-      y = bar c.base02 c.base04;
-      z = bar c.base02 c.base04;
+      a = bar c.base02;
+      b = bar c.base02;
+      c = bar c.base02;
+      x = bar c.base02;
+      y = bar c.base02;
+      z = bar c.base02;
     };
   };
 
@@ -93,7 +95,7 @@ in
     };
 
     # Tapas de las cápsulas: el glifo se pinta del color del segmento sobre
-    # el fondo del editor.
+    # el fondo del editor. Cada tapa coincide con el fondo de su segmento.
     highlight = {
       LualineCapMode = {
         fg = c.base0D;
@@ -104,19 +106,19 @@ in
         bg = c.base00;
       };
       LualineCapFile = {
-        fg = c.base02;
-        bg = c.base00;
-      };
-      LualineCapFileType = {
         fg = c.base0B;
         bg = c.base00;
       };
-      LualineCapProgress = {
+      LualineCapFileType = {
         fg = c.base0A;
         bg = c.base00;
       };
-      LualineCapLocation = {
+      LualineCapProgress = {
         fg = c.base0C;
+        bg = c.base00;
+      };
+      LualineCapLocation = {
+        fg = c.base0D;
         bg = c.base00;
       };
     };
@@ -700,8 +702,8 @@ in
               right = "";
             };
             component_separators = {
-              left = "";
-              right = "";
+              left = "";
+              right = "";
             };
             padding = 0;
           };
@@ -709,18 +711,20 @@ in
             lualine_a = capsule "Mode" [
               (last {
                 __unkeyed-1 = "mode";
+                color = { fg = c.base00; bg = c.base0D; };
                 padding = 0;
               })
             ];
-            lualine_b = capsuleWhen "vim.b.gitsigns_status_dict ~= nil" "Branch" [
+            lualine_b = capsule "Branch" [
               {
                 __unkeyed-1 = "branch";
                 icons_enabled = false;
                 separator = noSeparator;
                 padding = 0;
+                color = { fg = c.base00; bg = c.base0E; };
                 fmt.__raw = ''
                   function(text)
-                    if text == "" then return "" end
+                    if text == "" then return " " end
                     local gs = vim.b.gitsigns_status_dict
                     local has_diff = gs and ((gs.added or 0) + (gs.changed or 0) + (gs.removed or 0) > 0)
                     return " " .. text .. (has_diff and "  " or "")
@@ -730,6 +734,7 @@ in
               (last {
                 __unkeyed-1 = "diff";
                 colored = false;
+                color = { fg = c.base00; bg = c.base0E; };
                 padding = 0;
               })
             ];
@@ -737,7 +742,7 @@ in
               (last {
                 __unkeyed-1 = "filename";
                 path = 1;
-                color = bar c.base02 c.base06;
+                color = { fg = c.base00; bg = c.base0B; };
                 padding = 0;
                 symbols = {
                   modified = "●";
@@ -753,6 +758,7 @@ in
                 colored = false;
                 separator = noSeparator;
                 padding = 0;
+                color = { fg = c.base00; bg = c.base0A; };
                 fmt.__raw = ''
                   function(text)
                     if text == "" then
@@ -766,18 +772,21 @@ in
                 __unkeyed-1 = "filetype";
                 colored = false;
                 icons_enabled = false;
+                color = { fg = c.base00; bg = c.base0A; };
                 padding = 0;
               })
             ];
             lualine_y = capsule "Progress" [
               (last {
                 __unkeyed-1 = "progress";
+                color = { fg = c.base00; bg = c.base0C; };
                 padding = 0;
               })
             ];
             lualine_z = capsule "Location" [
               (last {
                 __unkeyed-1 = "location";
+                color = { fg = c.base00; bg = c.base0D; };
                 padding = 0;
                 fmt.__raw = "function(text) return vim.trim(text) end";
               })
