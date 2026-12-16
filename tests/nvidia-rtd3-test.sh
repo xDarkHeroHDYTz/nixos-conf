@@ -70,6 +70,19 @@ if grep -Fq 'rmmod' "$tmp/calls"; then
   exit 1
 fi
 
+# Si bind falla tras unbind, se recargan los módulos y el script falla.
+reset_case
+mkdir -p "$tmp/sys/module/nvidia" "$tmp/sys/module/nvidia_drm"
+mkdir -p "$tmp/proc/driver/nvidia/gpus/0000:01:00.0"
+printf 'Runtime D3 status: Disabled by default\n' > "$tmp/proc/driver/nvidia/gpus/0000:01:00.0/power"
+ln -s /dev/full "$tmp/sys/bus/pci/drivers/nvidia/bind"
+if run_script; then
+  echo "FAIL: el script debe fallar si bind falla" >&2
+  exit 1
+fi
+[ "$(cat "$tmp/sys/bus/pci/drivers/nvidia/unbind")" = "0000:01:00.0" ]
+grep -Fq 'modprobe -a nvidia_drm' "$tmp/calls"
+
 # Si rmmod falla, no se debe desvincular la GPU.
 reset_case
 mkdir -p "$tmp/sys/module/nvidia" "$tmp/sys/module/nvidia_drm"

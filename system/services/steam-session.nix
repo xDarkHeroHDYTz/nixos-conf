@@ -72,6 +72,7 @@ let
     [D-BUS Service]
     Name=com.steampowered.SteamOSManager1
     Exec=${steamosManagerStub} --session
+    SystemdService=steamos-manager-stub.service
   '';
 
   steamosManagerStubDbus = pkgs.runCommand "steamos-manager-stub-dbus" { } ''
@@ -226,6 +227,8 @@ in
           return;
         var unit = action.lookup("unit");
         if (!unit)
+          return;
+        if (action.lookup("verb") != "start")
           return;
         if (subject.user == "${cfg.user}" &&
             (unit == "steamos-session-select@desktop.service" ||

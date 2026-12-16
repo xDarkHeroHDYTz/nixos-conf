@@ -813,7 +813,10 @@ in
 
       # Autocompletado, formateo y LSP
       blink-cmp.enable = true;
-      conform-nvim.enable = true;
+      conform-nvim = {
+        enable = true;
+        settings.default_format_opts.lsp_format = "fallback";
+      };
       lazydev.enable = true;
       lsp = {
         enable = true;

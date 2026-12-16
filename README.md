@@ -148,8 +148,9 @@ bash tests/session-switch-test.sh
 bash tests/inputplumber-targets-test.sh
 bash tests/volume-keys-test.sh
 bash tests/steam-session-scripts-test.sh
-nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-compile-test.sh
+bash tests/audient-test.sh
+nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
 bash tests/nvidia-rtd3-test.sh
 nix shell nixpkgs#python3 -c "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh

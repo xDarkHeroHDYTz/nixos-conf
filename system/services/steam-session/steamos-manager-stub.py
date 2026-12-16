@@ -122,12 +122,12 @@ def request_switch(target):
         return
     log(f"requesting session switch to {target}")
     unit = f"steamos-session-select@{target}.service"
-    subprocess.Popen(
+    subprocess.run(
         [SYSTEMCTL, "--no-block", "start", unit],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
-        start_new_session=True,
-        close_fds=True,
+        check=False,
+        timeout=30,
     )
 
 
@@ -384,16 +384,40 @@ class SteamOSManager(dbus.service.Object):
             signature="sv",
         )
 
+    def _set_default_desktop_session(self, session):
+        session = str(session)
+        if session not in DESKTOP_SESSIONS:
+            log(f"invalid default desktop session {session!r}, ignoring")
+            return
+        self._default_desktop_session = session
+        log(f"DefaultDesktopSession set to {session}")
+        self.PropertiesChanged(
+            SM_IFACE,
+            {"DefaultDesktopSession": dbus.String(session)},
+            []
+        )
+
+    def _set_default_login_mode(self, mode):
+        mode = str(mode)
+        if mode not in ("game", "desktop"):
+            log(f"invalid default login mode {mode!r}, ignoring")
+            return
+        self._default_login_mode = mode
+        log(f"DefaultLoginMode set to {mode}")
+        self.PropertiesChanged(
+            SM_IFACE,
+            {"DefaultLoginMode": dbus.String(mode)},
+            []
+        )
+
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ssv", out_signature="", sender_keyword="sender")
     def Set(self, interface, name, value, sender=None):
         log(f"Set({interface or '*'}, {name})")
         if name == "DefaultDesktopSession" and interface in (SM_IFACE, ""):
-            self._default_desktop_session = str(value)
-            log(f"DefaultDesktopSession set to {self._default_desktop_session}")
+            self._set_default_desktop_session(value)
             return
         if name == "DefaultLoginMode" and interface in (SM_IFACE, ""):
-            self._default_login_mode = str(value)
-            log(f"DefaultLoginMode set to {self._default_login_mode}")
+            self._set_default_login_mode(value)
             return
         if name == "PerformanceProfile" and interface in (PP_IFACE, ""):
             self.SetPerformanceProfile(str(value), sender)
@@ -449,8 +473,8 @@ class SteamOSManager(dbus.service.Object):
 
     @dbus.service.method(SM_IFACE, in_signature="s", out_signature="")
     def SetDefaultDesktopSession(self, session):
-        self._default_desktop_session = str(session)
         log(f"SetDefaultDesktopSession({session!r})")
+        self._set_default_desktop_session(session)
 
     @dbus.service.method(SM_IFACE, in_signature="", out_signature="as")
     def GetDesktopSessions(self):

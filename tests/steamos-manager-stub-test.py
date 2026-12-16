@@ -309,6 +309,38 @@ check(
     "out-of-range ColorTemperature must be ignored",
 )
 
+# DefaultDesktopSession/DefaultLoginMode validan y emiten PropertiesChanged.
+signals.clear()
+manager._default_desktop_session = stub.DESKTOP_SESSIONS[0]
+stub.SteamOSManager.Set(manager, stub.SM_IFACE, "DefaultDesktopSession", "bogus")
+check(
+    manager._default_desktop_session == stub.DESKTOP_SESSIONS[0],
+    "invalid DefaultDesktopSession must be ignored",
+)
+check(signals == [], "invalid DefaultDesktopSession must not emit a signal")
+stub.SteamOSManager.Set(manager, stub.SM_IFACE, "DefaultDesktopSession", stub.DESKTOP_SESSIONS[0])
+check(
+    len(signals) == 1 and "DefaultDesktopSession" in signals[0][1],
+    "valid DefaultDesktopSession should emit PropertiesChanged",
+)
+signals.clear()
+stub.SteamOSManager.SetDefaultDesktopSession(manager, "bogus")
+check(
+    manager._default_desktop_session == stub.DESKTOP_SESSIONS[0],
+    "SetDefaultDesktopSession must reject invalid sessions",
+)
+check(signals == [], "invalid SetDefaultDesktopSession must not emit a signal")
+manager._default_login_mode = "game"
+stub.SteamOSManager.Set(manager, stub.SM_IFACE, "DefaultLoginMode", "bogus")
+check(manager._default_login_mode == "game", "invalid DefaultLoginMode must be ignored")
+check(signals == [], "invalid DefaultLoginMode must not emit a signal")
+stub.SteamOSManager.Set(manager, stub.SM_IFACE, "DefaultLoginMode", "desktop")
+check(manager._default_login_mode == "desktop", "valid DefaultLoginMode should be stored")
+check(
+    len(signals) == 1 and "DefaultLoginMode" in signals[0][1],
+    "valid DefaultLoginMode should emit PropertiesChanged",
+)
+
 # Properties.Set PerformanceProfile debe pasar por polkit igual que el método.
 manager._session_bus = False
 with patch.object(manager, "_authorized", return_value=False) as auth:
@@ -359,12 +391,12 @@ check(stub.PPD_TO_STEAMOS["performance"] == "performance", "performance mapping"
 check(stub.STEAMOS_TO_PPD["low-power"] == "power-saver", "low-power reverse mapping")
 
 # Un target desconocido no debe iniciar una unit; uno conocido sí.
-with patch.object(stub.subprocess, "Popen") as popen:
+with patch.object(stub.subprocess, "run") as run:
     stub.request_switch("bogus")
-    popen.assert_not_called()
+    run.assert_not_called()
     stub.request_switch("desktop")
-    popen.assert_called_once()
-    argv = popen.call_args.args[0]
+    run.assert_called_once()
+    argv = run.call_args.args[0]
     expected = [
         stub.SYSTEMCTL,
         "--no-block",
@@ -372,6 +404,7 @@ with patch.object(stub.subprocess, "Popen") as popen:
         "steamos-session-select@desktop.service",
     ]
     check(argv == expected, f"request_switch argv: {argv!r}")
+    check(run.call_args.kwargs.get("check") is False, "request_switch should not raise")
 
 stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())

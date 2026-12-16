@@ -42,11 +42,26 @@ if [ "${#mods[@]}" -gt 0 ]; then
   rmmod "${mods[@]}" || exit 1
 fi
 
+failed=0
+rebind_failed=""
 for bdf in "${gpus[@]}"; do
-  echo "$bdf" > "$SYS_ROOT/bus/pci/drivers/nvidia/unbind" || exit 1
-  echo "$bdf" > "$SYS_ROOT/bus/pci/drivers/nvidia/bind" || exit 1
+  if ! echo "$bdf" > "$SYS_ROOT/bus/pci/drivers/nvidia/unbind"; then
+    failed=1
+    break
+  fi
+  if ! echo "$bdf" > "$SYS_ROOT/bus/pci/drivers/nvidia/bind"; then
+    rebind_failed="$bdf"
+    break
+  fi
 done
 
 if [ "${#mods[@]}" -gt 0 ]; then
-  modprobe -a "${mods[@]}" || exit 1
+  modprobe -a "${mods[@]}" || failed=1
 fi
+
+if [ -n "$rebind_failed" ]; then
+  echo "$rebind_failed" > "$SYS_ROOT/bus/pci/drivers/nvidia/bind" 2>/dev/null || true
+  echo "ERROR: no se pudo re-vincular la GPU $rebind_failed" >&2
+  exit 1
+fi
+exit "$failed"

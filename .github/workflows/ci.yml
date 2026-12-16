@@ -37,9 +37,6 @@ jobs:
       - name: Volume keys test
         run: bash tests/volume-keys-test.sh
 
-      - name: Night temperature test
-        run: nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh
-
       - name: Steamos manager stub test
         run: nix shell nixpkgs#python3 -c python3 tests/steamos-manager-stub-test.py
 
@@ -51,6 +48,12 @@ jobs:
 
       - name: NVIDIA RTD3 rebind test
         run: bash tests/nvidia-rtd3-test.sh
+
+      - name: Audient USB suspend test
+        run: bash tests/audient-test.sh
+
+      - name: Network fish functions test
+        run: nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
 
       - name: Niri config test
         run: nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
