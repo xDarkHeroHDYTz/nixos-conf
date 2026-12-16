@@ -170,6 +170,16 @@ in
     package = inputplumber;
   };
 
+  # InputPlumber captura fuentes evdev mientras udev aún procesa eventos de
+  # arranque; dos escaneos superpuestos hacen fallar EVIOCGRAB con EBUSY y Steam
+  # se queda sin botones hasta reiniciar el servicio. Esperar a udev y arrancar
+  # antes que SDDM evita la carrera.
+  systemd.services.inputplumber = {
+    after = [ "systemd-udev-trigger.service" ];
+    before = [ "display-manager.service" ];
+    serviceConfig.ExecStartPre = "${config.systemd.package}/bin/udevadm settle --timeout=30";
+  };
+
   # Configura los targets de InputPlumber al arrancar.
   # session-switch.sh solo lo hace durante cambios de sesión, no en el boot.
   # Al reiniciar desde desktop mode, InputPlumber inicia sin targets gaming y
@@ -179,6 +189,7 @@ in
     wantedBy = [ "display-manager.service" ];
     after = [ "inputplumber.service" ];
     requires = [ "inputplumber.service" ];
+    before = [ "display-manager.service" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${pkgs.bash}/bin/bash ${./inputplumber-gaming-targets.sh}";
