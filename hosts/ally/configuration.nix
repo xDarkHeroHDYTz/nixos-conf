@@ -116,7 +116,6 @@ in
   boot.kernelParams = [
     "mem_sleep_default=deep"
     "amd_pstate=active"
-    "amdgpu.dcdebugmask=0x10"
     "amdgpu.vm_fragment_size=9"
     # Control de brillo para GPU AMD
     "amdgpu.backlight=0"
