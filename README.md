@@ -94,18 +94,13 @@ cat /sys/kernel/security/lockdown     # [integrity]
 cat /sys/kernel/security/lsm          # landlock,lockdown,yama,integrity,bpf
 ```
 
-### Flatpak Epic Games Launcher
+### Epic Games Launcher
 
-El launcher nativo se autoactualiza y falla en NixOS; se usa el Flatpak:
+En PC se empaqueta el `.deb` oficial 0.136.1 y se envuelve con el runtime de
+Steam para GE-Proton (`system/services/epic-games.nix`). No usa Flatpak ni el
+launcher nativo sin envolver, porque se autoactualiza y falla en NixOS.
 
-```nix
-services.flatpak.packages = [ "com.epicgames.launcher" ];
-services.flatpak.overrides = {
-  "com.epicgames.launcher".Context.filesystems = [ "/home/lisandro/Games" ];
-};
-```
-
-Sin el override de `filesystems` el sandbox reporta ~15 GB (tmpfs) en vez del disco real.
+Flatpak solo instala `org.vinegarhq.Sober` para Roblox (`system/services/flatpak.nix`).
 
 ### Asistente EAC (si Fortnite no arranca)
 
@@ -150,6 +145,7 @@ nh os switch  # Con nh: diff + limpieza generaciones
 
 ```bash
 bash tests/session-switch-test.sh
+bash tests/inputplumber-targets-test.sh
 bash tests/volume-keys-test.sh
 bash tests/steam-session-scripts-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-temperature-test.sh

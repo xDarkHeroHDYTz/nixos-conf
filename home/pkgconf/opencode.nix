@@ -19,6 +19,16 @@ let
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
     exec filmcraft --control 7879 "$@"
   '';
+
+  # geckodriver valida el binario con `--version` y espera "Mozilla Firefox".
+  # LibreWolf responde "LibreWolf ..."; se reescribe solo esa consulta.
+  firefoxMcpBinary = pkgs.writeShellScript "librewolf-firefox-mcp" ''
+    if [ "''${1:-}" = "--version" ]; then
+      ${lib.getExe pkgs.librewolf} --version | ${pkgs.gnused}/bin/sed 's/^LibreWolf/Mozilla Firefox/'
+      exit 0
+    fi
+    exec ${lib.getExe pkgs.librewolf} "$@"
+  '';
 in
 {
   home.packages = with pkgs; [ rtk ]; # Dependencia de "opencode-rtk-plugin"
@@ -117,6 +127,21 @@ in
             # mcp-searxng solo necesita SEARXNG_URL; no usa el secret_key de SearXNG.
             SEARXNG_URL = "http://127.0.0.1:8888";
           };
+        };
+
+        # LibreWolf real para sitios con sesión o JavaScript. Usa un perfil
+        # aparte en ~/.firefox-mcp; no toca el perfil normal. Desactivado por
+        # defecto porque consume tokens y abre una ventana.
+        # shortcut: npx descarga @mozilla/firefox-mcp y sus dependencias en
+        # runtime; empaquetar con buildNpmPackage cuando moleste.
+        firefox = {
+          type = "local";
+          enabled = false;
+          command = [
+            "${pkgs.bash}/bin/bash"
+            "-c"
+            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y @mozilla/firefox-mcp@0.11.2 --firefoxPath "${firefoxMcpBinary}" --autoProfile --toolPreset slim''
+          ];
         };
 
         # Obsidian Local REST API (plugin). El token va en un archivo de
@@ -333,7 +358,7 @@ in
     # Capacidades y herramientas
     - **Nix:** `nix run nixpkgs#<pkg> -- <args>`, `nix shell nixpkgs#<pkg> -c <cmd>`, `nix develop`. Buscar: `nix search nixpkgs <query>`. Validar: `nix flake check`, `nix build`, `nix eval`, `nix fmt`. Instalaciones permanentes solo vía `.nix`; nunca `nix-env`.
     - **Sistema:** `systemctl`, `journalctl`, `ss`, `ps`, `ip`, `lsblk`, `lspci`, `lsusb`, `free`, `df`, `nvidia-smi`, `ollama ps`. Portapapeles: `wl-paste`/`wl-copy`. Usar `bash -c` para sintaxis que no sea de Fish.
-    - **MCP y búsqueda:** Preferir MCP sobre GUI. Usar **SearXNG** local (`mcp.searxng` en `http://127.0.0.1:8888`) para búsquedas web, documentación actualizada y verificación de opciones/paquetes de NixOS. Si falla un puente MCP, revisar las funciones `*-ctrl`, verificar el servicio local (`systemctl status searxng`) o avisar al usuario.
+    - **MCP y búsqueda:** Preferir MCP sobre GUI. Usar **SearXNG** local (`mcp.searxng` en `http://127.0.0.1:8888`) para búsquedas web, documentación actualizada y verificación de opciones/paquetes de NixOS. Si falla un puente MCP, revisar las funciones `*-ctrl`, verificar el servicio local (`systemctl status searx`) o avisar al usuario.
 
     # Seguridad y criterios
     - `/nix/store` y los archivos `/etc` generados por Nix son inmutables: editar solo `.nix`. Nunca leer, imprimir ni exponer secretos (`/run/secrets/`).

@@ -10,7 +10,7 @@
 # (default de arranque en steam-session.nix: defaultSession = gamingSession).
 set -uo pipefail
 
-STATE_FILE="/run/steam-session"
+STATE_FILE="${STATE_FILE:-/run/steam-session}"
 
 if [ -f "$STATE_FILE" ]; then
   TARGET="$(cat "$STATE_FILE")"
@@ -23,8 +23,20 @@ case "$TARGET" in
   *) targets=(deck-uhid mouse keyboard) ;;
 esac
 
-busctl call org.shadowblip.InputPlumber \
-  /org/shadowblip/InputPlumber/CompositeDevice0 \
-  org.shadowblip.Input.CompositeDevice SetTargetDevices as \
-  "${#targets[@]}" "${targets[@]}" \
-  || true
+# systemd solo garantiza que inputplumber.service arrancó; el objeto D-Bus
+# CompositeDevice0 puede aparecer un poco después. Reintentar evita que un
+# arranque lento deje los targets por defecto y Steam no vea deck-uhid.
+for attempt in $(seq 1 30); do
+  if busctl call org.shadowblip.InputPlumber \
+    /org/shadowblip/InputPlumber/CompositeDevice0 \
+    org.shadowblip.Input.CompositeDevice SetTargetDevices as \
+    "${#targets[@]}" "${targets[@]}"; then
+    exit 0
+  fi
+  if [ "$attempt" -lt 30 ]; then
+    sleep 1
+  fi
+done
+
+echo "inputplumber-gaming-targets: CompositeDevice0 not ready after 30s" >&2
+exit 1

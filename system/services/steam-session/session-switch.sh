@@ -107,6 +107,15 @@ sid="$(loginctl list-sessions --no-legend 2>/dev/null |
 # sin acceso a DRM/input.
 systemctl stop display-manager.service || {
   log "ERROR: could not stop display-manager"
+  if [ -n "$PREV_STATE" ]; then
+    printf '%s\n' "$PREV_STATE" > "$STATE_FILE" || true
+  else
+    rm -f "$STATE_FILE"
+  fi
+  if [ -n "$CONF_SCRIPT" ]; then
+    "$CONF_SCRIPT" "$DESKTOP_SESSION_NAME" "$GAMING_SESSION_NAME" "$USER_NAME" ||
+      log "ERROR: could not restore SDDM session override"
+  fi
   exit 1
 }
 

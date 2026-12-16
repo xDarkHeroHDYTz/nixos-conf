@@ -9,8 +9,7 @@
 
   services = {
     desktopManager.plasma6.enable = true;
-    # Los hosts que inician Plasma directamente (ej. un selector de sesión estilo
-    # SteamOS) pueden habilitar SDDM normalmente; greetd sigue siendo el predeterminado.
+    # El host decide el greeter; system/greeter/sddm.nix lo habilita.
     displayManager.sddm.enable = lib.mkDefault false;
   };
 

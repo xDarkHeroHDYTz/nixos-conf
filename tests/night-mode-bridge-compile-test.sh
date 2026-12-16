@@ -28,4 +28,21 @@ fi
   -o "$tmp/night-mode-bridge.o" \
   "$src/night-mode-bridge.c"
 
-echo "night-mode-bridge compile check OK"
+# Prueba la fórmula de temperatura que usa el daemon.
+cat > "$tmp/night-mode-math-test.c" <<'EOF'
+#include <assert.h>
+#include "night-mode-math.h"
+
+int main(void)
+{
+    assert(night_mode_temperature(0.0f) == 6500.0f);
+    assert(night_mode_temperature(0.5f) == 5000.0f);
+    assert(night_mode_temperature(1.0f) == 3500.0f);
+    return 0;
+}
+EOF
+"${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror -I"$src" \
+  -o "$tmp/night-mode-math-test" "$tmp/night-mode-math-test.c"
+"$tmp/night-mode-math-test"
+
+echo "night-mode-bridge compile and math check OK"

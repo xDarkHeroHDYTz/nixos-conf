@@ -121,7 +121,7 @@ in
           {
             type = "custom";
             key = "│ ├󰛖 ";
-           keyColor = "${c.base0B}";
+            keyColor = "${c.base0B}";
             format = "Sans: ${config.stylix.fonts.sansSerif.name}";
           }
           {
@@ -153,5 +153,5 @@ in
         ];
       };
     };
-  };   
+  };
 }

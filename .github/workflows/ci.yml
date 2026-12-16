@@ -31,6 +31,9 @@ jobs:
       - name: Session switch test
         run: bash tests/session-switch-test.sh
 
+      - name: InputPlumber boot targets test
+        run: bash tests/inputplumber-targets-test.sh
+
       - name: Volume keys test
         run: bash tests/volume-keys-test.sh
 

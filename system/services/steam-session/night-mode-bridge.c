@@ -19,6 +19,7 @@
 #include <wayland-client.h>
 
 #include "gamescope-reshade-client-protocol.h"
+#include "night-mode-math.h"
 
 static struct wl_display *display;
 static struct wl_registry *registry;
@@ -162,7 +163,7 @@ int main(void)
         if (amount != last_amount || tick == 0) {
             last_amount = amount;
 
-            float temperature = 6500.0f - 3000.0f * amount;
+            float temperature = night_mode_temperature(amount);
             uint32_t enabled = amount > 0.001f;
 
             set_uniform("colorTemperature", &temperature, sizeof(temperature));

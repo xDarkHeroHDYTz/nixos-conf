@@ -1,14 +1,15 @@
 { pkgs, ... }:
 
 let
-  # 0.131.0 es más nueva que la de nixpkgs.
-  epicGamesLauncher_0_131 = pkgs.stdenv.mkDerivation {
+  # 0.136.1 es más nueva que la de nixpkgs. La URL es flotante: cada release
+  # de Epic rompe el hash; actualizarlo con el valor del error de build.
+  epicGamesLauncher_0_136 = pkgs.stdenv.mkDerivation {
     pname = "epic-games-launcher";
-    version = "0.131.0";
+    version = "0.136.1";
 
     src = pkgs.fetchurl {
       url = "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.deb";
-      hash = "sha256-vaE49lDJE/D/EKPLHNFSt9W7P7bVTb3/rqQGRYHK+04=";
+      hash = "sha256-m1TfvszvIi4EYTlvqCjqCHjLyVbA7vADZXxIzKGgXaI=";
     };
 
     nativeBuildInputs = [
@@ -61,7 +62,7 @@ let
 
   # GE-Proton necesita el mismo FHS que Steam.
   epicGamesLauncher = pkgs.steam.buildRuntimeEnv {
-    inherit (epicGamesLauncher_0_131) pname version;
+    inherit (epicGamesLauncher_0_136) pname version;
     extraPkgs =
       pkgs: with pkgs; [
         python3
@@ -77,12 +78,12 @@ let
       EGL_DISABLE_SELF_UPDATE = "1";
       PROTON_USE_WOW64 = "1";
     };
-    runScript = "${epicGamesLauncher_0_131}/bin/EpicGamesLauncher";
+    runScript = "${epicGamesLauncher_0_136}/bin/EpicGamesLauncher";
     privateTmp = false;
     extraInstallCommands = ''
       mkdir -p $out/share
-      ln -s ${epicGamesLauncher_0_131}/share/applications $out/share
-      ln -s ${epicGamesLauncher_0_131}/share/icons $out/share
+      ln -s ${epicGamesLauncher_0_136}/share/applications $out/share
+      ln -s ${epicGamesLauncher_0_136}/share/icons $out/share
     '';
   };
 in

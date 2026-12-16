@@ -16,6 +16,7 @@ in
     # ../../home/pkgconf/cybersecurity.nix
     ../../home/pkgconf/desktop-apps.nix
     ../../home/pkgconf/emulators.nix
+    ../../home/pkgconf/fastfetch.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix

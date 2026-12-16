@@ -13,9 +13,10 @@ in
     ./desktop.nix
 
     # Configuracion de programas
-    # ../../home/pkgconf/cybersecurity.nix
     ../../home/pkgconf/desktop-apps.nix
     ../../home/pkgconf/emulators.nix
+    ../../home/pkgconf/cybersecurity.nix
+    ../../home/pkgconf/fastfetch.nix
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix
