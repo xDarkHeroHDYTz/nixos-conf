@@ -67,8 +67,16 @@
 
   # Desactiva el WoL mágico del Ethernet; no se usa. Durante el runtime
   # suspend r8169 activa WAKE_PHY para detectar el cable, no WoL mágico.
+  # También desactiva wakes innecesarios en S3 para reducir el consumo en
+  # suspensión; quedan tapa y botón de encendido.
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="net", ENV{ID_NET_DRIVER}=="r8169", RUN+="${pkgs.ethtool}/bin/ethtool -s %k wol d"
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:14.0", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:1b.4", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:1d.7", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:01:00.2", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:40:00.0", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="i2c", ATTR{name}=="ELAN0504:00", ATTR{power/wakeup}="disabled"
   '';
 
   time.timeZone = "America/Argentina/Buenos_Aires";
@@ -249,6 +257,28 @@
     nix-gc.unitConfig.ConditionACPower = true;
     fstrim.unitConfig.ConditionACPower = true;
     fwupd-refresh.unitConfig.ConditionACPower = true;
+
+    # XHC (xHCI Intel) sigue habilitado como wake ACPI de S3 aunque se
+    # desactive el wakeup PCI; se apaga para que no retenga alimentación.
+    laptop-disable-xhc-wakeup = {
+      description = "Deshabilitar wake ACPI de XHC en S3";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        enabled=0
+        while read -r dev state status rest; do
+          if [ "$dev" = "XHC" ] && [ "$status" = "*enabled" ]; then
+            enabled=1
+          fi
+        done < /proc/acpi/wakeup
+        if [ "$enabled" = 1 ]; then
+          echo XHC > /proc/acpi/wakeup
+        fi
+      '';
+    };
   };
 
   system.stateVersion = "26.05";
