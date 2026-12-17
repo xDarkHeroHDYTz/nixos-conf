@@ -219,6 +219,7 @@ in
 
   programs.librewolf = {
     enable = true;
+    package = pkgs.librewolf-bin;
 
     profiles = {
       default = {

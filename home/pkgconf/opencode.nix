@@ -24,10 +24,10 @@ let
   # LibreWolf responde "LibreWolf ..."; se reescribe solo esa consulta.
   firefoxMcpBinary = pkgs.writeShellScript "librewolf-firefox-mcp" ''
     if [ "''${1:-}" = "--version" ]; then
-      ${lib.getExe pkgs.librewolf} --version | ${pkgs.gnused}/bin/sed 's/^LibreWolf/Mozilla Firefox/'
+      ${lib.getExe pkgs.librewolf-bin} --version | ${pkgs.gnused}/bin/sed 's/^LibreWolf/Mozilla Firefox/'
       exit 0
     fi
-    exec ${lib.getExe pkgs.librewolf} "$@"
+    exec ${lib.getExe pkgs.librewolf-bin} "$@"
   '';
 in
 {

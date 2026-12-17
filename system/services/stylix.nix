@@ -22,6 +22,9 @@
       size = 24;
     };
 
+    # Evita recompilar gtksourceview (y sus dependientes) por cada tema
+    targets.gtksourceview.enable = false;
+
     fonts = {
       sansSerif = {
         package = pkgs.inter;

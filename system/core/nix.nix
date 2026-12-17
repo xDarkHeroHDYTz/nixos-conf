@@ -10,7 +10,10 @@ _:
         "nix-command"
         "flakes"
       ];
-      # Cachix nix-community
+      # Caché binaria de nix-community
+      substituters = [
+        "https://nix-community.cachix.org"
+      ];
       trusted-substituters = [
         "https://nix-community.cachix.org"
       ];
@@ -19,7 +22,7 @@ _:
       ];
     };
 
-    # Deduplica el store en una tarea programada en lugar de hacerlo en cada build
+    # Deduplica el almacén en una tarea programada en lugar de hacerlo en cada compilación
     optimise.automatic = true;
 
     gc = {

@@ -20,6 +20,10 @@
 
   programs.kde-pim.enable = false;
 
+  # Vacío usa la variante cacheada de xwayland; la ruta de fuentes de fontDir
+  # cambia el hash y obliga a compilarlo. Las apps X11 usan Xft/fontconfig.
+  programs.xwayland.defaultFontPath = "";
+
   # Plasma 6 activa Orca por defecto y con él speech-dispatcher, desactivado en
   # system/core/system.nix. Aquí no se usa lector de pantalla.
   services.orca.enable = false;
@@ -54,9 +58,9 @@
   '';
 
   # kded sincroniza el tema de Plasma a GTK y reescribe ~/.gtkrc-2.0 y
-  # gtk-{3,4}.0/settings.ini como archivos reales, rompiendo los symlinks de
-  # stylix (home-manager: "existing file ... would be clobbered"). Stylix es el
-  # dueño del tema GTK, así que el módulo kded se desactiva.
+  # gtk-{3,4}.0/settings.ini como archivos reales, rompiendo los enlaces
+  # simbólicos de stylix (home-manager: "existing file ... would be clobbered").
+  # Stylix es el dueño del tema GTK, así que el módulo kded se desactiva.
   environment.etc."xdg/kded6rc".text = ''
     [Module-gtkconfig]
     autoload=false
