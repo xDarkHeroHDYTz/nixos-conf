@@ -1,4 +1,9 @@
 {
+  lib,
+  ...
+}:
+
+{
   # --- SERVICIO OLLAMA ---
   # `loadModels` se define por host:
   #   hosts/pc/models.nix
@@ -30,7 +35,8 @@
       # Una petición a la vez (uso personal de OpenCode): el KV cache no se
       # multiplica por el número de slots paralelos.
       OLLAMA_NUM_PARALLEL = "1";
-      OLLAMA_KEEP_ALIVE = "5m";
+      # PC lo sube a 30m (hosts/pc/configuration.nix); laptop mantiene 5m.
+      OLLAMA_KEEP_ALIVE = lib.mkDefault "5m";
     };
   };
 }

@@ -22,8 +22,7 @@
     cage
   ];
 
-  # Apunta OpenVR (SteamVR) hacia xrizer para evitar lanzar SteamVR completo
-  environment.sessionVariables = {
-    VR_OVERRIDE = "${pkgs.xrizer}/lib/xrizer";
-  };
+  # No exportar VR_OVERRIDE globalmente: Proton lo propaga a todos los juegos
+  # (PROTON_VR_RUNTIME) y los no-VR que cargan OpenVR intentan usar xrizer.
+  # WiVRn administra ~/.config/openvr/openvrpaths.vrpath para los juegos VR.
 }

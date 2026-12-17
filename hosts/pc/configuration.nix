@@ -1,5 +1,6 @@
 {
   inputs,
+  pkgs,
   ...
 }:
 
@@ -87,6 +88,23 @@
     # Control de curva/ventilación de GPU y RGB
     lact.enable = true;
     hardware.openrgb.enable = true;
+
+    # Mantiene el modelo residente en VRAM entre consultas de OpenCode.
+    ollama.environmentVariables.OLLAMA_KEEP_ALIVE = "30m";
+  };
+
+  # El PC es estacionario: fijar PPD en performance al arrancar (setea gobernador
+  # y EPP; power-saver capa la CPU a 3.0 GHz).
+  systemd.services.power-profiles-performance = {
+    description = "Fijar perfil performance de power-profiles-daemon";
+    after = [ "power-profiles-daemon.service" ];
+    requires = [ "power-profiles-daemon.service" ];
+    wantedBy = [ "graphical.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set performance";
+    };
   };
 
   # --- CPU, ARRANQUE Y GRÁFICOS (RYZEN + NVIDIA) ---
@@ -103,6 +121,8 @@
   boot.resumeDevice = "/dev/mapper/luks-2cf93f25-4b7b-4667-ba82-c2c25890cd2c";
 
   boot.kernelParams = [
+    # Driver activo de amd-pstate (EPP por núcleo).
+    "amd_pstate=active"
     # Evita que el NVMe entre en estados APST de los que tarda ~20-40s en despertar.
     "nvme_core.default_ps_max_latency_us=0"
     "split_lock_detect=off"
