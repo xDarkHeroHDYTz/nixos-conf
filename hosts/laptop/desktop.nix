@@ -45,6 +45,16 @@ in
   programs.noctalia.settings = lib.recursiveUpdate common {
     battery.warning_threshold = 15;
 
+    # El visualizador mantiene una captura PipeWire y repintado continuo
+    # (~2 % CPU y ~58 despertares/s en reposo); se quita en el laptop.
+    bar.default.start = [
+      "launcher"
+      "wallpaper"
+      "wallhaven"
+      "workspaces"
+      "weather"
+    ];
+
     hooks = {
       battery_charging = "niri msg output eDP-1 mode \"1920x1080@144.028\"";
       battery_discharging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";

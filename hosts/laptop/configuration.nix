@@ -115,11 +115,13 @@
         CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
         CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
 
-        # En batería corta el Turbo y limita al 65 % para priorizar autonomía
+        # En batería corta el Turbo y limita la frecuencia. 65 % no limitaba
+        # nada: la base (2.2 GHz) ya es ~54 % del turbo máximo (4.1 GHz).
+        # 40 % ≈ 1.64 GHz, suficiente para ofimática/estudio.
         CPU_MIN_PERF_ON_AC = 0;
         CPU_MAX_PERF_ON_AC = 100;
         CPU_MIN_PERF_ON_BAT = 0;
-        CPU_MAX_PERF_ON_BAT = 65;
+        CPU_MAX_PERF_ON_BAT = 40;
 
         CPU_BOOST_ON_AC = 1;
         CPU_BOOST_ON_BAT = 0;
@@ -205,6 +207,9 @@
     "i915.enable_psr=1"
     "i915.fastboot=1"
     "nmi_watchdog=0"
+    # El firmware declara ASPM no soportado y el kernel lo desactiva; forzarlo
+    # permite que TLP aplique powersupersave en batería.
+    "pcie_aspm=force"
     # IOMMU (Intel): necesario para que cgroup_device_acl en virtualization.nix
     # aísle correctamente dispositivos NVIDIA/dri y evite escape de VM a GPU host.
     "intel_iommu=on"
@@ -235,6 +240,15 @@
     # Agrupa escrituras para reducir despertares del SSD en batería
     "vm.dirty_writeback_centisecs" = 1500;
     "vm.laptop_mode" = 5;
+  };
+
+  # Tareas de mantenimiento Persistent=yes no deben ejecutarse en batería
+  # después de reanudar si perdieron su horario.
+  systemd.services = {
+    nix-optimise.unitConfig.ConditionACPower = true;
+    nix-gc.unitConfig.ConditionACPower = true;
+    fstrim.unitConfig.ConditionACPower = true;
+    fwupd-refresh.unitConfig.ConditionACPower = true;
   };
 
   system.stateVersion = "26.05";
