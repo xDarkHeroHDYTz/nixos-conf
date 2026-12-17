@@ -39,6 +39,7 @@ in
           bottom-right = 12.0;
         };
         clip-to-geometry = true;
+        draw-border-with-background = false;
       }
 
       {

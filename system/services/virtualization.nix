@@ -6,18 +6,7 @@
 }:
 
 let
-  # Usuario humano del sistema; evita hardcodear el nombre.
-  # Se puede sobrescribir con virtualisation.shareUser si hay varios.
-  users = builtins.filter (n: config.users.users.${n}.isNormalUser) (
-    builtins.attrNames config.users.users
-  );
-  usuario =
-    if config.virtualisation ? shareUser && config.virtualisation.shareUser != null then
-      config.virtualisation.shareUser
-    else if builtins.length users > 0 then
-      builtins.head users
-    else
-      throw "virtualization: no se encontró usuario con isNormalUser = true";
+  usuario = config.host.primaryUser;
   home = config.users.users.${usuario}.home;
   group = config.users.users.${usuario}.group;
 in

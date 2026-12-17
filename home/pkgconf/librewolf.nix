@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -133,63 +134,7 @@ let
 
   # Fusiona uboSettings sobre el storage.js vivo: lo declarado se fuerza, lo
   # imperativo se conserva (unión en listas y reglas). Archivo ilegible: no se toca.
-  uboMergeScript = pkgs.writeText "ubo-storage-merge.py" ''
-    import json
-    import os
-    import pathlib
-    import tempfile
-
-    DECLARED = json.loads(${builtins.toJSON (builtins.toJSON uboSettings)})
-    LINE_UNION = {"dynamicFilteringString", "hostnameSwitchesString"}
-
-
-    def union_lines(declared, current):
-        out = dict.fromkeys(
-            line.strip()
-            for source in (declared, current)
-            for line in (source or "").split("\n")
-            if line.strip()
-        )
-        return "\n".join(out) + ("\n" if out else "")
-
-
-    def merge(declared, current):
-        out = dict(current)
-        for key, value in declared.items():
-            if key in LINE_UNION and isinstance(current.get(key), str):
-                out[key] = union_lines(value, current[key])
-            elif key == "selectedFilterLists" and isinstance(current.get(key), list):
-                out[key] = list(current[key]) + [x for x in value if x not in current[key]]
-            else:
-                out[key] = value
-        return out
-
-
-    for profile, declared in DECLARED.items():
-        path = pathlib.Path.home() / ".librewolf" / profile / "browser-extension-data" / "uBlock0@raymondhill.net" / "storage.js"
-        try:
-            current = json.loads(path.read_text()) if path.exists() else {}
-            if not isinstance(current, dict):
-                raise ValueError("storage.js no es un objeto JSON")
-        except Exception as error:
-            print(f"ubo-merge: {profile}: archivo ilegible, no se toca ({error})")
-            continue
-        merged = merge(declared, current)
-        if merged == current:
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".storage.", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w") as handle:
-                json.dump(merged, handle, separators=(",", ":"))
-            os.replace(tmp, path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
-  '';
+  uboMergeScript = ./librewolf-ubo-merge.py;
 
   # Ajustes iguales en ambos perfiles.
   commonSettings = {
@@ -213,9 +158,15 @@ in
 {
   home.sessionVariables.BROWSER = "librewolf";
 
-  # Cerrar LibreWolf antes del switch: si está abierto, su guardado en memoria
-  # pisa el storage.js que este merge fusionó.
-  home.activation.uboStorageMerge = "${pkgs.python3}/bin/python3 ${uboMergeScript}";
+  # Si LibreWolf está abierto, su guardado en memoria pisa el storage.js que
+  # este merge fusionó; en ese caso se omite con un aviso.
+  home.activation.uboStorageMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if ${pkgs.procps}/bin/pgrep -u "$USER" -x 'librewolf|librewolf-bin' >/dev/null 2>&1; then
+      echo "ubo-merge: LibreWolf está abierto; se omite el merge de storage.js" >&2
+    else
+      ${pkgs.python3}/bin/python3 ${uboMergeScript} ${lib.escapeShellArg (builtins.toJSON uboSettings)}
+    fi
+  '';
 
   programs.librewolf = {
     enable = true;

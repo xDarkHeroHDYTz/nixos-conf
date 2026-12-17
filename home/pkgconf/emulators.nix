@@ -8,7 +8,6 @@
 # Emuladores, cores de RetroArch, ES-DE y directorios de ROMs.
 let
   homeDir = config.home.homeDirectory;
-  romsDir = "${homeDir}/ROMs";
 
   # ES-DE resuelve %CORE_RETROARCH% a ~/.config/retroarch/cores, que no tiene todos los cores.
   coreDir = "${homeDir}/.config/retroarch/libretro";
@@ -132,49 +131,13 @@ in
     export PATH=${
       lib.makeBinPath [
         pkgs.coreutils
-        pkgs.gnused
+        pkgs.gawk
+        pkgs.gnugrep
         pkgs.crudini
         pkgs.jq
       ]
     }:$PATH
-
-    pcsx2_ini="$HOME/.config/PCSX2/inis/PCSX2.ini"
-    if [ -f "$pcsx2_ini" ]; then
-      crudini --set "$pcsx2_ini" GameList RecursivePaths "${romsDir}/ps2"
-    fi
-
-    ppsspp_ini="$HOME/.config/ppsspp/PSP/SYSTEM/ppsspp.ini"
-    if [ -f "$ppsspp_ini" ]; then
-      crudini --set "$ppsspp_ini" General CurrentDirectory "${romsDir}/psp"
-    fi
-
-    retroarch_cfg="$HOME/.config/retroarch/retroarch.cfg"
-    if [ -f "$retroarch_cfg" ]; then
-      sed -i 's|^rgui_browser_directory = .*|rgui_browser_directory = "${romsDir}"|' "$retroarch_cfg"
-    fi
-
-    # Dolphin no crea el archivo hasta que se abre; se deja listo desde el principio.
-    mkdir -p "$HOME/.config/dolphin-emu"
-    dolphin_ini="$HOME/.config/dolphin-emu/Dolphin.ini"
-    crudini --set "$dolphin_ini" General ISOPaths 2
-    crudini --set "$dolphin_ini" General ISOPath0 "${romsDir}/gc"
-    crudini --set "$dolphin_ini" General ISOPath1 "${romsDir}/wii"
-    crudini --set "$dolphin_ini" General RecursiveISOPaths True
-
-    # RPCS3 no tiene opción de carpeta: escanea ~/.config/rpcs3/games.
-    mkdir -p "$HOME/.config/rpcs3/games"
-    ln -sfn "${romsDir}/ps3" "$HOME/.config/rpcs3/games/ps3"
-    rpcs3_cfg="$HOME/.config/rpcs3/config.yml"
-    if [ -f "$rpcs3_cfg" ]; then
-      sed -i 's|^  Use recursive scan: false$|  Use recursive scan: true|' "$rpcs3_cfg"
-    fi
-
-    shadps4_cfg="$HOME/.local/share/shadPS4/config.json"
-    if [ -f "$shadps4_cfg" ]; then
-      tmp="$(mktemp)"
-      jq --arg p "${romsDir}/ps4" '.General.install_dirs = [{"enabled": true, "path": $p}]' "$shadps4_cfg" > "$tmp"
-      cat "$tmp" > "$shadps4_cfg"
-      rm -f "$tmp"
-    fi
+    ${pkgs.bash}/bin/bash ${./emulator-rom-paths.sh} ||
+      echo "emulator-rom-paths: falló la actualización" >&2
   '';
 }

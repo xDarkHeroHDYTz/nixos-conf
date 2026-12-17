@@ -16,7 +16,7 @@ Configuración modular declarativa para tres hosts:
 ├── home/            # Módulos usuario (niri/, pkgconf/, secrets/)
 ├── system/          # Módulos sistema (core/, desktop/, hardware/, services/)
 ├── tests/           # Tests con mocks (no requieren root/hardware)
-└── wallpapers/
+└── assets/
 ```
 
 Cada host define `host.primaryUser` en `hosts/<host>/users.nix`; los módulos y tests que necesitan un usuario humano lo leen de ahí.
@@ -43,6 +43,9 @@ nix shell nixpkgs#sops -c sops --config home/secrets/.sops.yaml home/secrets/sec
 sudo nixos-rebuild switch --flake .#pc
 sudo nixos-rebuild switch --flake .#laptop
 sudo nixos-rebuild switch --flake .#ally
+
+# 5. Contraseña Samba (PC/Laptop; carpeta compartida con las VMs)
+sudo smbpasswd -a <usuario>
 ```
 
 ## Secure Boot + TPM2 (LUKS)
@@ -65,7 +68,7 @@ Requisitos de firmware:
 
 El módulo está en `system/core/eac.nix` y se importa solo en PC. Usa:
 - `chaotic.cachyos-eac` → systemd-boot firmado por CachyOS + kernel firmado `linuxPackages_cachyos-eac-bin`
-- Especialización `eac` con kernel 7.3.x firmado, NVIDIA open + GSP, y Epic Games Launcher (Flatpak `com.epicgames.launcher`)
+- Especialización `eac` con kernel 7.3.x firmado, NVIDIA open + GSP, y Epic Games Launcher nativo (`.deb` envuelto con Steam runtime, no Flatpak)
 
 ### Configuración inicial (solo primera vez)
 
@@ -154,6 +157,8 @@ nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
 bash tests/nvidia-rtd3-test.sh
 nix shell nixpkgs#python3 -c "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+nix shell nixpkgs#python3 -c bash tests/librewolf-ubo-merge-test.sh
+nix shell nixpkgs#crudini nixpkgs#jq nixpkgs#gawk -c bash tests/emulator-rom-paths-test.sh
 bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 ```
 
@@ -185,11 +190,11 @@ bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 
 - **WM**: Niri (scrollable-tiling) + Noctalia (PC/Laptop); Plasma 6 (Ally Desktop) / Gamescope (Ally Gaming)
 - **Tema**: Stylix (OLED Warm, Nord Laptop, Nord Ally)
-- **Seguridad**: sops/age (Home Manager), SSH solo clave (todos los hosts), firewall NixOS, firewalld, DoT, LibreWolf reforzado
+- **Seguridad**: sops/age (Home Manager), SSH solo clave (todos los hosts), firewall NixOS, firewalld + DoT (Laptop/Ally), LibreWolf reforzado
 - **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync)
 - **Creatividad**: Artcraft suite vía MCP en OpenCode
 - **IA local**: Ollama + CUDA en PC y Laptop (`127.0.0.1:11434`)
-- **Virtualización**: KVM/QEMU + VirGL/Venus con aceleración NVIDIA (PC/Laptop)
+- **Virtualización**: KVM/QEMU + VirGL/Venus con aceleración NVIDIA (PC/Laptop); `seccomp_sandbox = 0` aplica a todas las VMs, usar solo VMs confiables
 - **Ally**: Sesión Gaming↔Desktop con reversión/reintento (`steamos-session-select`)
 
 ## Solución de problemas
@@ -208,7 +213,7 @@ bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 - **Session switch**: `steamos-session-select gaming|desktop`; logs: `journalctl -t steam-session-switch`
 - **Volumen**: Solo en Game Mode, grupo `input`, mantener ~0.6s para mínimo/máximo; test: `tests/volume-keys-test.sh`
 - **Suspensión**: `mem_sleep_default=deep`; verifica `cat /sys/power/mem_sleep` = `[deep]`
-- **SSH**: Config solo-clave (todos los hosts). En una instalación nueva, primero `net_trust` en el host y copiá la clave desde consola/USB; `ssh-copy-id` no sirve porque la autenticación por contraseña está desactivada.
+- **SSH**: Config solo-clave (todos los hosts). En una instalación nueva en Laptop/Ally, primero `net_trust` en el host y copiá la clave desde consola/USB; `ssh-copy-id` no sirve porque la autenticación por contraseña está desactivada. PC no usa firewalld con zona `drop`.
 
 ## Mantenimiento
 

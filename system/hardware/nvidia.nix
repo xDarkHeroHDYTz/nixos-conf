@@ -78,6 +78,9 @@
   #      (requiere xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" en <domain>)
   #
   #   3. Controladores del Windows invitado: virtio-win y vgpu3d
+  #
+  # Aviso: seccomp_sandbox = 0 aplica a TODAS las VMs del host; usar solo VMs
+  # confiables (ver también README, Virtualización).
   virtualisation.libvirtd.qemu.verbatimConfig = ''
     seccomp_sandbox = 0
     cgroup_device_acl = [

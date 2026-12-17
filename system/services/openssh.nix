@@ -76,10 +76,4 @@ _:
       }
     ];
   };
-
-  # Systemd override para asegurar que SSH inicie temprano
-  systemd.services.sshd.serviceConfig = {
-    Wants = [ "network-online.target" ];
-    After = [ "network-online.target" ];
-  };
 }

@@ -112,6 +112,8 @@ let
   # El tema instancia un MediaPlayer/QtMultimedia aunque el fondo sea una
   # imagen fija; Qt FFmpeg despierta la dGPU NVIDIA y en Turing puede dejarla
   # colgada en D0. Se elimina el soporte de video (Stylix usa un JPG).
+  # shortcut: el parche depende del texto exacto de Main.qml de sddm-astronaut;
+  # revisar al actualizar nixpkgs (los assert fallan si el tema cambia).
   sddmAstronaut = sddmAstronautBase.overrideAttrs (old: {
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
     postInstall = (old.postInstall or "") + ''

@@ -49,6 +49,12 @@ jobs:
       - name: NVIDIA RTD3 rebind test
         run: bash tests/nvidia-rtd3-test.sh
 
+      - name: LibreWolf uBlock merge test
+        run: nix shell nixpkgs#python3 -c bash tests/librewolf-ubo-merge-test.sh
+
+      - name: Emulator ROM paths test
+        run: nix shell nixpkgs#crudini nixpkgs#jq nixpkgs#gawk -c bash tests/emulator-rom-paths-test.sh
+
       - name: Audient USB suspend test
         run: bash tests/audient-test.sh
 

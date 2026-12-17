@@ -5,7 +5,7 @@
 
 {
   stylix = {
-    image = ../../wallpapers/wallhaven-vqrgj8.jpg;
+    image = ../../assets/pc-background.jpg;
     base16Scheme = ./oled-warm.yaml;
 
     icons = {

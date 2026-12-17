@@ -5,7 +5,7 @@
 
 {
   stylix = {
-    image = ../../wallpapers/wallhaven-o5zoy5.jpg;
+    image = ../../assets/laptop-background.jpg;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/nord.yaml";
 
     icons = {

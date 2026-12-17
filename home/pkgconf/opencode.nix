@@ -11,6 +11,7 @@ let
   # Cambiar a true para habilitar el MCP de Obsidian.
   obsidianEnabled = false;
   obsidianHeadersPath = "${config.xdg.configHome}/opencode/obsidian-mcp-headers";
+  obsidianCaCertPath = "${config.xdg.configHome}/opencode/obsidian-local-rest-api.crt";
   artcraftTokenPath = config.sops.secrets."control_token".path;
   openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
   geminiKeyPath = config.sops.secrets."gemini_api_key".path;
@@ -145,14 +146,15 @@ in
         };
 
         # Obsidian Local REST API (plugin). El token va en un archivo de
-        # cabeceras; el plugin usa un certificado autofirmado sin PEM aparte.
+        # cabeceras. Para usar TLS, exportar el certificado del plugin a
+        # obsidianCaCertPath; no se desactiva la verificación.
         obsidian-bridge = {
           type = "local";
           enabled = obsidianEnabled;
           command = [
             "${pkgs.bash}/bin/bash"
             "-c"
-            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y -p mcp-remote@0.17.4 -c "NODE_TLS_REJECT_UNAUTHORIZED=0 exec mcp-remote https://127.0.0.1:27124/mcp/ --header-file $OBSIDIAN_MCP_HEADERS"''
+            ''export PATH="${pkgs.nodejs}/bin:$PATH"; exec npx -y -p mcp-remote@0.17.4 -c "NODE_EXTRA_CA_CERTS=${obsidianCaCertPath} exec mcp-remote https://127.0.0.1:27124/mcp/ --header-file $OBSIDIAN_MCP_HEADERS"''
           ];
           environment = {
             OBSIDIAN_MCP_HEADERS = obsidianHeadersPath;
