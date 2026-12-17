@@ -84,6 +84,8 @@ in
 
   programs.nixvim = {
     enable = true;
+    # Explícito para callar el warning de `follows` en el input de nixvim.
+    nixpkgs.source = inputs.nixpkgs.outPath;
     viAlias = true;
     vimAlias = true;
     defaultEditor = true;
@@ -711,7 +713,10 @@ in
             lualine_a = capsule "Mode" [
               (last {
                 __unkeyed-1 = "mode";
-                color = { fg = c.base00; bg = c.base0D; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0D;
+                };
                 padding = 0;
               })
             ];
@@ -721,7 +726,10 @@ in
                 icons_enabled = false;
                 separator = noSeparator;
                 padding = 0;
-                color = { fg = c.base00; bg = c.base0E; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0E;
+                };
                 fmt.__raw = ''
                   function(text)
                     if text == "" then return " " end
@@ -734,7 +742,10 @@ in
               (last {
                 __unkeyed-1 = "diff";
                 colored = false;
-                color = { fg = c.base00; bg = c.base0E; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0E;
+                };
                 padding = 0;
               })
             ];
@@ -742,7 +753,10 @@ in
               (last {
                 __unkeyed-1 = "filename";
                 path = 1;
-                color = { fg = c.base00; bg = c.base0B; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0B;
+                };
                 padding = 0;
                 symbols = {
                   modified = "●";
@@ -758,7 +772,10 @@ in
                 colored = false;
                 separator = noSeparator;
                 padding = 0;
-                color = { fg = c.base00; bg = c.base0A; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0A;
+                };
                 fmt.__raw = ''
                   function(text)
                     if text == "" then
@@ -772,21 +789,30 @@ in
                 __unkeyed-1 = "filetype";
                 colored = false;
                 icons_enabled = false;
-                color = { fg = c.base00; bg = c.base0A; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0A;
+                };
                 padding = 0;
               })
             ];
             lualine_y = capsule "Progress" [
               (last {
                 __unkeyed-1 = "progress";
-                color = { fg = c.base00; bg = c.base0C; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0C;
+                };
                 padding = 0;
               })
             ];
             lualine_z = capsule "Location" [
               (last {
                 __unkeyed-1 = "location";
-                color = { fg = c.base00; bg = c.base0D; };
+                color = {
+                  fg = c.base00;
+                  bg = c.base0D;
+                };
                 padding = 0;
                 fmt.__raw = "function(text) return vim.trim(text) end";
               })

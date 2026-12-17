@@ -15,8 +15,8 @@ usage() {
 [ $# -ge 1 ] || usage
 
 case "$1" in
-  *desk* | *kde* | *@desktopSession@*) target=desktop ;;
-  *gam* | *gamescope* | *@gamingSession@*) target=gaming ;;
+  *@desktopSession@* | *desk* | *kde*) target=desktop ;;
+  *@gamingSession@* | *gamescope* | *gam*) target=gaming ;;
   *) usage ;;
 esac
 

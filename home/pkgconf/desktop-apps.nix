@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -53,15 +54,20 @@ in
     wtype
 
     # --- OVERRIDES ---
-    (roomeqwizard.overrideAttrs (oldAttrs: {
-      nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
-      postInstall = (oldAttrs.postInstall or "") + ''
-        wrapProgram $out/bin/roomeqwizard \
-          --set _JAVA_AWT_WM_NONREPARENTING 1 \
-          --add-flags "-Dsun.uiScale=1.0" \
-          --add-flags "-Dsun.java2d.opengl=false"
-      '';
-    }))
+    # nixpkgs ya envuelve el binario; sumar los flags a ese wrapper evita el doble wrap.
+    # shortcut: se apoya en el texto de installPhase; si nixpkgs lo cambia, el assert corta la evaluación.
+    (roomeqwizard.overrideAttrs (
+      oldAttrs:
+      let
+        needle = "makeWrapper $out/share/roomeqwizard/roomeqwizard $out/bin/roomeqwizard \\";
+        replacement = "makeWrapper $out/share/roomeqwizard/roomeqwizard $out/bin/roomeqwizard --set _JAVA_AWT_WM_NONREPARENTING 1 --add-flags \"-Dsun.uiScale=1.0\" --add-flags \"-Dsun.java2d.opengl=false\" \\";
+      in
+      {
+        installPhase =
+          assert lib.hasInfix needle oldAttrs.installPhase;
+          builtins.replaceStrings [ needle ] [ replacement ] oldAttrs.installPhase;
+      }
+    ))
   ];
 
   programs = {

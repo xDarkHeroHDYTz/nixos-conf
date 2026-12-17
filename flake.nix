@@ -32,14 +32,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Fijado en el último commit con wallhaven 1.4.1 (API 43): 1.6.0 usa la
-    # API 59 y Noctalia 5.6 la ignora. Quitar la fijación cuando nixpkgs traiga API 59+.
     noctalia-plugins-official = {
-      url = "github:noctalia-dev/official-plugins/bd4d5dc1bf674e7da013515fe2b9dc55b2cfb44f";
+      url = "github:noctalia-dev/official-plugins";
       flake = false;
     };
 
-    # Sigue main; flake.lock fija el commit.
     noctalia-plugins-community = {
       url = "github:noctalia-dev/community-plugins";
       flake = false;
@@ -65,7 +62,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nixvim.url = "github:nix-community/nixvim";
+    nixvim = {
+      url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
   };

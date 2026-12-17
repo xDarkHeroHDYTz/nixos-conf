@@ -27,6 +27,10 @@ POLKIT_ACTIONS = {
     "Display1.SetColorTemperature": "com.steampowered.SteamOSManager1.Display1.SetColorTemperature",
 }
 
+# pkcheck corre en el mismo hilo del loop GLib: si polkit no responde, debe
+# fallar cerrado en vez de congelar todos los métodos D-Bus del servicio.
+POLKIT_TIMEOUT_SECONDS = 5
+
 
 def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
     """Verifica si el sender de D-Bus está autorizado para la acción vía polkit.
@@ -42,10 +46,14 @@ def check_polkit(sender, action_id, system_bus=None, dbus_iface=None):
         result = subprocess.run(
             ["pkcheck", "--process", str(pid), "--action-id", action_id, "--allow-user-interaction"],
             capture_output=True,
+            timeout=POLKIT_TIMEOUT_SECONDS,
         )
         return result.returncode == 0
     except FileNotFoundError:
         log(f"pkcheck not found for {action_id}")
+        return False
+    except subprocess.TimeoutExpired:
+        log(f"pkcheck timed out after {POLKIT_TIMEOUT_SECONDS}s for {action_id}")
         return False
     except dbus.exceptions.DBusException as e:
         # Error D-Bus inesperado (conexión, búsqueda de PID): relanzar para exponer el bug

@@ -136,9 +136,9 @@ int main(void)
 
     Atom atom = XInternAtom(dpy, "GAMESCOPE_COLOR_NIGHT_MODE", False);
 
-    // gamescope 3.17 does not load --reshade-effect reliably at startup, but it
-    // does load the effect named by this root property. Set it here so the
-    // shader is always present before the uniforms below are sent.
+    // gamescope 3.17 no carga --reshade-effect de forma confiable al arrancar,
+    // pero sí carga el efecto nombrado por esta propiedad de la ventana raíz.
+    // Se define acá para que el shader esté presente antes de enviar los uniforms.
     Atom reshade_atom = XInternAtom(dpy, "GAMESCOPE_RESHADE_EFFECT", False);
     set_reshade_effect(dpy, reshade_atom);
 
@@ -146,8 +146,8 @@ int main(void)
     int tick = 0;
 
     for (;;) {
-        // The first set can land before gamescope's Xwayland has finished
-        // starting, which drops it. Re-assert every 2 s so gamescope sees it.
+        // El primer set puede llegar antes de que el Xwayland de gamescope
+        // termine de arrancar y se pierda; se reafirma cada 2 s para que lo vea.
         if (++tick >= 4) {
             tick = 0;
             set_reshade_effect(dpy, reshade_atom);

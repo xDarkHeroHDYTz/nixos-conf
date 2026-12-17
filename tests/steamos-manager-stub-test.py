@@ -44,11 +44,15 @@ class CalledProcessError(Exception):
         self.returncode = returncode
         self.cmd = cmd
 
+class TimeoutExpired(Exception):
+    pass
+
 subprocess.Popen = PopenMock
 subprocess.run = run_mock
 subprocess.DEVNULL = -1
 subprocess.PIPE = -1
 subprocess.CalledProcessError = CalledProcessError
+subprocess.TimeoutExpired = TimeoutExpired
 
 sys.modules["subprocess"] = subprocess
 
@@ -413,6 +417,26 @@ check(result is True, "check_polkit should return True when pkcheck succeeds")
 stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=1)
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
 check(result is False, "check_polkit should return False when pkcheck fails")
+
+# pkcheck no debe bloquear el loop principal indefinidamente: si vence el
+# timeout, se deniega la autorización en vez de colgar el servicio.
+timeout_kwargs = []
+def capture_timeout(*args, **kwargs):
+    timeout_kwargs.append(kwargs)
+    return types.SimpleNamespace(returncode=0)
+
+stub.subprocess.run = capture_timeout
+stub.check_polkit(":1.123", "test.action", FakeSystemBus())
+check(
+    timeout_kwargs and timeout_kwargs[0].get("timeout") == stub.POLKIT_TIMEOUT_SECONDS,
+    "check_polkit should pass a timeout to pkcheck",
+)
+
+stub.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(
+    stub.subprocess.TimeoutExpired([], stub.POLKIT_TIMEOUT_SECONDS)
+)
+result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())
+check(result is False, "check_polkit should return False when pkcheck times out")
 
 stub.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("pkcheck not found"))
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())

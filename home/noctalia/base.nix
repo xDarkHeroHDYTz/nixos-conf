@@ -13,6 +13,13 @@
     systemd.enable = true;
   };
 
+  # Dependencias runtime de wallhaven 1.6.0. El módulo HM todavía no expone
+  # extraPackages, así que van al perfil para que las vea el servicio systemd.
+  home.packages = [
+    pkgs.python3
+    pkgs.imagemagick
+  ];
+
   # Noctalia lee y fusiona todos los *.toml de su carpeta de config: el secreto
   # vive en un archivo propio renderizado por sops, nunca en el store.
   sops.templates."noctalia-wallhaven.toml" = {
