@@ -14,7 +14,7 @@ let
   fontSize = "12";
 
   # Tema astronaut personalizado con colores de Stylix
-  sddmAstronaut = pkgs.sddm-astronaut.override {
+  sddmAstronautBase = pkgs.sddm-astronaut.override {
     themeConfig = {
       # Fuente
       Font = fontName;
@@ -108,6 +108,54 @@ let
       UseRealName = "false";
     };
   };
+
+  # El tema instancia un MediaPlayer/QtMultimedia aunque el fondo sea una
+  # imagen fija; Qt FFmpeg despierta la dGPU NVIDIA y en Turing puede dejarla
+  # colgada en D0. Se elimina el soporte de video (Stylix usa un JPG).
+  sddmAstronaut = sddmAstronautBase.overrideAttrs (old: {
+    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
+    postInstall = (old.postInstall or "") + ''
+      python3 - <<PY
+      from pathlib import Path
+
+      p = Path("$out/share/sddm/themes/sddm-astronaut-theme/Main.qml")
+      lines = p.read_text().splitlines()
+      out = []
+      i = 0
+      while i < len(lines):
+          line = lines[i]
+          stripped = line.strip()
+          indent = line[:len(line) - len(line.lstrip())]
+          if stripped == "import QtMultimedia":
+              i += 1
+              continue
+          if stripped in ("MediaPlayer {", "VideoOutput {"):
+              i += 1
+              while i < len(lines) and lines[i] != indent + "}":
+                  i += 1
+              i += 1
+              continue
+          if stripped == "Component.onCompleted:{":
+              out += [
+                  indent + "Component.onCompleted:{",
+                  indent + "    backgroundImage.source = config.background || config.Background",
+                  indent + "}",
+              ]
+              i += 1
+              while i < len(lines) and lines[i] != indent + "}":
+                  i += 1
+              i += 1
+              continue
+          out.append(line)
+          i += 1
+      text = "\n".join(out) + "\n"
+      for needle in ("QtMultimedia", "MediaPlayer", "VideoOutput", "player."):
+          assert needle not in text, needle
+      p.chmod(0o644)
+      p.write_text(text)
+      PY
+    '';
+  });
 in
 {
   services.displayManager.sddm = {
