@@ -60,10 +60,11 @@ in
       battery_discharging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";
     };
 
+    idle.behavior."screen-off".timeout = 75.0;
     idle.behavior.lock = {
       action = "lock_and_suspend";
       enabled = true;
-      timeout = 300.0;
+      timeout = 150.0;
     };
 
     lockscreen_widgets = {
