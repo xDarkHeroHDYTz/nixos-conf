@@ -13,7 +13,7 @@ Configuración modular declarativa para tres hosts:
 │   ├── pc/          # configuration, hardware, users, lisandro, desktop, theme, models
 │   ├── laptop/      # igual que pc + nvidia-rtd3.nix/.sh
 │   └── ally/        # configuration, users, lisandro, desktop, gaming, theme, inputplumber/, scripts
-├── home/            # Módulos usuario (niri/, pkgconf/, secrets/)
+├── home/            # Módulos usuario (umbriel/, pkgconf/, secrets/)
 ├── system/          # Módulos sistema (core/, desktop/, hardware/, services/)
 ├── tests/           # Tests con mocks (no requieren root/hardware)
 └── assets/
@@ -156,20 +156,20 @@ bash tests/audient-test.sh
 nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
 bash tests/nvidia-rtd3-test.sh
 nix shell nixpkgs#python3 -c "python3 tests/steamos-manager-stub-test.py"
-nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+nix shell nixpkgs#umbriel -c bash tests/umbriel-config-test.sh
 nix shell nixpkgs#python3 -c bash tests/librewolf-ubo-merge-test.sh
 nix shell nixpkgs#crudini nixpkgs#jq nixpkgs#gawk -c bash tests/emulator-rom-paths-test.sh
 bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 ```
 
-`TEST_HOST`, `NIRI_HOST` y `NOCTALIA_HOST` eligen el host (por defecto `pc`). `TEST_USER`, `NIRI_USER` y `NOCTALIA_USER` sobreescriben el usuario.
+`TEST_HOST`, `UMBRIEL_HOST` y `NOCTALIA_HOST` eligen el host (por defecto `pc`). `TEST_USER`, `UMBRIEL_USER` y `NOCTALIA_USER` sobreescriben el usuario.
 
 ## Hosts
 
 | Host | CPU | GPU | Desktop |
 |------|-----|-----|---------|
-| pc | R7 5700X3D | RTX 4070 | Niri + Noctalia |
-| laptop | i7-8750H | RTX 2060 + Intel UHD 630 | Niri + Noctalia |
+| pc | R7 5700X3D | RTX 4070 | Umbriel + Noctalia |
+| laptop | i7-8750H | RTX 2060 + Intel UHD 630 | Umbriel + Noctalia |
 | ally | AMD Z1 Extreme | AMD RDNA 3 | Plasma 6 / Gamescope |
 
 ## Diferencias clave
@@ -180,15 +180,18 @@ bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 | Monitores | 2 (1440p 180/280Hz) | 1 (1080p 144Hz) | 1 (1080p 120Hz, 7") |
 | GPU | NVIDIA 4070 | RTX 2060 + iGPU | AMD RDNA 3 (iGPU) |
 | Energía | PPD | TLP + undervolt + thermald | PowerStation + PPD |
-| Desktop | Niri | Niri | Plasma 6 (touch) |
-| Gaming | Steam en Niri | Steam en Niri | Gamescope (Game Mode) |
+| Desktop | Umbriel | Umbriel | Plasma 6 (touch) |
+| Greeter | Noctalia Greeter | Noctalia Greeter | SDDM |
+| Gaming | Steam en Umbriel | Steam en Umbriel | Gamescope (Game Mode) |
 | Kernel | CachyOS | CachyOS | CachyOS (ASUS WMI) |
 | Suspensión | — | deep (S3) | deep |
 | Bluetooth | No | Sí | Sí |
 
 ## Características principales
 
-- **WM**: Niri (scrollable-tiling) + Noctalia (PC/Laptop); Plasma 6 (Ally Desktop) / Gamescope (Ally Gaming)
+- **WM**: Umbriel (scrollable-tiling) + Noctalia (PC/Laptop); Plasma 6 (Ally Desktop) / Gamescope (Ally Gaming)
+- **Greeter**: Noctalia Greeter sobre greetd (PC/Laptop); SDDM (Ally)
+- **Archivos**: Luciole + File Roller (PC/Laptop); Dolphin (Ally)
 - **Tema**: Stylix (OLED Warm, Nord Laptop, Nord Ally)
 - **Seguridad**: sops/age (Home Manager), SSH solo clave (todos los hosts), firewall NixOS, firewalld + DoT (Laptop/Ally), LibreWolf reforzado
 - **Gaming**: Steam + WiVRn + gamemode + MangoHud + Proton (NVAPI, NTSync)
@@ -199,8 +202,9 @@ bash tests/noctalia-plugins-test.sh   # opcional: NOCTALIA_HOST=laptop
 
 ## Solución de problemas
 
-- **Niri**: `journalctl --user -u niri`
-- **Noctalia**: `systemctl --user status noctalia`
+- **Umbriel**: `journalctl --user -u umbriel -b` (o `systemctl --user status umbriel`; el greeter lo inicia vía `start-umbriel`)
+- **Greeter (Umbriel)**: `journalctl -u greetd` (PC/Laptop); `journalctl -u sddm` (Ally)
+- **Noctalia**: `journalctl --user -b` (arranca por autostart dentro de Umbriel, sin unidad systemd propia)
 - **Audio Audient**: `system/hardware/audient.nix`
 - **Teclado NuPhy**: `system/hardware/nuphy.nix`
 - **LUKS + TPM**: `systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --wipe-slot=X /dev/...`

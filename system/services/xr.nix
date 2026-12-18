@@ -4,6 +4,16 @@
 }:
 
 {
+  # Backport del fix upstream d01051e: xrizer 0.6 hace panic al pedir
+  # interfaces con OpenXR no disponible (WiVRn apagado). Quitar al actualizar.
+  nixpkgs.overlays = [
+    (_final: prev: {
+      xrizer = prev.xrizer.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./xrizer-clientcore-panic.patch ];
+      });
+    })
+  ];
+
   # Servicio de transmisión VR WiVRn
   services.wivrn = {
     enable = true;

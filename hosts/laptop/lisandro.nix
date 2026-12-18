@@ -20,8 +20,9 @@ in
     ../../home/pkgconf/git.nix
     ../../home/pkgconf/librewolf.nix
     ../../home/pkgconf/mangohud.nix
-    ../../home/pkgconf/nautilus.nix
+    ../../home/pkgconf/luciole.nix
     ../../home/pkgconf/neovim.nix
+    ../../home/pkgconf/obs.nix
     ../../home/pkgconf/opencode.nix
     ../../home/pkgconf/terminal.nix
     ../../home/pkgconf/vesktop.nix

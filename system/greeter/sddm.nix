@@ -187,7 +187,7 @@ in
       };
     };
 
-    # Habilita Wayland para SDDM (necesario para Niri/Plasma en Wayland)
+    # Habilita Wayland para SDDM (necesario para Plasma en Wayland)
     # El compositor se detecta automáticamente; "kwin" para Plasma, "weston" genérico
     wayland = {
       enable = true;

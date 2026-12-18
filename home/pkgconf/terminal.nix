@@ -19,7 +19,7 @@ in
         command = "${pkgs.fish}/bin/fish --login";
         gtk-single-instance = true;
         keybind = [
-          # Navegación de splits con HJKL (igual que Niri y Neovim)
+          # Navegación de splits con HJKL (igual que Umbriel y Neovim)
           "ctrl+shift+h=goto_split:left"
           "ctrl+shift+j=goto_split:down"
           "ctrl+shift+k=goto_split:up"

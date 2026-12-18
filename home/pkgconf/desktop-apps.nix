@@ -5,7 +5,7 @@
   ...
 }:
 
-# Paquetes y programas comunes a pc y laptop (escritorio niri).
+# Paquetes y programas comunes a pc y laptop.
 let
   terminal = config.home.sessionVariables.TERMINAL;
 in
@@ -79,7 +79,6 @@ in
     gh.enable = true;
     imv.enable = true;
     yt-dlp.enable = true;
-    obs-studio.enable = true;
   };
 
   xdg = {

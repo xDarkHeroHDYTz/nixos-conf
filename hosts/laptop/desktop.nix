@@ -3,40 +3,29 @@
   config,
   lib,
   inputs,
+  pkgs,
   ...
 }:
 
 let
-  common = import ../../home/noctalia/common.nix { inherit config inputs; };
+  common = import ../../home/noctalia/common.nix { inherit config inputs pkgs; };
 in
 {
-  # --- CONFIGURACIÓN DE NIRI ---
-  programs.niri = {
-    settings = {
-      input.keyboard.xkb = {
-        layout = "latam";
-      };
+  # --- CONFIGURACIÓN DE UMBRIEL ---
+  programs.umbriel.settings = {
+    input.keyboard.layout = "latam";
 
-      outputs = {
-        "eDP-1" = {
-          mode = {
-            width = 1920;
-            height = 1080;
-            refresh = 60.082;
-          };
-          position = {
-            x = 0;
-            y = 0;
-          };
-        };
-      };
-
-      # niri no debe abrir la dGPU.
-      debug = {
-        ignore-drm-device = "/dev/dri/by-path/pci-0000:01:00.0-render";
-        render-drm-device = "/dev/dri/by-path/pci-0000:00:02.0-render";
-      };
+    output."eDP-1" = {
+      mode = "1920x1080@60.082";
+      position = [
+        0
+        0
+      ];
+      vrr = "disabled";
     };
+
+    # Umbriel no debe abrir la dGPU.
+    drm.ignored_devices = [ "/dev/dri/by-path/pci-0000:01:00.0-render" ];
   };
 
   # --- CONFIGURACIÓN DE NOCTALIA ---
@@ -56,8 +45,8 @@ in
     ];
 
     hooks = {
-      battery_charging = "niri msg output eDP-1 mode \"1920x1080@144.028\"";
-      battery_discharging = "niri msg output eDP-1 mode \"1920x1080@60.082\"";
+      battery_charging = "wlr-randr --output eDP-1 --mode 1920x1080@144.028Hz";
+      battery_discharging = "wlr-randr --output eDP-1 --mode 1920x1080@60.082Hz";
     };
 
     idle.behavior."screen-off".timeout = 75.0;

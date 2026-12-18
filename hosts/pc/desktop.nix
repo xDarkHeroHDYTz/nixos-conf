@@ -3,48 +3,41 @@
   config,
   lib,
   inputs,
+  pkgs,
   ...
 }:
 
 let
-  common = import ../../home/noctalia/common.nix { inherit config inputs; };
+  common = import ../../home/noctalia/common.nix { inherit config inputs pkgs; };
 in
 {
-  # --- CONFIGURACIÓN DE NIRI ---
-  programs.niri = {
-    settings = {
-      input.keyboard.xkb = {
-        layout = "us";
-        variant = "altgr-intl";
+  # --- CONFIGURACIÓN DE UMBRIEL ---
+  programs.umbriel.settings = {
+    input.keyboard = {
+      layout = "us";
+      variant = "altgr-intl";
+    };
+
+    output = {
+      "DP-3" = {
+        mode = "2560x1440@180.002";
+        position = [
+          0
+          (-1440)
+        ];
+        vrr = "fullscreen";
+        hdr = "on";
       };
 
-      outputs = {
-        "DP-3" = {
-          mode = {
-            width = 2560;
-            height = 1440;
-            refresh = 180.002;
-          };
-          position = {
-            x = 0;
-            y = -1440;
-          };
-          variable-refresh-rate = "on-demand";
-        };
-
-        "DP-2" = {
-          mode = {
-            width = 2560;
-            height = 1440;
-            refresh = 280.099;
-          };
-          position = {
-            x = 0;
-            y = 0;
-          };
-          variable-refresh-rate = "on-demand";
-          focus-at-startup = true;
-        };
+      "DP-2" = {
+        mode = "2560x1440@280.099";
+        position = [
+          0
+          0
+        ];
+        vrr = "fullscreen";
+        hdr = "on";
+        focus_at_startup = true;
       };
     };
   };

@@ -77,7 +77,7 @@ in
     mimeApps.defaultApplications = {
       # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
       # de Ctrl/Alt/Shift/Escape. Las de mpv, librewolf, vesktop y zed viven en
-      # sus módulos; lo de PC/laptop en desktop-apps, neovim y nautilus.
+      # sus módulos; lo de PC/laptop en desktop-apps, neovim y luciole.
       # --- Multimedia (mpv) ---
       "video/mp4" = [ "mpv.desktop" ];
       "video/x-matroska" = [ "mpv.desktop" ];

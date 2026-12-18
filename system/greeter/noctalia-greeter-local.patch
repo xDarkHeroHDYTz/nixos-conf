@@ -1,0 +1,349 @@
+diff --git a/src/accounts/accounts_icon.cpp b/src/accounts/accounts_icon.cpp
+index e2b895d..2bf0235 100644
+--- a/src/accounts/accounts_icon.cpp
++++ b/src/accounts/accounts_icon.cpp
+@@ -1,9 +1,12 @@
+ #include "accounts/accounts_icon.h"
+ 
++#include "core/log.h"
++
+ #include <cstdint>
+ #include <filesystem>
+ #include <gio/gio.h>
+ #include <optional>
++#include <pwd.h>
+ #include <string>
+ #include <vector>
+ 
+@@ -11,6 +14,8 @@ namespace accounts {
+ 
+   namespace {
+ 
++    constexpr Logger kLog("accounts");
++
+     std::optional<GVariant*>
+     dbusUserProperty(GDBusConnection* connection, const char* userPath, const char* propertyName) {
+       GError* error = nullptr;
+@@ -70,6 +75,35 @@ namespace accounts {
+       return !path.empty() && std::filesystem::is_regular_file(path, ec) && !ec;
+     }
+ 
++    [[nodiscard]] std::string facePathForHome(const char* home) {
++      if (home == nullptr || home[0] == '\0') {
++        return {};
++      }
++      const std::string path = std::string(home) + "/.face";
++      std::error_code ec;
++      const bool regular = std::filesystem::is_regular_file(path, ec);
++      if (regular && !ec) {
++        return path;
++      }
++      kLog.info("cannot read '{}': regular={} error='{}'", path, regular, ec.message());
++      return {};
++    }
++
++    [[nodiscard]] std::string facePathForUsername(const std::string& username) {
++      if (const struct passwd* pw = ::getpwnam(username.c_str()); pw != nullptr) {
++        return facePathForHome(pw->pw_dir);
++      }
++      kLog.info("getpwnam('{}') failed", username);
++      return {};
++    }
++
++    [[nodiscard]] std::string facePathForUid(const uid_t uid) {
++      if (const struct passwd* pw = ::getpwuid(uid); pw != nullptr) {
++        return facePathForHome(pw->pw_dir);
++      }
++      return {};
++    }
++
+     [[nodiscard]] bool shellAllowsLogin(const std::string& shell) {
+       return shell.find("nologin") == std::string::npos && shell.find("false") == std::string::npos;
+     }
+@@ -120,6 +154,9 @@ namespace accounts {
+ 
+       CachedUser entry;
+       entry.username = *username;
++      if (const auto realName = dbusUserStringProperty(connection, userPath, "RealName")) {
++        entry.realName = *realName;
++      }
+       if (const auto uid = dbusUserUint64Property(connection, userPath, "Uid")) {
+         entry.uid = static_cast<uid_t>(*uid);
+       }
+@@ -128,6 +165,15 @@ namespace accounts {
+           entry.iconPath = *icon;
+         }
+       }
++      const std::string homeDirectory =
++          dbusUserStringProperty(connection, userPath, "HomeDirectory").value_or("");
++      if (entry.iconPath.empty()) {
++        entry.iconPath = facePathForUsername(*username);
++      }
++      if (entry.iconPath.empty() && !homeDirectory.empty()) {
++        entry.iconPath = facePathForHome(homeDirectory.c_str());
++      }
++      kLog.info("user '{}': icon='{}' realName='{}' home='{}'", entry.username, entry.iconPath, entry.realName, homeDirectory);
+       users.push_back(std::move(entry));
+     }
+     g_variant_iter_free(pathIter);
+@@ -177,10 +223,14 @@ namespace accounts {
+     const std::optional<std::string> iconFile = dbusUserStringProperty(connection, userObjectPath.c_str(), "IconFile");
+     g_object_unref(connection);
+ 
+-    if (!iconFile.has_value() || !iconPathReadable(*iconFile)) {
+-      return std::nullopt;
++    if (iconFile.has_value() && iconPathReadable(*iconFile)) {
++      return iconFile;
++    }
++    const std::string facePath = facePathForUid(uid);
++    if (!facePath.empty()) {
++      return facePath;
+     }
+-    return iconFile;
++    return std::nullopt;
+   }
+ 
+ } // namespace accounts
+diff --git a/src/accounts/accounts_icon.h b/src/accounts/accounts_icon.h
+index 10a5cc7..a689c16 100644
+--- a/src/accounts/accounts_icon.h
++++ b/src/accounts/accounts_icon.h
+@@ -11,6 +11,7 @@ namespace accounts {
+     std::string username;
+     uid_t uid = 0;
+     std::string iconPath;
++    std::string realName;
+   };
+ 
+   // Users known to org.freedesktop.Accounts (ListCachedUsers), including
+diff --git a/src/greeter/greeter_surface.cpp b/src/greeter/greeter_surface.cpp
+index 8fc3a68..b571492 100644
+--- a/src/greeter/greeter_surface.cpp
++++ b/src/greeter/greeter_surface.cpp
+@@ -162,12 +162,38 @@ namespace {
+     return loweredUser.find(loweredQuery) != std::string::npos;
+   }
+ 
+-  [[nodiscard]] std::vector<std::size_t>
+-  filterUserIndices(const std::vector<std::string>& users, std::string_view query) {
++  [[nodiscard]] std::string displayNameFromGecos(const char* gecos, std::string username) {
++    if (gecos == nullptr) {
++      return username;
++    }
++    std::string name(gecos);
++    const auto comma = name.find(',');
++    if (comma != std::string::npos) {
++      name.resize(comma);
++    }
++    const auto first = name.find_first_not_of(" \t");
++    if (first == std::string::npos) {
++      return username;
++    }
++    const auto last = name.find_last_not_of(" \t");
++    return name.substr(first, last - first + 1);
++  }
++
++  [[nodiscard]] std::string displayNameForUsername(const std::string& username) {
++    if (const struct passwd* pw = ::getpwnam(username.c_str()); pw != nullptr) {
++      return displayNameFromGecos(pw->pw_gecos, username);
++    }
++    return username;
++  }
++
++  [[nodiscard]] std::vector<std::size_t> filterUserIndices(
++      const std::vector<std::string>& users, const std::vector<std::string>& displayNames, std::string_view query
++  ) {
+     std::vector<std::size_t> indices;
+     indices.reserve(users.size());
+     for (std::size_t i = 0; i < users.size(); ++i) {
+-      if (matchesUserFilter(users[i], query)) {
++      const bool matchesDisplayName = i < displayNames.size() && matchesUserFilter(displayNames[i], query);
++      if (matchesDisplayName || matchesUserFilter(users[i], query)) {
+         indices.push_back(i);
+       }
+     }
+@@ -686,6 +712,7 @@ void GreeterSurface::applyInitialUserSelection() {
+     // Domain / FreeIPA users may be absent from the picker until cached; still
+     // honor --user / [user].default so PAM can resolve them by name.
+     m_users.push_back(*initialUser);
++    m_userDisplayNames.push_back(displayNameForUsername(*initialUser));
+     m_userUids.push_back(0);
+     m_userIconPaths.push_back("");
+     m_selectedUser = m_users.size() - 1;
+@@ -1159,7 +1186,7 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
+   const float headerGlyphSize = Style::scaled(kHeaderUserIconBase) * glyphScale;
+ 
+   if (m_passwordVisible && !m_users.empty() && m_selectedUser < m_users.size()) {
+-    m_formSubtitleLabel->setText(m_users[m_selectedUser]);
++    m_formSubtitleLabel->setText(userDisplayName(m_selectedUser));
+     m_formSubtitleLabel->setVisible(true);
+   } else {
+     m_formSubtitleLabel->setVisible(false);
+@@ -1813,6 +1840,7 @@ void GreeterSurface::updateStatus(const std::string& text, bool isError) {
+ 
+ void GreeterSurface::loadUsers() {
+   m_users.clear();
++  m_userDisplayNames.clear();
+   m_userUids.clear();
+   m_userIconPaths.clear();
+   static const std::unordered_set<std::string> kHiddenSystemUsers = {
+@@ -1833,6 +1861,9 @@ void GreeterSurface::loadUsers() {
+       continue;
+     }
+     m_users.push_back(cached.username);
++    m_userDisplayNames.push_back(
++        cached.realName.empty() ? displayNameForUsername(cached.username) : cached.realName
++    );
+     m_userUids.push_back(cached.uid);
+     m_userIconPaths.push_back(cached.iconPath);
+   }
+@@ -1868,6 +1899,7 @@ void GreeterSurface::loadUsers() {
+       continue;
+     }
+     m_users.push_back(user);
++    m_userDisplayNames.push_back(displayNameFromGecos(pw->pw_gecos, user));
+     m_userUids.push_back(uid);
+     m_userIconPaths.push_back(accounts::iconFileForUid(uid).value_or(""));
+   }
+@@ -1879,11 +1911,15 @@ void GreeterSurface::loadUsers() {
+ 
+   if (m_users.empty()) {
+     m_users.push_back("greeter");
++    m_userDisplayNames.push_back("greeter");
+     m_userUids.push_back(0);
+     m_userIconPaths.push_back("");
+   }
+ 
+   appendDummyUsers(m_users, m_userUids);
++  while (m_userDisplayNames.size() < m_users.size()) {
++    m_userDisplayNames.push_back(m_users[m_userDisplayNames.size()]);
++  }
+   while (m_userIconPaths.size() < m_users.size()) {
+     m_userIconPaths.push_back("");
+   }
+@@ -1897,9 +1933,14 @@ void GreeterSurface::loadSessions() {
+   m_selectedSession = 0;
+ }
+ 
++const std::string& GreeterSurface::userDisplayName(const std::size_t index) const noexcept {
++  return index < m_userDisplayNames.size() ? m_userDisplayNames[index] : m_users[index];
++}
++
+ void GreeterSurface::refreshSelectionLabels() {
+   if (m_userSelectLabel != nullptr) {
+-    const std::string userLabel = m_users.empty() ? "(none)" : m_users[std::min(m_selectedUser, m_users.size() - 1)];
++    const std::string userLabel =
++        m_users.empty() ? "(none)" : userDisplayName(std::min(m_selectedUser, m_users.size() - 1));
+     m_userSelectLabel->setText(userLabel);
+     m_userSelectLabel->setColor(colorForRole(ColorRole::OnSurface));
+   }
+@@ -2065,9 +2106,16 @@ void GreeterSurface::syncHeaderUserAvatar(
+     m_loadedHeaderAvatarPath = iconPath;
+     m_loadedHeaderAvatarPixelSize = avatarPixelSize;
+     m_headerAvatarTexture = m_renderContext->textureManager().loadFromFile(iconPath, avatarPixelSize, true);
++    kLog.info(
++        "avatar user='{}' path='{}' pixels={} texture={} {}x{}", m_users[m_selectedUser], iconPath, avatarPixelSize,
++        m_headerAvatarTexture.id.value(), m_headerAvatarTexture.width, m_headerAvatarTexture.height
++    );
+   }
+ 
+   if (!canShowAvatar || iconPath.empty() || m_headerAvatarTexture.id == 0) {
++    if (canShowAvatar && iconPath.empty()) {
++      kLog.info("avatar user='{}' has no readable icon; using placeholder glyph", m_users[m_selectedUser]);
++    }
+     if (m_headerUserAvatar != nullptr) {
+       m_headerUserAvatar->setVisible(false);
+     }
+@@ -3509,7 +3557,7 @@ void GreeterSurface::refreshUserMenuRows() {
+   }
+ 
+   auto* renderer = m_renderContext;
+-  m_userMenuFilteredIndices = filterUserIndices(m_users, m_userMenuSearchQuery);
++  m_userMenuFilteredIndices = filterUserIndices(m_users, m_userDisplayNames, m_userMenuSearchQuery);
+ 
+   const float anchorX = m_userSelectBox->x();
+   const float anchorW = m_userSelectBox->width();
+@@ -3521,7 +3569,7 @@ void GreeterSurface::refreshUserMenuRows() {
+ 
+   float contentW = anchorW;
+   for (const std::size_t userIndex : m_userMenuFilteredIndices) {
+-    const float textW = renderer->measureText(m_users[userIndex], Style::fontSizeBody()).width;
++    const float textW = renderer->measureText(userDisplayName(userIndex), Style::fontSizeBody()).width;
+     contentW = std::max(contentW, rowIconReserve + textW + 2.0f * kUserMenuPadding);
+   }
+   const float screenW = m_root.width();
+@@ -3648,7 +3696,7 @@ void GreeterSurface::refreshUserMenuRows() {
+ 
+     auto label = std::make_unique<Label>();
+     auto* labelPtr = label.get();
+-    labelPtr->setText(m_users[userIndex]);
++    labelPtr->setText(userDisplayName(userIndex));
+     labelPtr->setFontSize(Style::fontSizeBody());
+     labelPtr->setColor(colorForRole(ColorRole::OnSurface));
+     labelPtr->setZIndex(52);
+diff --git a/src/greeter/greeter_surface.h b/src/greeter/greeter_surface.h
+index c2ad6b9..bd46a1a 100644
+--- a/src/greeter/greeter_surface.h
++++ b/src/greeter/greeter_surface.h
+@@ -317,6 +317,7 @@ private:
+   bool m_isKeyboardOwner = false;
+ 
+   std::vector<std::string> m_users;
++  std::vector<std::string> m_userDisplayNames;
+   std::vector<uid_t> m_userUids;
+   std::vector<std::string> m_userIconPaths;
+   std::vector<greeter::SessionOption> m_sessions;
+@@ -353,6 +354,8 @@ private:
+   std::optional<GreeterSyncedAppearance> m_syncedAppearance;
+   std::optional<GreeterWallpaperAppearance> m_wallpaperAppearance;
+ 
++  [[nodiscard]] const std::string& userDisplayName(std::size_t index) const noexcept;
++
+   void loadUsers();
+   void loadSessions();
+   void refreshSelectionLabels();
+diff --git a/src/ui/palette.cpp b/src/ui/palette.cpp
+index c06deb3..ed60330 100644
+--- a/src/ui/palette.cpp
++++ b/src/ui/palette.cpp
+@@ -4,15 +4,24 @@
+ 
+ #include <algorithm>
+ 
+-Palette palette = noctalia::theme::findBuiltinPalette("Noctalia")->dark.palette;
+-
+ namespace {
++  constexpr float kSurfaceOpacity = 0.80f;
++
++  [[nodiscard]] Palette withReducedBackgroundOpacity(Palette p) noexcept {
++    p.surface.a *= kSurfaceOpacity;
++    p.surfaceVariant.a *= kSurfaceOpacity;
++    return p;
++  }
++
+   Signal<>& paletteSignal() {
+     static Signal<> s_signal;
+     return s_signal;
+   }
+ } // namespace
+ 
++Palette palette =
++    withReducedBackgroundOpacity(noctalia::theme::findBuiltinPalette("Noctalia")->dark.palette);
++
+ const Color& colorForRole(ColorRole role) noexcept {
+   switch (role) {
+   case ColorRole::Primary:
+@@ -86,10 +95,11 @@ Color resolveColorSpec(const ColorSpec& color) noexcept {
+ Signal<>& paletteChanged() { return paletteSignal(); }
+ 
+ void setPalette(const Palette& p) {
+-  if (palette == p) {
++  const Palette adjusted = withReducedBackgroundOpacity(p);
++  if (palette == adjusted) {
+     return;
+   }
+-  palette = p;
++  palette = adjusted;
+   paletteChanged().emit();
+ }
+ 

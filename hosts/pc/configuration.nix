@@ -19,12 +19,11 @@
     ../../system/core/system.nix
 
     # Escritorio
-    ../../system/desktop/niri.nix
+    ../../system/desktop/umbriel.nix
     # ../../system/desktop/plasma.nix
 
     # Gestor de sesión
-    # ../../system/greeter/greetd.nix
-    ../../system/greeter/sddm.nix
+    ../../system/greeter/noctalia-greeter.nix
 
     # Hardware
     ../../system/hardware/audient.nix
@@ -47,6 +46,11 @@
     ../../system/services/virtualization.nix
     ../../system/services/xr.nix
   ];
+
+  services.displayManager.noctalia-greeter.settings.keyboard = {
+    layout = "us";
+    variant = "altgr-intl";
+  };
 
   # Artcraft overlay (creative suite) solo para PC/Laptop (no usado en Ally)
   nixpkgs.overlays = [

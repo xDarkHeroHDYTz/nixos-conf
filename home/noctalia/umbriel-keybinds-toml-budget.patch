@@ -1,0 +1,448 @@
+--- a/lib/toml.luau
++++ b/lib/toml.luau
+@@ -21,7 +21,16 @@
+ end
+ 
+ local function trim(text)
+-  return text:gsub("^%s+", ""):gsub("%s+$", "")
++  local a, b = 1, #text
++  while a <= b do
++    local c = string.byte(text, a)
++    if c == 32 or (c >= 9 and c <= 13) then a = a + 1 else break end
++  end
++  while b >= a do
++    local c = string.byte(text, b)
++    if c == 32 or (c >= 9 and c <= 13) then b = b - 1 else break end
++  end
++  return string.sub(text, a, b)
+ end
+ 
+ local function skipSpace(text, pos)
+@@ -116,17 +125,26 @@
+   end
+ 
+   pos = pos + 1
++  -- Salta entre comillas/escapes con string.find en vez de un string.sub por
++  -- carácter: cada iteración dispara el hook de interrupción del host y su
++  -- clock agota el CPU budget con muchas bindings.
++  local specials = basic and '["\\\r\n]' or "['\r\n]"
+   while pos <= #text do
+-    local char = string.sub(text, pos, pos)
++    local stop = string.find(text, specials, pos)
++    if stop == nil then
++      pos = #text + 1
++      break
++    end
++    if stop > pos then
++      out[#out + 1] = string.sub(text, pos, stop - 1)
++    end
++    local char = string.sub(text, stop, stop)
+     if char == quote then
+-      return table.concat(out), pos + 1
++      return table.concat(out), stop + 1
+     elseif char == "\n" or char == "\r" then
+-      fail(line, pos, "unterminated string")
+-    elseif basic and char == "\\" then
+-      pos = parseBasicEscape(text, pos + 1, line, out)
++      fail(line, stop, "unterminated string")
+     else
+-      out[#out + 1] = char
+-      pos = pos + 1
++      pos = parseBasicEscape(text, stop + 1, line, out)
+     end
+   end
+   fail(line, pos, "unterminated string")
+@@ -252,10 +270,210 @@
+ 
+ -- `scanIncludes` defaults to true for direct callers. config.luau passes false
+ -- when include scanning is off, so a malformed include cannot block the config.
++local function parseSection(trimmed)
++  if string.sub(trimmed, 1, 1) ~= "[" then return nil end
++  local double = string.sub(trimmed, 2, 2) == "["
++  local p = double and 3 or 2
++  local last = #trimmed
++  if string.sub(trimmed, last, last) == "]" then
++    local close = double and (last - 1) or last
++    if (not double or string.sub(trimmed, last - 1, last - 1) == "]") and close > p then
++      return trim(string.sub(trimmed, p, close - 1))
++    end
++  end
++  local quote = nil
++  local i = p
++  while i <= last do
++    local ch = string.sub(trimmed, i, i)
++    if quote ~= nil then
++      if quote == '"' and ch == "\\" then
++        i = i + 1
++      elseif ch == quote then
++        quote = nil
++      end
++    elseif ch == '"' or ch == "'" then
++      quote = ch
++    elseif ch == "]" then
++      if double then
++        if string.sub(trimmed, i + 1, i + 1) ~= "]" or i == p then return nil end
++        return trim(string.sub(trimmed, p, i - 1))
++      end
++      if i == p then return nil end
++      return trim(string.sub(trimmed, p, i - 1))
++    end
++    i = i + 1
++  end
++  return nil
++end
++
++local function keybindsTableKey(inner, line)
++  if string.sub(inner, 1, 9) ~= "keybinds." then return nil end
++  local text = string.sub(inner, 10)
++  local len = #text
++  local first = string.sub(text, 1, 1)
++  if first == '"' or first == "'" then
++    local close = string.find(text, first, 2, true)
++    if close ~= nil then
++      local bs = string.find(text, "\\", 2, true)
++      if first == "'" or bs == nil or bs >= close then
++        local j = close + 1
++        while j <= len do
++          local b = string.byte(text, j)
++          if b == 32 or b == 9 then j = j + 1 else break end
++        end
++        if j > len then return string.sub(text, 2, close - 1) end
++      end
++    end
++  end
++  local key, pos = parseKey(text, 1, line)
++  while pos <= len do
++    local b = string.byte(text, pos)
++    if b == 32 or b == 9 then pos = pos + 1 else break end
++  end
++  if pos <= len then return nil end
++  return key
++end
++
++local function simpleProp(current)
++  local len = #current
++  local i = 1
++  while i <= len do
++    local b = string.byte(current, i)
++    if b == 32 or b == 9 then i = i + 1 else break end
++  end
++  if i > len then return nil end
++  local key
++  local b = string.byte(current, i)
++  if b == 34 or b == 39 then
++    local quote = string.sub(current, i, i)
++    local close = string.find(current, quote, i + 1, true)
++    if close == nil then return nil end
++    local esc = string.find(current, "\\", i + 1, true)
++    if quote == '"' and esc ~= nil and esc < close then return nil end
++    key = string.sub(current, i + 1, close - 1)
++    i = close + 1
++  else
++    local keyStart = i
++    while i <= len do
++      local c = string.byte(current, i)
++      if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95 or c == 45 then
++        i = i + 1
++      else
++        break
++      end
++    end
++    if i == keyStart then return nil end
++    key = string.sub(current, keyStart, i - 1)
++  end
++  while i <= len do
++    local c = string.byte(current, i)
++    if c == 32 or c == 9 then i = i + 1 else break end
++  end
++  if string.byte(current, i) ~= 61 then return nil end
++  i = i + 1
++  while i <= len do
++    local c = string.byte(current, i)
++    if c == 32 or c == 9 then i = i + 1 else break end
++  end
++  if i > len then return nil end
++  local value
++  local c = string.byte(current, i)
++  if c == 34 or c == 39 then
++    local quote = string.sub(current, i, i)
++    local close = string.find(current, quote, i + 1, true)
++    if close == nil then return nil end
++    local esc = string.find(current, "\\", i + 1, true)
++    if quote == '"' and esc ~= nil and esc < close then return nil end
++    value = string.sub(current, i + 1, close - 1)
++    i = close + 1
++  else
++    local valueStart = i
++    while i <= len do
++      local v = string.byte(current, i)
++      if v == 32 or v == 9 or v == 35 then break end
++      i = i + 1
++    end
++    local token = string.sub(current, valueStart, i - 1)
++    if token == "true" then
++      value = true
++    elseif token == "false" then
++      value = false
++    else
++      value = tonumber(token)
++      if value == nil then return nil end
++    end
++  end
++  while i <= len do
++    local c2 = string.byte(current, i)
++    if c2 == 32 or c2 == 9 then i = i + 1 else break end
++  end
++  if i <= len and string.byte(current, i) ~= 35 then return nil end
++  return key, value
++end
++
++-- Parser sin patrones para la línea común `"chord" = "action"`; devuelve nil
++-- para escapes, strings multilínea o tablas inline y cae al parser completo.
++local function simpleBind(current)
++  local len = #current
++  local i = 1
++  while i <= len do
++    local b = string.byte(current, i)
++    if b == 32 or b == 9 then i = i + 1 else break end
++  end
++  local kq = string.sub(current, i, i)
++  if kq ~= '"' and kq ~= "'" then return nil end
++  local kb = string.byte(current, i)
++  if i + 2 <= len and string.byte(current, i + 1) == kb and string.byte(current, i + 2) == kb then
++    return nil
++  end
++  local kclose = string.find(current, kq, i + 1, true)
++  if kclose == nil then return nil end
++  if kq == '"' then
++    local bs = string.find(current, "\\", i + 1, true)
++    if bs ~= nil and bs < kclose then return nil end
++  end
++  local key = string.sub(current, i + 1, kclose - 1)
++  i = kclose + 1
++  while i <= len do
++    local b = string.byte(current, i)
++    if b == 32 or b == 9 then i = i + 1 else break end
++  end
++  if string.sub(current, i, i) ~= "=" then return nil end
++  i = i + 1
++  while i <= len do
++    local b = string.byte(current, i)
++    if b == 32 or b == 9 then i = i + 1 else break end
++  end
++  local vq = string.sub(current, i, i)
++  if vq ~= '"' and vq ~= "'" then return nil end
++  local vb = string.byte(current, i)
++  if i + 2 <= len and string.byte(current, i + 1) == vb and string.byte(current, i + 2) == vb then
++    return nil
++  end
++  local vclose = string.find(current, vq, i + 1, true)
++  if vclose == nil then return nil end
++  if vq == '"' then
++    local bs = string.find(current, "\\", i + 1, true)
++    if bs ~= nil and bs < vclose then return nil end
++  end
++  local value = string.sub(current, i + 1, vclose - 1)
++  i = vclose + 1
++  while i <= len do
++    local b = string.byte(current, i)
++    if b == 32 or b == 9 then i = i + 1 else break end
++  end
++  local rest = string.sub(current, i, i)
++  if rest ~= "" and rest ~= "#" then return nil end
++  return key, value
++end
++
++-- `scanIncludes` defaults to true for direct callers. config.luau passes false
++-- when include scanning is off, so a malformed include cannot block the config.
+ function M.read(text, scanIncludes)
+   if scanIncludes == nil then scanIncludes = true end
+ 
+   local section = nil
++  local currentBind = nil
+   local binds = {}
+   local required, optional = {}, {}
+   local pos, line = 1, 0
+@@ -265,81 +483,124 @@
+     local lineStart = pos
+     local newline = string.find(text, "\n", pos, true)
+     local current = string.sub(text, pos, (newline or #text + 1) - 1)
+-    if current:sub(-1) == "\r" then
+-      current = current:sub(1, -2)
++    if string.sub(current, -1) == "\r" then
++      current = string.sub(current, 1, -2)
+     end
+     pos = (newline or #text) + 1
+ 
+     local trimmed = trim(current)
+-    if trimmed ~= "" and trimmed:sub(1, 1) ~= "#" then
+-      if trimmed:sub(1, 1) == "[" then
+-        section = trimmed:match("^%[%[?%s*([^%]]+)%s*%]")
+-        if section ~= nil then
+-          section = trim(section)
+-        end
+-      elseif section == "keybinds" then
+-        local ok, key, value, stop = pcall(function()
+-          local cursor = skipSpace(text, lineStart)
+-          local chord
+-          chord, cursor = parseKey(text, cursor, line)
+-          cursor = skipSpace(text, cursor)
+-          if string.sub(text, cursor, cursor) ~= "=" then
+-            fail(line, cursor, "expected '=' after a key")
++    if trimmed ~= "" and string.sub(trimmed, 1, 1) ~= "#" then
++      if string.sub(trimmed, 1, 1) == "[" then
++        local header = parseSection(trimmed)
++        section = header
++        currentBind = nil
++        if header ~= nil then
++          local ok, chord = pcall(keybindsTableKey, header, line)
++          if ok and chord ~= nil then
++            section = "keybinds_table"
++            currentBind = { key = chord, value = {} }
++            binds[#binds + 1] = currentBind
+           end
+-          cursor = skipSpace(text, cursor + 1)
+-          local bind
+-          bind, cursor = parseValue(text, cursor, line)
+-          cursor = skipSpace(text, cursor)
+-          local extra = string.sub(text, cursor, cursor)
+-          if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
+-            fail(line, cursor, "unexpected text after the value")
+-          end
+-          local endOfLine = string.find(text, "\n", cursor, true)
+-          return chord, bind, endOfLine and (endOfLine + 1) or (#text + 1)
+-        end)
+-        if not ok then
+-          local err = key
+-          if type(err) ~= "table" then
+-            err = { line = line, col = 1, message = tostring(err) }
+-          end
+-          return nil, err
+         end
+-        binds[#binds + 1] = { key = key, value = value }
+-        local consumed = countLines(text, lineStart, stop)
+-        pos = stop
+-        line = line + math.max(consumed - 1, 0)
+-      elseif scanIncludes and (section == "include" or section == "include.optional") then
+-        local key = current:match("^%s*([%w_%-]+)%s*=")
+-        if key == "files" then
+-          local equals = string.find(text, "=", lineStart, true)
+-          local valueStart = skipSpace(text, equals + 1)
+-          local ok, list, stop = pcall(function()
+-            local cursor = skipAllSpace(text, valueStart)
+-            while string.sub(text, cursor, cursor) == "#" do
+-              local commentEnd = string.find(text, "\n", cursor, true)
+-              cursor = skipAllSpace(text, commentEnd and (commentEnd + 1) or (#text + 1))
++      elseif section == "keybinds" or section == "keybinds_table" then
++        local key, value = nil, nil
++        if section == "keybinds" then
++          key, value = simpleBind(current)
++        else
++          key, value = simpleProp(current)
++        end
++        if key ~= nil then
++          if section == "keybinds_table" then
++            if currentBind == nil then
++              return nil, { line = line, col = 1, message = "unexpected keybind property" }
++            end
++            currentBind.value[key] = value
++          else
++            binds[#binds + 1] = { key = key, value = value }
++          end
++        else
++          local ok, parsedKey, parsedValue, stop = pcall(function()
++            local cursor = skipSpace(text, lineStart)
++            local chord
++            chord, cursor = parseKey(text, cursor, line)
++            cursor = skipSpace(text, cursor)
++            if string.sub(text, cursor, cursor) ~= "=" then
++              fail(line, cursor, "expected '=' after a key")
+             end
+-            if string.sub(text, cursor, cursor) ~= "[" then
+-              fail(line, cursor, "expected an array for files")
++            cursor = skipSpace(text, cursor + 1)
++            local bind
++            bind, cursor = parseValue(text, cursor, line)
++            cursor = skipSpace(text, cursor)
++            local extra = string.sub(text, cursor, cursor)
++            if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
++              fail(line, cursor, "unexpected text after the value")
+             end
+-            return parseStringArray(text, cursor, line)
++            local endOfLine = string.find(text, "\n", cursor, true)
++            return chord, bind, endOfLine and (endOfLine + 1) or (#text + 1)
+           end)
+           if not ok then
+-            local err = list
+-            if type(err) ~= "table" then
+-              err = { line = line, col = 1, message = tostring(err) }
++            local err = parsedKey
++            if type(err) == "table" then
++              return nil, err
+             end
+-            return nil, err
++            return nil, { line = line, col = 1, message = tostring(err) }
+           end
+-
+-          local target = section == "include" and required or optional
+-          for _, entry in ipairs(list) do
+-            target[#target + 1] = entry
++          if section == "keybinds_table" then
++            if currentBind == nil then
++              return nil, { line = line, col = 1, message = "unexpected keybind property" }
++            end
++            currentBind.value[parsedKey] = parsedValue
++          else
++            binds[#binds + 1] = { key = parsedKey, value = parsedValue }
+           end
+           local consumed = countLines(text, lineStart, stop)
+           pos = stop
+           line = line + math.max(consumed - 1, 0)
+         end
++      elseif scanIncludes and (section == "include" or section == "include.optional") then
++        local i = 1
++        local len = #current
++        while i <= len do
++          local b = string.byte(current, i)
++          if b == 32 or b == 9 then i = i + 1 else break end
++        end
++        if string.sub(current, i, i + 4) == "files" then
++          local j = i + 5
++          while j <= len do
++            local b = string.byte(current, j)
++            if b == 32 or b == 9 then j = j + 1 else break end
++          end
++          if string.sub(current, j, j) == "=" then
++            local equals = lineStart + j - 1
++            local valueStart = skipSpace(text, equals + 1)
++            local ok, list, stop = pcall(function()
++              local cursor = skipAllSpace(text, valueStart)
++              while string.sub(text, cursor, cursor) == "#" do
++                local commentEnd = string.find(text, "\n", cursor, true)
++                cursor = skipAllSpace(text, commentEnd and (commentEnd + 1) or (#text + 1))
++              end
++              if string.sub(text, cursor, cursor) ~= "[" then
++                fail(line, cursor, "expected an array for files")
++              end
++              return parseStringArray(text, cursor, line)
++            end)
++            if not ok then
++              local err = list
++              if type(err) ~= "table" then
++                err = { line = line, col = 1, message = tostring(err) }
++              end
++              return nil, err
++            end
++
++            local target = section == "include" and required or optional
++            for _, entry in ipairs(list) do
++              target[#target + 1] = entry
++            end
++            local consumed = countLines(text, lineStart, stop)
++            pos = stop
++            line = line + math.max(consumed - 1, 0)
++          end
++        end
+       end
+     end
+   end

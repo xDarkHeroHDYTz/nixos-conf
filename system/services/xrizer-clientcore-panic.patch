@@ -1,0 +1,67 @@
+From d01051e67d75a6a302ef4dbb12c15477c330fa60 Mon Sep 17 00:00:00 2001
+From: Sapphire <imsapphire0@gmail.com>
+Date: Sun, 13 Dec 2026 08:40:39 -0500
+Subject: [PATCH] clientcore: don't panic in GetGenericInterface & Cleanup if
+ Init failed
+
+Proton now requests IVRRuntimeInformation when Init fails, as SteamVR
+provides that interface when vrserver is not running to allow apps to
+query for all possibly required Vulkan instance/device extensions even
+when the compositor is not yet running.
+
+Also properly set error on failure.
+
+See: https://github.com/ValveSoftware/Proton/commit/e5f0389f82c8b967be8a2cd9000899d1d88b3bde
+Fixes: #480
+---
+ src/clientcore.rs | 20 +++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/src/clientcore.rs b/src/clientcore.rs
+index 3d950cbf..4426d280 100644
+--- a/src/clientcore.rs
++++ b/src/clientcore.rs
+@@ -195,8 +195,10 @@ impl IVRClientCore003_Interface for ClientCore {
+         self.interface_store.lock().unwrap().clear();
+ 
+         let mut openxr = self.openxr.write().unwrap();
+-        assert_eq!(Arc::strong_count(openxr.as_ref().unwrap()), 1);
+-        openxr.take();
++        if openxr.is_some() {
++            assert_eq!(Arc::strong_count(openxr.as_ref().unwrap()), 1);
++            openxr.take();
++        }
+     }
+     fn GetIDForVRInitError(&self, _: vr::EVRInitError) -> *const c_char {
+         std::ptr::null()
+@@ -215,12 +217,17 @@ impl IVRClientCore003_Interface for ClientCore {
+         let interface = unsafe { CStr::from_ptr(name_and_version) };
+         debug!("requested interface {interface:?}");
+ 
+-        if !error.is_null() {
+-            unsafe { *error = vr::EVRInitError::None };
++        if let Some(error) = unsafe { error.as_mut() } {
++            *error = vr::EVRInitError::None;
+         }
+ 
+         let openxr = self.openxr.read().unwrap();
+-        let openxr = openxr.as_ref().unwrap();
++        let Some(openxr) = openxr.as_ref() else {
++            if let Some(error) = unsafe { error.as_mut() } {
++                *error = vr::EVRInitError::Init_HmdNotFound;
++            }
++            return std::ptr::null_mut();
++        };
+ 
+         self.try_interface(interface, |injector| System::new(openxr.clone(), injector))
+             .or_else(|| {
+@@ -243,6 +250,9 @@ impl IVRClientCore003_Interface for ClientCore {
+             .or_else(|| self.try_interface(interface, |_| UnknownInterfaces::default()))
+             .unwrap_or_else(|| {
+                 warn!("app requested unknown interface {interface:?}");
++                if let Some(error) = unsafe { error.as_mut() } {
++                    *error = vr::EVRInitError::Init_InterfaceNotFound;
++                }
+                 std::ptr::null_mut()
+             })
+     }

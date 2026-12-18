@@ -61,8 +61,11 @@ jobs:
       - name: Network fish functions test
         run: nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
 
-      - name: Niri config test
-        run: nix shell nixpkgs#niri -c bash tests/niri-config-test.sh
+      - name: Umbriel config test
+        run: |
+          for host in pc laptop; do
+            UMBRIEL_HOST="$host" nix shell nixpkgs#umbriel -c bash tests/umbriel-config-test.sh
+          done
 
       - name: Test de plugins de Noctalia
         run: |

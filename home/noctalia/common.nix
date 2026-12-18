@@ -4,9 +4,21 @@
 {
   config,
   inputs,
+  pkgs,
   ...
 }:
 
+let
+  # El parser TOML de umbriel-keybinds 1.7.1 agota el CPU budget con muchas
+  # bindings; el parche evita patrones Lua en el camino común. Quitar cuando
+  # el plugin upstream lo incluya.
+  keybindsSource = pkgs.runCommand "noctalia-umbriel-keybinds-patched" { } ''
+    mkdir -p $out/umbriel-keybinds
+    cp -R ${inputs.noctalia-plugins-community}/umbriel-keybinds/. $out/umbriel-keybinds/
+    chmod -R u+w $out/umbriel-keybinds
+    ${pkgs.patch}/bin/patch -d $out/umbriel-keybinds -p1 < ${./umbriel-keybinds-toml-budget.patch}
+  '';
+in
 {
   audio.enable_overdrive = true;
   backdrop.enabled = true;
@@ -87,11 +99,12 @@
   plugins.enabled = [
     "noctalia/wallhaven"
     "noctalia/bitwarden"
-    "raycursive/niri-displays"
+    "jonilchan/display-manager"
     "avivbintangaringga/nix-monitor"
-    "kenn/keybind-cheatsheet"
+    "soul/umbriel-keybinds"
     "quantinium/competitive-programming-contest-tracker"
     "marccvictoria/llamanager"
+    "ayagmar/obs-control"
   ];
 
   plugin_settings = {
@@ -110,6 +123,8 @@
     "noctalia/wallhaven".download_dir = "${config.xdg.dataHome}/wallpapers";
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
     "marccvictoria/llamanager".panel_placement = "attached";
+    # No abrir la carpeta de grabaciones al detener una grabación.
+    "ayagmar/obs-control".open_videos_after_stop = false;
   };
 
   # Plugins desde el almacén de Nix, sin descargas en tiempo de ejecución.
@@ -124,6 +139,12 @@
       name = "community";
       kind = "path";
       location = "${inputs.noctalia-plugins-community}";
+      enabled = true;
+    }
+    {
+      name = "local";
+      kind = "path";
+      location = "${keybindsSource}";
       enabled = true;
     }
   ];
