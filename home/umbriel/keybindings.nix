@@ -414,7 +414,6 @@ in
       name = "Capturas";
       keybinds = {
         # --- CAPTURAS Y ANOTACIÓN ---
-        "Mod+Shift+S" = "spawn noctalia msg screenshot-annotate";
         "Print" = "spawn noctalia msg screenshot-region";
         "Ctrl+Print" = "spawn noctalia msg screenshot-fullscreen pick";
         "Shift+Print" = "spawn noctalia msg screenshot-fullscreen all";
