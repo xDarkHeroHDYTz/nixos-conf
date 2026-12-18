@@ -20,16 +20,6 @@ in
   programs.nixcord = {
     enable = true;
 
-    # Vesktop (via nixcord) para que Stylix genere el tema en vesktop/themes/stylix.css
-    vesktop.enable = true;
-    vesktop.settings = {
-      hardwareVideoAcceleration = true;
-      enableSplashScreen = false;
-      splashTheming = false;
-      arRPC = true;
-      audio.workaround = true;
-    };
-
     discord.phoenix = {
       enable = true;
       clientMod = "sunbird";
