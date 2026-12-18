@@ -8,7 +8,7 @@
 let
   configHome = config.xdg.configHome;
   dataHome = config.xdg.dataHome;
-  srcPath = "${configHome}/vesktop/themes/stylix.css";
+  srcPath = "${configHome}/vesktop/themes/stylix.theme.css";
   dstDir = "${dataHome}/discord-phoenix/sunbird/themes";
   dstPath = "${dstDir}/stylix.theme.css";
 in
