@@ -35,7 +35,7 @@ in
     ../../home/pkgconf/mangohud.nix
     ../../home/pkgconf/nix-index.nix
     ../../home/pkgconf/terminal.nix
-    ../../home/pkgconf/vesktop.nix
+    ../../home/pkgconf/phoenix-discord.nix
     ../../home/pkgconf/xdg.nix
     ../../home/pkgconf/zed-editor.nix
 
