@@ -34,6 +34,14 @@ in
 {
   home.packages = with pkgs; [ rtk ]; # Dependencia de "opencode-rtk-plugin"
 
+  # Stylix genera tui.json (ignorado por OpenCode 2) y un tema en formato viejo;
+  # el tema "system" toma los colores de la terminal ya estilizada.
+  stylix.targets.opencode.enable = false;
+  programs.opencode.cli.theme = {
+    name = "system";
+    mode = "system";
+  };
+
   # El token de Obsidian va en un archivo de cabeceras, no en argv. Solo se
   # escribe cuando el MCP está habilitado.
   sops.templates."obsidian-mcp-headers" = lib.mkIf obsidianEnabled {
@@ -53,7 +61,6 @@ in
       plugin = [
         "opencode-rtk-plugin"
         "@tarquinen/opencode-dcp"
-        "opencode-supermemory"
         "@upstash/context7-opencode"
         "@dietrichgebert/ponytail"
       ];

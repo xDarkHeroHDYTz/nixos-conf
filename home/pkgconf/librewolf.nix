@@ -208,7 +208,7 @@ in
 
         extensions = {
           force = true;
-          packages = with inputs.firefox-addons.packages.${pkgs.system}; [
+          packages = with inputs.firefox-addons.packages.${pkgs.stdenv.hostPlatform.system}; [
             # adaptive-tab-bar-colour
             ambient-light-for-youtube
             bitwarden
@@ -320,7 +320,7 @@ in
 
         extensions = {
           force = true;
-          packages = with inputs.firefox-addons.packages.${pkgs.system}; [
+          packages = with inputs.firefox-addons.packages.${pkgs.stdenv.hostPlatform.system}; [
             consent-o-matic
             darkreader
             localcdn
