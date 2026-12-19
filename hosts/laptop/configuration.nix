@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   inputs,
@@ -184,6 +185,10 @@
   };
 
   hardware.nvidia = {
+    # 620.85.02 cuelga UVM al crear el primer contexto CUDA tras despertar
+    # de RTD3 en Turing (video-codec-probe de Discord). 580 LTSB (hasta 2028)
+    # mantiene RTD3/D3cold en Turing con el módulo propietario y sin GSP.
+    package = lib.mkForce config.boot.kernelPackages.nvidiaPackages.legacy_580;
     # RTD3 en Turing solo funciona con el módulo propietario y sin GSP.
     open = false;
     gsp.enable = false;
