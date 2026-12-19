@@ -11,7 +11,7 @@ Configuración modular declarativa para tres hosts:
 ├── flake.nix
 ├── hosts/
 │   ├── pc/          # configuration, hardware, users, lisandro, desktop, theme, models
-│   ├── laptop/      # igual que pc + nvidia-rtd3.nix/.sh
+│   ├── laptop/      # configuration, hardware, users, lisandro, desktop, theme, models
 │   └── ally/        # configuration, users, lisandro, desktop, gaming, theme, inputplumber/, scripts
 ├── home/            # Módulos usuario (umbriel/, pkgconf/, secrets/)
 ├── system/          # Módulos sistema (core/, desktop/, hardware/, services/)
@@ -154,7 +154,6 @@ bash tests/steam-session-scripts-test.sh
 nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-compile-test.sh
 bash tests/audient-test.sh
 nix shell nixpkgs#fish -c bash tests/network-functions-test.sh
-bash tests/nvidia-rtd3-test.sh
 nix shell nixpkgs#python3 -c "python3 tests/steamos-manager-stub-test.py"
 nix shell nixpkgs#umbriel -c bash tests/umbriel-config-test.sh
 nix shell nixpkgs#python3 -c bash tests/librewolf-ubo-merge-test.sh

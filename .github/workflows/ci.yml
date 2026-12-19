@@ -46,9 +46,6 @@ jobs:
       - name: Night mode bridge compile test
         run: nix shell nixpkgs#gcc -c bash tests/night-mode-bridge-compile-test.sh
 
-      - name: NVIDIA RTD3 rebind test
-        run: bash tests/nvidia-rtd3-test.sh
-
       - name: LibreWolf uBlock merge test
         run: nix shell nixpkgs#python3 -c bash tests/librewolf-ubo-merge-test.sh
 

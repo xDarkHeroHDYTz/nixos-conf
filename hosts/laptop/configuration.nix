@@ -8,7 +8,6 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ./nvidia-rtd3.nix
     ./models.nix
     ./theme.nix
     ./users.nix
@@ -210,6 +209,10 @@
   # El swap está cifrado y se desbloquea en el initrd, así que el kernel puede
   # reanudar desde ahí. Sin esto no se pasa `resume=` y la imagen se descarta.
   boot.resumeDevice = "/dev/mapper/luks-b54de5c2-237d-49ea-81d6-78bb5120d27f";
+
+  # El kernel CachyOS 7.3 deja la RTX 2060 activa desde el arranque sin RTD3
+  # (Video Memory: Active, ~2-3 W extra). Usar LTS 6.18, que suspende la GPU.
+  boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-lts;
 
   boot.kernelParams = [
     "mem_sleep_default=deep"
