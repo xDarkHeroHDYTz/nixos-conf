@@ -1,17 +1,10 @@
 {
   config,
-  lib,
+  pkgs,
   inputs,
   ...
 }:
 
-let
-  configHome = config.xdg.configHome;
-  dataHome = config.xdg.dataHome;
-  srcPath = "${configHome}/vesktop/themes/stylix.theme.css";
-  dstDir = "${dataHome}/discord-phoenix/sunbird/themes";
-  dstPath = "${dstDir}/stylix.theme.css";
-in
 {
   imports = [
     inputs.nixcord.homeModules.nixcord
@@ -23,6 +16,12 @@ in
     discord.phoenix = {
       enable = true;
       clientMod = "sunbird";
+
+      # Nixcord instala los temas en ${sunbird.configDir}/themes al activar.
+      # Reutiliza el CSS de Stylix del target nixcord (ya se genera para Vencord).
+      sunbird.themes.stylix = pkgs.writeText "stylix.theme.css" (
+        config.stylix.targets.nixcord.themeBody + config.stylix.targets.nixcord.extraCss
+      );
     };
 
     # Configuración de plugins Sunbird (solo los que tienen equivalente en Vencord/vesktop.nix)
@@ -40,27 +39,11 @@ in
       "gif-provider-switcher".enable = true;
       "no-telemetry".enable = true;
 
-      # --- TEMAS NATIVOS (para Stylix via target vesktop) ---
+      # --- TEMAS NATIVOS (Stylix) ---
       "desktop-themes".enable = true;
       "desktop-themes".theme = "file:stylix.theme.css";
     };
   };
-
-  # Script de activación: copia el tema de Stylix (generado en vesktop/themes/) al directorio de Sunbird
-  home.activation.copyStylixThemeToPhoenix = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    set -euo pipefail
-    src="${srcPath}"
-    dstDir="${dstDir}"
-    dst="${dstPath}"
-
-    if [[ -f "$src" ]]; then
-      mkdir -p "$dstDir"
-      cp -f "$src" "$dst"
-      echo "Stylix theme copied to Phoenix/Sunbird: $dst"
-    else
-      echo "Stylix theme not found at $src (stylix.targets.vesktop.enable = true?)"
-    fi
-  '';
 
   # Manejador de esquema discord:// (usa Phoenix como principal)
   xdg.mimeApps.defaultApplications."x-scheme-handler/discord" = [ "discord-phoenix.desktop" ];
