@@ -26,7 +26,7 @@ in
           (-1440)
         ];
         vrr = "fullscreen";
-        hdr = "on";
+        hdr = "auto";
       };
 
       "DP-2" = {
@@ -36,7 +36,7 @@ in
           0
         ];
         vrr = "fullscreen";
-        hdr = "on";
+        hdr = "auto";
         focus_at_startup = true;
       };
     };
