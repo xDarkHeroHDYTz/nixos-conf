@@ -38,6 +38,8 @@ in
         "Mod+Ctrl+O" = "spawn noctalia msg panel-toggle ayagmar/obs-control:controls";
         # Alterna grabación en OBS (lo inicia minimizado si está cerrado).
         "Mod+Alt+R" = "spawn noctalia msg plugin ayagmar/obs-control:controller all toggle-record";
+        # Guarda el replay; requiere el buffer de replay activo.
+        "Mod+Alt+Shift+R" = "spawn noctalia msg plugin ayagmar/obs-control:controller all save-replay";
 
       };
     }
