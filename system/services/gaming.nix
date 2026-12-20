@@ -60,15 +60,17 @@
     localNetworkGameTransfers.openFirewall = true;
   };
 
-  # Parámetros de lanzamiento recomendados (NVIDIA)
-  # WAYLANDDRV_PRIMARY_MONITOR=(Salida) # Si se abre en otro monitor
-  # PROTON_DXVK_LOWLATENCY=1 # Si no tiene Reflex nativo
-  # PROTON_DLSS_UPGRADE=1 # En juegos puede provocar crasheos
-  # PROTON_ENABLE_NVAPI=1
-  # DXVK_NVAPI_VKREFLEX=1
-  # PROTON_ENABLE_NTSYNC=1 # Requiere /dev/ntsync (boot.kernelModules arriba)
-  # CS2 es nativo, pero corre dentro del runtime "sniper" de Steam (no Proton).
-  # Ahí `gamemoderun` falla al cargar libgamemode.so y el juego queda sin
-  # Gamemode. Usar solo `mangohud %command%`; para probar Gamemode, quitarlo.
-  # mangohud %command%
+  # Juegos DX9/DX10/DX11 por DXVK (no aplica a DX12/vkd3d, Vulkan ni nativos):
+  #   PROTON_DXVK_LOWLATENCY=1 %command%
+  #   Frame pacing del fork dxvk-low-latency; no requiere Reflex.
+  # Opcional:
+  #   mangohud %command%                         # overlay
+  #   DXVK_FRAME_PACE=low-latency-vrr            # pacing para VRR (requiere VRR;
+  #   DXVK_FRAME_RATE=265                        #  ~5 % bajo el refresh, 280 Hz;
+  #   DXVK_HUD=latencydetails,jitter             #  Wayland: wp_presentation v2)
+  #   WAYLANDDRV_PRIMARY_MONITOR=DP-N            # abrir en otro monitor
+  #   PROTON_UPSCALER_UPGRADE=1                  # reemplaza upscalers; puede crashear
+  # `gamemoderun` no funciona en juegos de Steam: el runtime (pressure-vessel) no
+  # encuentra libgamemode.so y el juego no se registra en GameMode
+  # (ValveSoftware/steam-runtime#814). GameMode queda para apps fuera de Steam.
 }
