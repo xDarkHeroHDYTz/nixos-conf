@@ -124,33 +124,4 @@ in
       system_stats_check_interval = 1440;
     };
   };
-
-  # WirePlumber deja activa la HDA de la dGPU (0000:01:00.1) tras el primer
-  # arranque de la sesión y con ella la RTX; reiniciarlo más tarde la suspende.
-  # Reintenta por si el primer reinicio cae en pleno arranque de la sesión.
-  # shortcut: parche de sesión; quitar si WirePlumber/NVIDIA lo corrigen.
-  systemd.user.services.wireplumber-hda-unstick = {
-    Unit = {
-      Description = "Reinicia WirePlumber para permitir suspender la dGPU";
-      Wants = [ "wireplumber.service" ];
-      After = [ "wireplumber.service" ];
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-    Service = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.writeShellScript "wireplumber-hda-unstick" ''
-        hda=/sys/bus/pci/devices/0000:01:00.1/power/runtime_status
-        for _ in 1 2 3 4; do
-          if [ "$(${pkgs.coreutils}/bin/cat "$hda")" = suspended ]; then
-            exit 0
-          fi
-          ${pkgs.coreutils}/bin/sleep 5
-          ${pkgs.systemd}/bin/systemctl --user stop wireplumber.service
-          ${pkgs.coreutils}/bin/sleep 5
-          ${pkgs.systemd}/bin/systemctl --user start wireplumber.service
-          ${pkgs.coreutils}/bin/sleep 3
-        done
-      ''}";
-    };
-  };
 }

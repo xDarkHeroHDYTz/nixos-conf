@@ -269,6 +269,29 @@
     fstrim.unitConfig.ConditionACPower = true;
     fwupd-refresh.unitConfig.ConditionACPower = true;
 
+    # La HDA NVIDIA mantiene despierta la dGPU al sondearse/despertar (RTD3
+    # incompleto); desvincularla deja el audio interno Intel y suspende la RTX.
+    # shortcut: sin audio HDMI/DP en la dGPU; quitar si NVIDIA lo corrige.
+    nvidia-hda-unbind = {
+      description = "Desvincular la HDA NVIDIA para permitir suspender la dGPU";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "systemd-udev-trigger.service" ];
+      before = [ "display-manager.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        for _ in $(seq 1 50); do
+          if [ -e /sys/bus/pci/drivers/snd_hda_intel/0000:01:00.1 ]; then
+            echo 0000:01:00.1 > /sys/bus/pci/drivers/snd_hda_intel/unbind
+            break
+          fi
+          sleep 0.1
+        done
+      '';
+    };
+
     # XHC (xHCI Intel) sigue habilitado como wake ACPI de S3 aunque se
     # desactive el wakeup PCI; se apaga para que no retenga alimentación.
     laptop-disable-xhc-wakeup = {
