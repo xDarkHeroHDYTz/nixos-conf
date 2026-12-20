@@ -78,6 +78,10 @@
     };
   };
 
+  # WARP loguea DEBUG cada pocos segundos aunque esté desconectado. systemd
+  # descarta esos mensajes del journal salvo warning o superior.
+  systemd.services.cloudflare-warp.serviceConfig.LogLevelMax = "warning";
+
   # Funciones fish de red para todos los usuarios gestionados por home-manager.
   # La configuración manual de WARP está documentada arriba.
   home-manager.sharedModules = [

@@ -110,5 +110,18 @@ in
     };
 
     plugin_settings."marccvictoria/llamanager".launcher = "bonsai-2:9b";
+
+    # El plugin consulta OBS cada 2.5 s lanzando Python y pgrep; en el laptop
+    # basta cada 30 s (máximo permitido) para reducir despertares.
+    plugin_settings."ayagmar/obs-control".poll_interval_ms = 30000;
+
+    # nix-monitor ejecuta su chequeo local cada 10 s (fijo en el plugin) y
+    # consultas remotas/estadísticas pesadas cada 60 min por defecto.
+    # Espaciar estas últimas reduce red y disco en batería.
+    plugin_settings."avivbintangaringga/nix-monitor" = {
+      update_check_interval = 720;
+      generation_check_interval = 720;
+      system_stats_check_interval = 1440;
+    };
   };
 }
