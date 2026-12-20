@@ -27,6 +27,7 @@ in
       view_mode = "grid";
       show_permanent_deletion = true;
       remember_recent = true;
+      background_opacity = config.stylix.opacity.applications;
     };
   };
 
