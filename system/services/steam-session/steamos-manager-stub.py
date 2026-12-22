@@ -130,13 +130,19 @@ def request_switch(target):
         return
     log(f"requesting session switch to {target}")
     unit = f"steamos-session-select@{target}.service"
-    subprocess.run(
-        [SYSTEMCTL, "--no-block", "start", unit],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-        timeout=30,
-    )
+    try:
+        result = subprocess.run(
+            [SYSTEMCTL, "--no-block", "start", unit],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        log(f"timed out requesting session switch to {target}")
+        return
+    if result.returncode != 0:
+        log(f"failed to request session switch to {target} (status {result.returncode})")
 
 
 def get_power_profiles(bus=None):
@@ -383,14 +389,19 @@ class SteamOSManager(dbus.service.Object):
         log(f"Get({interface or '*'}, {name})")
         return self._get_property(interface, name)
 
+    def _all_properties(self, interface):
+        props = {}
+        for name in self._property_names(interface):
+            try:
+                props[name] = self._get_property(interface, name)
+            except dbus.exceptions.DBusException as e:
+                log(f"skipping property {interface}.{name}: {e}")
+        return props
+
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
         log(f"GetAll({interface})")
-        return dbus.Dictionary(
-            {name: self._get_property(interface, name)
-             for name in self._property_names(interface)},
-            signature="sv",
-        )
+        return dbus.Dictionary(self._all_properties(interface), signature="sv")
 
     def _set_default_desktop_session(self, session):
         session = str(session)
@@ -497,7 +508,8 @@ class SteamOSManager(dbus.service.Object):
     def SetPerformanceProfile(self, profile, sender=None):
         if not self._authorized(sender, POLKIT_ACTIONS["PerformanceProfile1.SetPerformanceProfile"]):
             raise dbus.exceptions.DBusException(
-                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set performance profile"
+                "Not authorized to set performance profile",
+                name="org.freedesktop.DBus.Error.AccessDenied",
             )
         log(f"SetPerformanceProfile({profile!r})")
         # Steam puede llamar con string vacío al arrancar; ignorar o usar balanced
@@ -530,7 +542,8 @@ class SteamOSManager(dbus.service.Object):
     def SetMaxChargeLevel(self, level, sender=None):
         if not self._authorized(sender, POLKIT_ACTIONS["BatteryChargeLimit1.SetMaxChargeLevel"]):
             raise dbus.exceptions.DBusException(
-                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set charge limit"
+                "Not authorized to set charge limit",
+                name="org.freedesktop.DBus.Error.AccessDenied",
             )
         level = int(level)
         if not valid_charge_limit(level):
@@ -592,7 +605,8 @@ class SteamOSManager(dbus.service.Object):
     def SetColorProfile(self, profile, sender=None):
         if not self._authorized(sender, POLKIT_ACTIONS["Display1.SetColorProfile"]):
             raise dbus.exceptions.DBusException(
-                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set color profile"
+                "Not authorized to set color profile",
+                name="org.freedesktop.DBus.Error.AccessDenied",
             )
         log(f"SetColorProfile({profile!r})")
         if profile not in ("default", "night"):
@@ -616,7 +630,8 @@ class SteamOSManager(dbus.service.Object):
     def SetColorTemperature(self, temperature, sender=None):
         if not self._authorized(sender, POLKIT_ACTIONS["Display1.SetColorTemperature"]):
             raise dbus.exceptions.DBusException(
-                "org.freedesktop.DBus.Error.AccessDenied: Not authorized to set color temperature"
+                "Not authorized to set color temperature",
+                name="org.freedesktop.DBus.Error.AccessDenied",
             )
         temperature = int(temperature)
         if temperature < 1000 or temperature > 10000:
@@ -684,10 +699,7 @@ class SteamOSManagerObjectManager(dbus.service.Object):
         interfaces = dbus.Dictionary({}, signature="sa{sv}")
         for iface in MANAGED_INTERFACES:
             props = dbus.Dictionary(
-                {
-                    name: self._manager._get_property(iface, name)
-                    for name in self._manager._property_names(iface)
-                },
+                self._manager._all_properties(iface),
                 signature="sv",
             )
             interfaces[iface] = props

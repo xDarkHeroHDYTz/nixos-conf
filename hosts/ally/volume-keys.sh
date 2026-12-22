@@ -89,9 +89,11 @@ main() {
       fi
       read -r code value <<< "$parsed"
       if [ "$value" -eq 0 ]; then # soltar
-        held=0
-        ticks=0
-        delay=3600
+        if [ "$held" -eq "$code" ]; then
+          held=0
+          ticks=0
+          delay=3600
+        fi
         continue
       fi
       case $code in

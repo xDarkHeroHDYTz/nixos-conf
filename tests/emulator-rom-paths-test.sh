@@ -37,6 +37,35 @@ jq -e --arg p "$home/ROMs/ps4" '
   (.General.install_dirs | any(.path == $p and .enabled == true))
 ' "$home/.local/share/shadPS4/config.json" >/dev/null
 
+# Dolphin: conserva las rutas extra y la activación es idempotente.
+crudini --set "$home/.config/dolphin-emu/Dolphin.ini" General ISOPaths 4
+crudini --set "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath2 "$home/custom/gc-extra"
+crudini --set "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath3 "$home/custom/other"
+bash "$script" 2> "$tmp/warnings-dolphin"
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPaths)" = "4" ]
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath2)" = "$home/custom/gc-extra" ]
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath3)" = "$home/custom/other" ]
+bash "$script" 2> "$tmp/warnings-dolphin2"
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPaths)" = "4" ]
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath2)" = "$home/custom/gc-extra" ]
+[ "$(crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath3)" = "$home/custom/other" ]
+if crudini --get "$home/.config/dolphin-emu/Dolphin.ini" General ISOPath4 >/dev/null 2>&1; then
+  echo "FAIL: Dolphin ISOPaths extra no debe crecer" >&2
+  exit 1
+fi
+
+# RPCS3: si games/ps3 es un directorio real, no se toca ni se anida el enlace.
+rm "$home/.config/rpcs3/games/ps3"
+mkdir -p "$home/.config/rpcs3/games/ps3"
+printf 'keep\n' > "$home/.config/rpcs3/games/ps3/keep"
+out=$(bash "$script" 2>&1)
+[ "$(cat "$home/.config/rpcs3/games/ps3/keep")" = "keep" ]
+[ ! -L "$home/.config/rpcs3/games/ps3/ps3" ] || {
+  echo "FAIL: RPCS3 no debe crear games/ps3/ps3" >&2
+  exit 1
+}
+grep -Fq 'no se modifica' <<< "$out"
+
 # Configs inválidas: avisa, deja el archivo intacto y no falla.
 printf '{"General":' > "$home/.local/share/shadPS4/config.json"
 before=$(cat "$home/.local/share/shadPS4/config.json")

@@ -121,26 +121,52 @@ if [ -f "$retroarch_cfg" ]; then
   update_key_file "$retroarch_cfg" rgui_browser_directory "rgui_browser_directory = \"$roms_dir\""
 fi
 
+update_dolphin_paths() {
+  file=$1
+  old_count=$(crudini --get "$file" General ISOPaths 2>/dev/null || echo 0)
+  case "$old_count" in
+    '' | *[!0-9]*) old_count=0 ;;
+  esac
+  extras=()
+  i=2
+  while [ "$i" -lt "$old_count" ]; do
+    path=$(crudini --get "$file" General "ISOPath$i" 2>/dev/null || true)
+    if [ -n "$path" ] && [ "$path" != "$roms_dir/gc" ] && [ "$path" != "$roms_dir/wii" ]; then
+      extras+=("$path")
+    fi
+    i=$((i + 1))
+  done
+  update_ini "$file" General ISOPath0 "$roms_dir/gc"
+  update_ini "$file" General ISOPath1 "$roms_dir/wii"
+  i=2
+  if [ "${#extras[@]}" -gt 0 ]; then
+    for path in "${extras[@]}"; do
+      update_ini "$file" General "ISOPath$i" "$path"
+      i=$((i + 1))
+    done
+  fi
+  update_ini "$file" General ISOPaths "$i"
+  update_ini "$file" General RecursiveISOPaths True
+}
+
 # Dolphin no crea el archivo hasta que se abre; se deja listo desde el principio.
 dolphin_dir="$home/.config/dolphin-emu"
 dolphin_ini="$dolphin_dir/Dolphin.ini"
 if mkdir -p "$dolphin_dir" && {
   [ -f "$dolphin_ini" ] || : > "$dolphin_ini"
 }; then
-  update_ini "$dolphin_ini" General ISOPaths 2
-  update_ini "$dolphin_ini" General ISOPath0 "$roms_dir/gc"
-  update_ini "$dolphin_ini" General ISOPath1 "$roms_dir/wii"
-  update_ini "$dolphin_ini" General RecursiveISOPaths True
+  update_dolphin_paths "$dolphin_ini"
 else
   warn "no se pudo preparar $dolphin_ini"
 fi
 
 # RPCS3 no tiene opción de carpeta: escanea ~/.config/rpcs3/games.
 rpcs3_games="$home/.config/rpcs3/games"
-if ! {
-  mkdir -p "$rpcs3_games" &&
-    ln -sfn "$roms_dir/ps3" "$rpcs3_games/ps3"
-}; then
+if ! mkdir -p "$rpcs3_games"; then
+  warn "no se pudo preparar $rpcs3_games"
+elif [ -e "$rpcs3_games/ps3" ] && [ ! -L "$rpcs3_games/ps3" ]; then
+  warn "$rpcs3_games/ps3 existe y no es un enlace; no se modifica"
+elif ! ln -sfn "$roms_dir/ps3" "$rpcs3_games/ps3"; then
   warn "no se pudo enlazar $rpcs3_games/ps3"
 fi
 rpcs3_cfg="$home/.config/rpcs3/config.yml"

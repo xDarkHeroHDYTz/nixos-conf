@@ -126,9 +126,9 @@
             end
             set -l ssid (nmcli -g 802-11-wireless.ssid connection show "$conn" | head -1)
             echo "▸ Marcando '"$conn"' como SEGURA (nixos-fw-default + MAC permanente)..."
-            nmcli connection modify "$conn" connection.zone nixos-fw-default
-            or return 1
-            nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address permanent
+            nmcli connection modify "$conn" \
+              connection.zone nixos-fw-default \
+              802-11-wireless.cloned-mac-address permanent
             or return 1
             if not _wifi_reconnect "$conn"
               return 1
@@ -153,9 +153,9 @@
             end
             set -l ssid (nmcli -g 802-11-wireless.ssid connection show "$conn" | head -1)
             echo "▸ Marcando '"$conn"' como INSEGURA (drop + MAC aleatoria)..."
-            nmcli connection modify "$conn" connection.zone ""
-            or return 1
-            nmcli connection modify "$conn" 802-11-wireless.cloned-mac-address ""
+            nmcli connection modify "$conn" \
+              connection.zone "" \
+              802-11-wireless.cloned-mac-address ""
             or return 1
             if not _wifi_reconnect "$conn"
               return 1

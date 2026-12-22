@@ -88,12 +88,18 @@ class Value:
         self.value = value
 
 
+class Dictionary(dict):
+    def __init__(self, value=None, *args, **kwargs):
+        super().__init__(value or {})
+
+
 for name in (
-    "String", "Int32", "UInt32", "Array", "Dictionary", "Struct",
+    "String", "Int32", "UInt32", "Array", "Struct",
     "ObjectPath", "Boolean", "Byte", "Int16", "UInt16", "Int64", "UInt64",
     "Double", "Signature",
 ):
     setattr(dbus, name, Value)
+dbus.Dictionary = Dictionary
 
 for name, module in (
     ("dbus", dbus),
@@ -248,6 +254,39 @@ with tempfile.TemporaryDirectory() as td:
             else:
                 check(False, "read failure should raise")
 
+        # Una propiedad ilegible no debe romper GetAll ni GetManagedObjects.
+        manager._default_desktop_session = stub.DESKTOP_SESSIONS[0]
+        manager._default_login_mode = "game"
+        with patch.object(stub, "CHARGE_LIMIT_PATH", missing):
+            props = manager._all_properties(stub.BATTERY_IFACE)
+            check(
+                "MaxChargeLevel" not in props,
+                "GetAll should omit a property that cannot be read",
+            )
+            check(
+                "SuggestedMinimumLimit" in props,
+                "GetAll should keep the other battery properties",
+            )
+            all_props = stub.SteamOSManager.GetAll(manager, stub.BATTERY_IFACE)
+            check(
+                "MaxChargeLevel" not in all_props
+                and "SuggestedMinimumLimit" in all_props,
+                "Properties.GetAll should not fail on one unreadable property",
+            )
+            om = object.__new__(stub.SteamOSManagerObjectManager)
+            om._manager = manager
+            objects = stub.SteamOSManagerObjectManager.GetManagedObjects(om)
+            interfaces = next(iter(objects.values()))
+            check(
+                stub.SM_IFACE in interfaces and stub.DISPLAY_IFACE in interfaces,
+                "GetManagedObjects should keep all other interfaces",
+            )
+            check(
+                "MaxChargeLevel" not in interfaces[stub.BATTERY_IFACE]
+                and "SuggestedMinimumLimit" in interfaces[stub.BATTERY_IFACE],
+                "GetManagedObjects should keep the readable battery property",
+            )
+
         # Un fallo al reenviar tampoco debe emitir PropertiesChanged.
         class FailingIface:
             def SetMaxChargeLevel(self, level):
@@ -354,7 +393,10 @@ with patch.object(manager, "_authorized", return_value=False) as auth:
             sender=":1.9",
         )
     except stub.dbus.exceptions.DBusException as exc:
-        check("AccessDenied" in str(exc), "PerformanceProfile Set should deny")
+        check(
+            exc.name == "org.freedesktop.DBus.Error.AccessDenied",
+            "PerformanceProfile Set should use the AccessDenied D-Bus error name",
+        )
     else:
         check(False, "PerformanceProfile Set should deny")
 check(
@@ -370,6 +412,35 @@ with patch.object(manager, "_authorized", return_value=True), patch.object(
         manager, stub.PP_IFACE, "PerformanceProfile", "performance", sender=":1.9"
     )
     set_profile.assert_called_once_with("performance", manager._system_bus)
+manager._session_bus = True
+
+# Los otros métodos privilegiados deben denegar con el nombre D-Bus estándar.
+manager._session_bus = False
+with patch.object(manager, "_authorized", return_value=False):
+    for label, call in (
+        (
+            "charge limit",
+            lambda: stub.SteamOSManager.SetMaxChargeLevel(manager, 70, sender=":1.9"),
+        ),
+        (
+            "color profile",
+            lambda: stub.SteamOSManager.SetColorProfile(manager, "night", sender=":1.9"),
+        ),
+        (
+            "color temperature",
+            lambda: stub.SteamOSManager.SetColorTemperature(manager, 4000, sender=":1.9"),
+        ),
+    ):
+        try:
+            call()
+        except stub.dbus.exceptions.DBusException as exc:
+            check(
+                exc.name == "org.freedesktop.DBus.Error.AccessDenied"
+                and "AccessDenied:" not in str(exc),
+                f"{label} denial should use the AccessDenied D-Bus error name",
+            )
+        else:
+            check(False, f"{label} should deny")
 manager._session_bus = True
 
 # get_active_profile debe reutilizar el bus recibido, sin abrir otra conexión.
@@ -396,6 +467,7 @@ check(stub.STEAMOS_TO_PPD["low-power"] == "power-saver", "low-power reverse mapp
 
 # Un target desconocido no debe iniciar una unit; uno conocido sí.
 with patch.object(stub.subprocess, "run") as run:
+    run.return_value = types.SimpleNamespace(returncode=0)
     stub.request_switch("bogus")
     run.assert_not_called()
     stub.request_switch("desktop")
@@ -409,6 +481,20 @@ with patch.object(stub.subprocess, "run") as run:
     ]
     check(argv == expected, f"request_switch argv: {argv!r}")
     check(run.call_args.kwargs.get("check") is False, "request_switch should not raise")
+
+# Si systemctl se cuelga o falla, request_switch no debe propagar la excepción.
+with patch.object(
+    stub.subprocess,
+    "run",
+    side_effect=stub.subprocess.TimeoutExpired([], 30),
+):
+    stub.request_switch("desktop")
+with patch.object(
+    stub.subprocess,
+    "run",
+    return_value=types.SimpleNamespace(returncode=1),
+):
+    stub.request_switch("gaming")
 
 stub.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
 result = stub.check_polkit(":1.123", "test.action", FakeSystemBus())

@@ -57,6 +57,11 @@ case "$TARGET" in
     ;;
 esac
 
+if ! USER_UID="$(id -u "$USER_NAME")"; then
+  log "ERROR: unknown user ${USER_NAME}"
+  exit 2
+fi
+
 # Un solo cambio a la vez: un segundo pedido (Steam + icono de escritorio) se
 # descarta en vez de competir por /run y el display manager.
 LOCK_FILE="${LOCK_FILE:-${STATE_FILE}.lock}"
@@ -70,8 +75,6 @@ elif [ "$lock_status" -ne 0 ]; then
   log "ERROR: could not acquire session lock (flock status ${lock_status})"
   exit 1
 fi
-
-USER_UID="$(id -u "$USER_NAME")"
 
 log "Switch requested: ${TARGET} (${SESSION}) for ${USER_NAME}"
 

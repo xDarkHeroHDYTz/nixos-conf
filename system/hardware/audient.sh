@@ -45,13 +45,14 @@ case "${1:-}" in
             if [ -f "$power_ctl" ] && ! write_sysfs "$power_ctl" "on"; then
                 clog "WARNING: could not disable USB autosuspend for port $PORT."
             fi
-            unbind="$SYS_ROOT/bus/usb/drivers/usb/unbind"
-            if [ ! -f "$unbind" ] || ! write_sysfs "$unbind" "$PORT"; then
-                clog "ERROR: could not isolate Audient on port $PORT before suspend."
-                exit 1
-            fi
             if ! touch "$MARKER_FILE"; then
                 clog "ERROR: could not create marker $MARKER_FILE."
+                exit 1
+            fi
+            unbind="$SYS_ROOT/bus/usb/drivers/usb/unbind"
+            if [ ! -f "$unbind" ] || ! write_sysfs "$unbind" "$PORT"; then
+                rm -f "$MARKER_FILE"
+                clog "ERROR: could not isolate Audient on port $PORT before suspend."
                 exit 1
             fi
             clog "Audient successfully isolated before suspend."

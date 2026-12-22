@@ -4,6 +4,14 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 src="$repo/system/services/steam-session"
+
+# El shader usa ReShade::BackBuffer y PostProcessVS; sin este include gamescope
+# rechaza el efecto al parsearlo.
+if ! grep -q '^#include "ReShade.fxh"' "$src/night-mode.fx"; then
+  echo "FAIL: night-mode.fx debe incluir ReShade.fxh" >&2
+  exit 1
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

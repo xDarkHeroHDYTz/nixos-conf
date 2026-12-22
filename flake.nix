@@ -3,7 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
 
@@ -77,16 +76,10 @@
       ...
     }:
     let
-      # Backup para apps que todavía no andan en nixpkgs-unstable.
-      pkgs-stable = import inputs.nixpkgs-stable {
-        system = "x86_64-linux";
-        config.allowUnfree = true;
-      };
-
       mkSystem =
         configurationPath:
         nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs pkgs-stable; };
+          specialArgs = { inherit inputs; };
           modules = [
             {
               nixpkgs.hostPlatform = {
@@ -111,7 +104,7 @@
                 backupFileExtension = "backup";
 
                 extraSpecialArgs = {
-                  inherit inputs pkgs-stable;
+                  inherit inputs;
                 };
               };
             }
@@ -132,6 +125,6 @@
         deadnix = nixpkgs.legacyPackages.x86_64-linux.deadnix;
       };
 
-      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-rfc-style;
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
     };
 }

@@ -171,6 +171,13 @@ grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-hold" || {
   exit 1
 }
 
+# Soltar otra tecla no debe cancelar la retención de volumen.
+run_loop other-release 0 3 press:115 release:113
+grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-other-release" || {
+  echo "FAIL: releasing another key must not cancel the volume hold" >&2
+  exit 1
+}
+
 # Soltar antes del umbral no debe disparar el salto.
 run_loop release 0 0.3 press:115 release:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-release" || {
@@ -182,8 +189,9 @@ if grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 1.0' "$tmp/wpctl-release"; then
   exit 1
 fi
 
-# El fin de archivo (EOF) con la tecla apretada (dispositivo desconectado) no
-# debe contar como pulsación mantenida: no puede saltar al máximo.
+# El fin de archivo (EOF) inmediato con la tecla apretada (dispositivo
+# desconectado) no debe contar como pulsación mantenida: no puede saltar al
+# máximo.
 run_loop eof 0 0 press:115
 grep -Fq 'set-volume @DEFAULT_AUDIO_SINK@ 5%+' "$tmp/wpctl-eof" || {
   echo "FAIL: EOF case should still apply the initial step" >&2

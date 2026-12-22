@@ -20,6 +20,9 @@ test_script="$script"
 
 cat > "$mock/id" <<'EOF'
 #!/usr/bin/env bash
+if [ "${FAIL_ID:-0}" = "1" ]; then
+  exit 1
+fi
 echo 1000
 EOF
 cat > "$mock/logger" <<'EOF'
@@ -112,6 +115,27 @@ grep -q 'SetTargetDevices as 3 xbox-series mouse keyboard' "$tmp/targets"
   echo "state file should record desktop" >&2
   exit 1
 }
+
+# Usuario inexistente: debe fallar antes de tocar estado o servicios.
+printf 'gaming\n' > "$tmp/steam-session"
+: > "$tmp/log"
+: > "$tmp/calls"
+: > "$tmp/targets"
+if MOCK_LOG="$tmp/log" MOCK_CALLS="$tmp/calls" MOCK_TARGETS="$tmp/targets" \
+  PATH="$mock:$PATH" FAIL_ID=1 STATE_FILE="$tmp/steam-session" \
+  bash "$test_script" desktop "" plasma steam "$TEST_USER"; then
+  echo "switch should fail for an unknown user" >&2
+  exit 1
+fi
+grep -q 'ERROR: unknown user' "$tmp/log"
+[ "$(cat "$tmp/steam-session")" = "gaming" ] || {
+  echo "unknown user failure must not change the state" >&2
+  exit 1
+}
+if [ -s "$tmp/calls" ] || [ -s "$tmp/targets" ]; then
+  echo "unknown user failure must not touch services" >&2
+  exit 1
+fi
 
 # Gaming Mode: Steam vuelve a tener su único controlador deck-uhid.
 : > "$tmp/log"

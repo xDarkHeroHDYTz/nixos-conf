@@ -62,8 +62,11 @@ run_function() {
 # trust exitoso: cambia zona/MAC, reconecta y agrega el SSID a WARP.
 run_function net_trust
 grep -Fq 'ahora es SEGURA' "$tmp/out"
-grep -Fq 'nmcli connection modify Casa connection.zone nixos-fw-default' "$tmp/calls"
-grep -Fq 'nmcli connection modify Casa 802-11-wireless.cloned-mac-address permanent' "$tmp/calls"
+grep -Fq 'nmcli connection modify Casa connection.zone nixos-fw-default 802-11-wireless.cloned-mac-address permanent' "$tmp/calls"
+if [ "$(grep -c 'nmcli connection modify' "$tmp/calls")" != "1" ]; then
+  echo "FAIL: net_trust debe modificar ambos campos en una sola llamada" >&2
+  exit 1
+fi
 grep -Fq 'nmcli connection down Casa' "$tmp/calls"
 grep -Fq 'warp-cli trusted ssid add Casa' "$tmp/calls"
 
@@ -84,8 +87,11 @@ fi
 # untrust exitoso: limpia zona/MAC, reconecta y quita el SSID de WARP.
 run_function net_untrust
 grep -Fq 'ahora es INSEGURA' "$tmp/out"
-grep -Fq 'nmcli connection modify Casa connection.zone ' "$tmp/calls"
-grep -Fq 'nmcli connection modify Casa 802-11-wireless.cloned-mac-address ' "$tmp/calls"
+grep -Fq 'nmcli connection modify Casa connection.zone  802-11-wireless.cloned-mac-address ' "$tmp/calls"
+if [ "$(grep -c 'nmcli connection modify' "$tmp/calls")" != "1" ]; then
+  echo "FAIL: net_untrust debe modificar ambos campos en una sola llamada" >&2
+  exit 1
+fi
 grep -Fq 'warp-cli trusted ssid remove Casa' "$tmp/calls"
 
 # Si modify falla en untrust, tampoco debe reconectar ni informar éxito.

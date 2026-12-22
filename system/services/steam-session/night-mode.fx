@@ -1,6 +1,8 @@
 // Filtro de modo nocturno / luz azul para gamescope
 // Reduce la luz azul desplazando la temperatura de color hacia tonos más cálidos
 
+#include "ReShade.fxh"
+
 uniform float colorTemperature <
     source = "colorTemperature";
     ui_type = "drag";

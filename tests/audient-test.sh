@@ -46,6 +46,19 @@ if grep -Fq 'successfully isolated' "$tmp/out"; then
   exit 1
 fi
 
+# Marcador no creable: debe fallar antes de desvincular el dispositivo.
+reset_case
+if AUDIENT_SYS_ROOT="$tmp/sys" AUDIENT_MARKER_FILE="$tmp/no-such-dir/marker" \
+  PATH="$mock:$PATH" bash "$script" pre > "$tmp/out" 2>&1; then
+  echo "FAIL: pre debe fallar si no puede crear el marcador" >&2
+  exit 1
+fi
+[ ! -s "$tmp/sys/bus/usb/drivers/usb/unbind" ] || {
+  echo "FAIL: pre no debe desvincular si no puede crear el marcador" >&2
+  exit 1
+}
+grep -Fq 'could not create marker' "$tmp/out"
+
 # Camino normal: pre desvincula y post acepta el dispositivo ya enlazado.
 reset_case
 run_script pre
