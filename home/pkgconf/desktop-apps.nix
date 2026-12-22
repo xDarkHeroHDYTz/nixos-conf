@@ -192,11 +192,5 @@ in
       "image/x-adobe-dng" = [ "ai.storyteller.lightcraft.desktop" ];
       "image/tiff" = [ "ai.storyteller.lightcraft.desktop" ];
     };
-
-    # Solo como opción en "Abrir con"; librewolf sigue siendo el predeterminado para http/https.
-    mimeApps.associations.added = {
-      "x-scheme-handler/http" = [ "aria2-url.desktop" ];
-      "x-scheme-handler/https" = [ "aria2-url.desktop" ];
-    };
   };
 }
