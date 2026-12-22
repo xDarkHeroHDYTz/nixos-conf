@@ -114,6 +114,11 @@ in
       update_command = "sudo nixos-rebuild switch --flake ~/.nixos-conf#$(hostname -s)";
       clean_command = "sudo nix-collect-garbage -d";
       optimize_command = "sudo nix-store --optimise -vv";
+      # El chequeo local es fijo cada 10 s; espaciar las consultas pesadas
+      # reduce red y disco sin cambiar la funcionalidad (se pueden forzar a mano).
+      update_check_interval = 720;
+      generation_check_interval = 720;
+      system_stats_check_interval = 1440;
     };
     # Bloquea la bóveda tras 60 min y limpia el portapapeles a los 30 s.
     "noctalia/bitwarden" = {
@@ -123,8 +128,12 @@ in
     "noctalia/wallhaven".download_dir = "${config.xdg.dataHome}/wallpapers";
     "quantinium/competitive-programming-contest-tracker".panel_placement = "attached";
     "marccvictoria/llamanager".panel_placement = "attached";
-    # No abrir la carpeta de grabaciones al detener una grabación.
-    "ayagmar/obs-control".open_videos_after_stop = false;
+    "ayagmar/obs-control" = {
+      # No abrir la carpeta de grabaciones al detener una grabación.
+      open_videos_after_stop = false;
+      # Consulta OBS lanzando Python y pgrep; el máximo reduce despertares.
+      poll_interval_ms = 30000;
+    };
   };
 
   # Plugins desde el almacén de Nix, sin descargas en tiempo de ejecución.
