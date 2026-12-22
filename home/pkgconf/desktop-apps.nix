@@ -125,6 +125,22 @@ in
         ];
         mimeType = [
           "application/x-bittorrent"
+        ];
+      };
+      aria2-url = {
+        name = "Aria2 Downloader (Enlace)";
+        genericName = "Gestor de Descargas";
+        exec = "${terminal} -e aria2c -d ${config.xdg.userDirs.download} %U";
+        icon = "network-workgroup";
+        terminal = false;
+        categories = [
+          "Network"
+          "FileTransfer"
+        ];
+        mimeType = [
+          "x-scheme-handler/http"
+          "x-scheme-handler/https"
+          "application/octet-stream"
           "x-scheme-handler/magnet"
         ];
       };
@@ -141,9 +157,9 @@ in
       "audio/wav" = [ "mpv.desktop" ];
       "audio/ogg" = [ "mpv.desktop" ];
       "audio/x-wav" = [ "mpv.desktop" ];
-      # --- BitTorrent (aria2) ---
+      # --- BitTorrent y descargas (aria2) ---
       "application/x-bittorrent" = [ "aria2-torrent.desktop" ];
-      "x-scheme-handler/magnet" = [ "aria2-torrent.desktop" ];
+      "x-scheme-handler/magnet" = [ "aria2-url.desktop" ];
       # --- Imágenes (imv) ---
       "image/jpeg" = [ "imv-dir.desktop" ];
       "image/png" = [ "imv-dir.desktop" ];
@@ -175,6 +191,12 @@ in
       "image/x-sony-arw" = [ "ai.storyteller.lightcraft.desktop" ];
       "image/x-adobe-dng" = [ "ai.storyteller.lightcraft.desktop" ];
       "image/tiff" = [ "ai.storyteller.lightcraft.desktop" ];
+    };
+
+    # Solo como opción en "Abrir con"; librewolf sigue siendo el predeterminado para http/https.
+    mimeApps.associations.added = {
+      "x-scheme-handler/http" = [ "aria2-url.desktop" ];
+      "x-scheme-handler/https" = [ "aria2-url.desktop" ];
     };
   };
 }
