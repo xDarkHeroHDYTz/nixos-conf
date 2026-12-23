@@ -18,6 +18,8 @@
   services.xserver.videoDrivers = [ "nvidia" ];
 
   hardware.nvidia = {
+    # La 620.85.02 (RTX 4070) dio Xid 13/31/32 y cuelgues de GPU/Umbriel/eFootball bajo carga;
+    # si reaparece, considerar legacy_580 (LTSB) o un driver más nuevo.
     package = config.boot.kernelPackages.nvidiaPackages.stable;
     modesetting.enable = true;
     powerManagement.enable = true;
@@ -44,12 +46,17 @@
   };
 
   # Caché binaria de CUDA (solo en equipos NVIDIA) para evitar compilación local.
-  nixpkgs.config.cudaSupport = true;
+  nixpkgs.config = {
+    cudaSupport = true;
+    nvidia.acceptLicense = true;
+  };
 
-  nix.settings.substituters = [ "https://cache.nixos-cuda.org" ];
-  nix.settings.trusted-public-keys = [
+  nix.settings = {
+    substituters = [ "https://cache.nixos-cuda.org" ];
+    trusted-public-keys = [
     "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
-  ];
+    ];
+  };
 
   programs.gamemode.settings.gpu.nv_powermizer_mode = 1; # Fuerza el máximo rendimiento de la GPU dedicada solo al jugar.
 
