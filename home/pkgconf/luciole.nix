@@ -28,6 +28,9 @@ in
       show_permanent_deletion = true;
       remember_recent = true;
       background_opacity = config.stylix.opacity.applications;
+      # Terminal declarado en terminal.nix; Luciole agrega --working-directory y
+      # desactiva la instancia única para que la activación no ignore la ruta.
+      terminal_command = config.home.sessionVariables.TERMINAL;
     };
   };
 
