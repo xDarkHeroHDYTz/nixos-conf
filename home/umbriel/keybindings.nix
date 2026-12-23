@@ -50,7 +50,7 @@ in
         "Mod+Shift+V" = "spawn noctalia msg clipboard-clear";
         "Mod+Shift+N" = "spawn noctalia msg notification-clear-history";
         "Mod+N" = "spawn noctalia msg notification-dnd-toggle";
-        "Mod+P" = "spawn noctalia msg power-cycle";
+        "Mod+Ctrl+P" = "spawn noctalia msg power-cycle";
         "Mod+C" = "spawn noctalia msg caffeine-toggle";
         "Mod+Shift+I" = "shortcuts-inhibit-toggle";
 
