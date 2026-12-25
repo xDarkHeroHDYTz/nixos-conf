@@ -13,6 +13,94 @@ in
 {
   # --- CONFIGURACIÓN DE UMBRIEL ---
   programs.umbriel.settings = {
+    # Aplicaciones que se abren al iniciar sesión en este PC.
+    general.autostart = lib.mkForce [
+      "noctalia"
+      "obsidian"
+      "librewolf"
+      "discord-phoenix"
+      "steam"
+    ];
+
+    # Ubicación fija de las ventanas de inicio en DP-2 (abajo) y DP-3 (arriba).
+    # LibreWolf se distingue por el título de la pestaña activa (Google Drive /
+    # YouTube); si cambian esas páginas, actualizar los regex de título.
+    window_rule = lib.mkForce (
+      (import ../../home/umbriel/base-window-rules.nix)
+      ++ [
+        # DP-2, escritorio 1: Obsidian y Google Drive en pestañas.
+        {
+          match = {
+            app_id = "^md\\.obsidian\\.Obsidian$";
+            at_startup = true;
+          };
+          default_output = "DP-2";
+          default_workspace = 1;
+          default_scrolling_column = "drive";
+          default_scrolling_column_order = 10;
+          default_column_display = "tabbed";
+          default_focused = false;
+        }
+
+        {
+          match = {
+            app_id = "^librewolf$";
+            title = "Google Drive";
+            at_startup = true;
+          };
+          default_output = "DP-2";
+          default_workspace = 1;
+          default_scrolling_column = "drive";
+          default_scrolling_column_order = 20;
+          default_column_display = "tabbed";
+          default_maximize = true;
+          default_focused = true;
+        }
+
+        # DP-3, escritorio 1: Discord y YouTube en pestañas.
+        {
+          match = {
+            app_id = "^com\\.discord\\.libdiscord$";
+            at_startup = true;
+          };
+          default_output = "DP-3";
+          default_workspace = 1;
+          default_scrolling_column = "youtube";
+          default_scrolling_column_order = 10;
+          default_column_display = "tabbed";
+          default_focused = false;
+        }
+
+        {
+          match = {
+            app_id = "^librewolf$";
+            title = "YouTube";
+            at_startup = true;
+          };
+          default_output = "DP-3";
+          default_workspace = 1;
+          default_scrolling_column = "youtube";
+          default_scrolling_column_order = 20;
+          default_column_display = "tabbed";
+          default_maximize = true;
+          default_focused = false;
+        }
+
+        # DP-2, escritorio 2: Steam maximizado.
+        {
+          match = {
+            app_id = "^steam$";
+            title = "^Steam";
+            at_startup = true;
+          };
+          default_output = "DP-2";
+          default_workspace = 2;
+          default_maximize = true;
+          default_focused = true;
+        }
+      ]
+    );
+
     input.keyboard = {
       layout = "us";
       variant = "altgr-intl";

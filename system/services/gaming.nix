@@ -55,6 +55,9 @@
       libpulseaudio
       pkgsi686Linux.libpulseaudio
     ];
+    # Proton-Wineland x86-64-v3 va acá: Steam lo descubre por
+    # STEAM_EXTRA_COMPAT_TOOLS_PATHS, no por el entorno FHS de extraPackages.
+    extraCompatPackages = [ pkgs.proton-wineland-v3-bin ];
     remotePlay.openFirewall = true;
     dedicatedServer.openFirewall = false;
     localNetworkGameTransfers.openFirewall = true;

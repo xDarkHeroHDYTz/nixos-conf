@@ -52,7 +52,6 @@ in
     packages = with pkgs; [
       # --- GAMING ---
       faugus-launcher
-      protonplus
       protontricks
       r2modman
 

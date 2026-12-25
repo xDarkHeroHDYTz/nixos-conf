@@ -19,7 +19,6 @@ in
     faugus-launcher
     hydralauncher
     prismlauncher
-    protonplus
     protontricks
     r2modman
 
