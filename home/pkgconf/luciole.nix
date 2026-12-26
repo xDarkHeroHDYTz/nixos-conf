@@ -18,8 +18,7 @@ in
     wsdd
   ];
 
-  # Equivalente a las preferencias de Nautilus: vista de grilla y borrado
-  # permanente visible. Luciole nunca escribe en config.toml (solo settings.toml).
+  # Preferencias migradas de settings.toml; Luciole solo escribe overrides ahí.
   xdg.configFile."luciole/config.toml".source = toml.generate "luciole-config.toml" {
     schema_version = 1;
     browser = {
@@ -31,6 +30,13 @@ in
       # Terminal declarado en terminal.nix; Luciole agrega --working-directory y
       # desactiva la instancia única para que la activación no ignore la ruta.
       terminal_command = config.home.sessionVariables.TERMINAL;
+
+      # Un clic en la barra de ruta edita la ruta completa; carpetas primero,
+      # visibles antes que ocultos.
+      single_click_location_edit = true;
+      directories_first = true;
+      hidden_last = true;
+      show_hidden = true;
     };
   };
 

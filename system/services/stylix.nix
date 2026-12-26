@@ -10,10 +10,10 @@
     polarity = "dark";
 
     opacity = {
-      applications = 0.95;
-      terminal = 0.90;
+      applications = 0.75;
+      terminal = 0.65;
       popups = 1.0;
-      desktop = 0.90;
+      desktop = 0.7;
     };
 
     cursor = {

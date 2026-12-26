@@ -41,10 +41,11 @@ in
 
       tab_bar = {
         style = "indicator";
-        position = "left";
+        position = "top";
         height = 4;
+        gap = 4;
         tab_gap = 5;
-        hide_when_single = false;
+        hide_when_single = true;
       };
 
       blur = {
