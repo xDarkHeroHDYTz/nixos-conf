@@ -23,6 +23,17 @@ in
   audio.enable_overdrive = true;
   backdrop.enabled = true;
 
+  bluetooth = {
+    connect_when_enabled = true;
+    connection_notifications = true;
+  };
+
+  dock = {
+    reserve_space = false;
+    show_dots = true;
+    smart_auto_hide = true;
+  };
+
   wallpaper = {
     default.path = config.stylix.image;
     directory = "${config.xdg.dataHome}/wallpapers";
@@ -101,10 +112,10 @@ in
     "noctalia/bitwarden"
     "jonilchan/display-manager"
     "avivbintangaringga/nix-monitor"
-    "soul/umbriel-keybinds"
     "quantinium/competitive-programming-contest-tracker"
     "marccvictoria/llamanager"
     "ayagmar/obs-control"
+    "soul/umbriel-keybinds"
   ];
 
   plugin_settings = {
@@ -169,7 +180,10 @@ in
       compact = true;
       layout = "simple";
     };
-    panel.transparency_mode = "soft";
+    panel = {
+      borders = false;
+      transparency_mode = "soft";
+    };
     screen_corners.enabled = true;
   };
 
