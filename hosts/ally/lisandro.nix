@@ -72,43 +72,6 @@ in
 
   xdg = {
     dataFile."applications/return-to-gaming-mode.desktop".source = returnToGaming; # Misma entrada en el menú de aplicaciones.
-
-    mimeApps.defaultApplications = {
-      # Apps por defecto del Ally: solo GUI usable con ratón/táctil, sin depender
-      # de Ctrl/Alt/Shift/Escape. Las de mpv, librewolf, vesktop y zed viven en
-      # sus módulos; lo de PC/laptop en desktop-apps, neovim y luciole.
-      # --- Multimedia (mpv) ---
-      "video/mp4" = [ "mpv.desktop" ];
-      "video/x-matroska" = [ "mpv.desktop" ];
-      "video/webm" = [ "mpv.desktop" ];
-      "video/quicktime" = [ "mpv.desktop" ];
-      "audio/mpeg" = [ "mpv.desktop" ];
-      "audio/flac" = [ "mpv.desktop" ];
-      "audio/wav" = [ "mpv.desktop" ];
-      "audio/ogg" = [ "mpv.desktop" ];
-      "audio/x-wav" = [ "mpv.desktop" ];
-      # --- Edición de texto / código (Zed) ---
-      "text/plain" = [ "dev.zed.Zed.desktop" ];
-      "application/x-shellscript" = [ "dev.zed.Zed.desktop" ];
-      "application/x-yaml" = [ "dev.zed.Zed.desktop" ];
-      "application/json" = [ "dev.zed.Zed.desktop" ];
-      "application/xml" = [ "dev.zed.Zed.desktop" ];
-      "text/css" = [ "dev.zed.Zed.desktop" ];
-      # --- Documentos ---
-      "text/markdown" = [ "obsidian.desktop" ];
-      "application/pdf" = [ "org.kde.okular.desktop" ];
-      # --- Imágenes (Gwenview) ---
-      "image/jpeg" = [ "org.kde.gwenview.desktop" ];
-      "image/png" = [ "org.kde.gwenview.desktop" ];
-      "image/webp" = [ "org.kde.gwenview.desktop" ];
-      "image/gif" = [ "org.kde.gwenview.desktop" ];
-      "image/heif" = [ "org.kde.gwenview.desktop" ];
-      # --- Archivos comprimidos (Ark) ---
-      "application/zip" = [ "org.kde.ark.desktop" ];
-      "application/x-7z-compressed" = [ "org.kde.ark.desktop" ];
-      "application/x-tar" = [ "org.kde.ark.desktop" ];
-      "application/x-compressed-tar" = [ "org.kde.ark.desktop" ];
-    };
   };
 
   programs = {

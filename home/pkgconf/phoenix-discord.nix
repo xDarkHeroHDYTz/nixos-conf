@@ -44,7 +44,4 @@
       "desktop-themes".theme = "file:stylix.theme.css";
     };
   };
-
-  # Manejador de esquema discord:// (usa Phoenix como principal)
-  xdg.mimeApps.defaultApplications."x-scheme-handler/discord" = [ "discord-phoenix.desktop" ];
 }

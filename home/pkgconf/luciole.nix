@@ -72,11 +72,4 @@ in
       scrim = "#000000";
     };
   };
-
-  xdg.mimeApps.defaultApplications = {
-    "application/zip" = [ "org.gnome.FileRoller.desktop" ];
-    "application/x-7z-compressed" = [ "org.gnome.FileRoller.desktop" ];
-    "application/x-tar" = [ "org.gnome.FileRoller.desktop" ];
-    "application/x-compressed-tar" = [ "org.gnome.FileRoller.desktop" ];
-  };
 }

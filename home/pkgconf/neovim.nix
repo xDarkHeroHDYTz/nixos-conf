@@ -887,32 +887,32 @@ in
 
   xdg = {
     desktopEntries = {
-      nvim = {
-        name = "Neovim";
-        exec = "nvim";
-        noDisplay = true;
-      };
-      nvim-terminal = {
-        name = "Neovim (Terminal)";
-        genericName = "Editor de Texto";
-        exec = "${terminal} -e nvim %F";
-        icon = "nvim";
-        terminal = false;
-        categories = [
-          "Utility"
-          "TextEditor"
-        ];
-        mimeType = [
-          "text/plain"
-          "text/x-c++src"
-          "text/x-csrc"
-          "application/x-shellscript"
-          "application/x-yaml"
-          "application/json"
-          "application/xml"
-          "text/css"
-        ];
-      };
+      # nvim = {
+      #   name = "Neovim";
+      #   exec = "nvim";
+      #   noDisplay = true;
+      # };
+      # nvim-terminal = {
+      #   name = "Neovim (Terminal)";
+      #   genericName = "Editor de Texto";
+      #   exec = "${terminal} -e nvim %F";
+      #   icon = "nvim";
+      #   terminal = false;
+      #   categories = [
+      #     "Utility"
+      #     "TextEditor"
+      #   ];
+      #   mimeType = [
+      #     "text/plain"
+      #     "text/x-c++src"
+      #     "text/x-csrc"
+      #     "application/x-shellscript"
+      #     "application/x-yaml"
+      #     "application/json"
+      #     "application/xml"
+      #     "text/css"
+      #   ];
+      # };
 
       bat-viewer = {
         name = "BAT Viewer (Terminal)";
@@ -925,24 +925,6 @@ in
           "TextEditor"
         ];
         mimeType = [ "text/x-log" ];
-      };
-    };
-
-    mimeApps = {
-      enable = true;
-      defaultApplications = {
-        # --- Texto, Código y Configuración (Neovim / Terminal) ---
-        "text/plain" = [ "nvim-terminal.desktop" ];
-        "text/x-c++src" = [ "nvim-terminal.desktop" ];
-        "text/x-csrc" = [ "nvim-terminal.desktop" ];
-        "application/x-shellscript" = [ "nvim-terminal.desktop" ];
-        "application/x-yaml" = [ "nvim-terminal.desktop" ];
-        "application/json" = [ "nvim-terminal.desktop" ];
-        "application/xml" = [ "nvim-terminal.desktop" ];
-        "text/css" = [ "nvim-terminal.desktop" ];
-
-        # --- Visualización de Logs (bat) ---
-        "text/x-log" = [ "bat-viewer.desktop" ];
       };
     };
   };

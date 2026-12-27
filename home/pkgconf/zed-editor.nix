@@ -33,6 +33,4 @@ in
   };
 
   xdg.configFile."zed/themes/stylix-patched.json".source = patchedZedTheme;
-
-  xdg.mimeApps.defaultApplications."text/x-nix" = [ "dev.zed.Zed.desktop" ];
 }

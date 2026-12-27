@@ -116,6 +116,7 @@ in
     "marccvictoria/llamanager"
     "ayagmar/obs-control"
     "soul/umbriel-keybinds"
+    "thaer99ob/default-apps"
   ];
 
   plugin_settings = {

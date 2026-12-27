@@ -8,6 +8,30 @@
 # Paquetes y programas comunes a pc y laptop.
 let
   terminal = config.home.sessionVariables.TERMINAL;
+  aria2Handler = pkgs.writeShellScript "aria2-download-handler" ''
+    set -euo pipefail
+    downloadDir=${lib.escapeShellArg config.xdg.userDirs.download}
+    args=()
+    for arg in "$@"; do
+      case "''${arg,,}" in
+        magnet:*)
+          args+=("$arg")
+          ;;
+        file://*)
+          path="''${arg#file://}"
+          printf -v path '%b' "''${path//%/\\x}"
+          args+=("$path")
+          ;;
+        *.torrent)
+          args+=("$arg")
+          ;;
+        *)
+          args+=("$arg")
+          ;;
+      esac
+    done
+    exec ${lib.getExe pkgs.aria2} -d "$downloadDir" "''${args[@]}"
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -112,10 +136,10 @@ in
           "Mixer"
         ];
       };
-      aria2-torrent = {
+      aria2 = {
         name = "Aria2 Downloader (Terminal)";
-        genericName = "Gestor de Descargas Torrent";
-        exec = "${terminal} -e aria2c -d ${config.xdg.userDirs.download} %F";
+        genericName = "Gestor de Descargas";
+        exec = "${terminal} -e ${aria2Handler} %U";
         icon = "network-workgroup";
         terminal = false;
         categories = [
@@ -124,72 +148,12 @@ in
         ];
         mimeType = [
           "application/x-bittorrent"
-        ];
-      };
-      aria2-url = {
-        name = "Aria2 Downloader (Enlace)";
-        genericName = "Gestor de Descargas";
-        exec = "${terminal} -e aria2c -d ${config.xdg.userDirs.download} %U";
-        icon = "network-workgroup";
-        terminal = false;
-        categories = [
-          "Network"
-          "FileTransfer"
-        ];
-        mimeType = [
+          "x-scheme-handler/magnet"
           "x-scheme-handler/http"
           "x-scheme-handler/https"
           "application/octet-stream"
-          "x-scheme-handler/magnet"
         ];
       };
-    };
-
-    mimeApps.defaultApplications = {
-      # --- Multimedia (mpv) ---
-      "video/mp4" = [ "mpv.desktop" ];
-      "video/x-matroska" = [ "mpv.desktop" ];
-      "video/webm" = [ "mpv.desktop" ];
-      "video/quicktime" = [ "mpv.desktop" ];
-      "audio/mpeg" = [ "mpv.desktop" ];
-      "audio/flac" = [ "mpv.desktop" ];
-      "audio/wav" = [ "mpv.desktop" ];
-      "audio/ogg" = [ "mpv.desktop" ];
-      "audio/x-wav" = [ "mpv.desktop" ];
-      # --- BitTorrent y descargas (aria2) ---
-      "application/x-bittorrent" = [ "aria2-torrent.desktop" ];
-      "x-scheme-handler/magnet" = [ "aria2-url.desktop" ];
-      # --- Imágenes (imv) ---
-      "image/jpeg" = [ "imv-dir.desktop" ];
-      "image/png" = [ "imv-dir.desktop" ];
-      "image/webp" = [ "imv-dir.desktop" ];
-      "image/gif" = [ "imv-dir.desktop" ];
-      "image/heif" = [ "imv-dir.desktop" ];
-      # --- Documentos ---
-      "text/markdown" = [ "obsidian.desktop" ];
-      "application/pdf" = [ "org.pwmt.zathura.desktop" ];
-      "application/epub+zip" = [ "libreoffice-writer.desktop" ];
-      "application/vnd.oasis.opendocument.text" = [ "libreoffice-writer.desktop" ];
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = [
-        "libreoffice-writer.desktop"
-      ];
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = [
-        "libreoffice-calc.desktop"
-      ];
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation" = [
-        "libreoffice-impress.desktop"
-      ];
-      # --- Creatividad ---
-      "application/x-kdenlive" = [ "ai.storyteller.filmcraft.desktop" ];
-      "audio/x-aup" = [ "audacity.desktop" ];
-      "image/svg+xml" = [ "ai.storyteller.vectorcraft.desktop" ];
-      "image/x-xcf" = [ "ai.storyteller.photocraft.desktop" ];
-      "image/x-canon-cr2" = [ "ai.storyteller.lightcraft.desktop" ];
-      "image/x-canon-cr3" = [ "ai.storyteller.lightcraft.desktop" ];
-      "image/x-nikon-nef" = [ "ai.storyteller.lightcraft.desktop" ];
-      "image/x-sony-arw" = [ "ai.storyteller.lightcraft.desktop" ];
-      "image/x-adobe-dng" = [ "ai.storyteller.lightcraft.desktop" ];
-      "image/tiff" = [ "ai.storyteller.lightcraft.desktop" ];
     };
   };
 }

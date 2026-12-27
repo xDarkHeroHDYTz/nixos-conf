@@ -3,12 +3,11 @@
   ...
 }:
 
-# Directorios del usuario y activación de mimeApps. Las asociaciones y entradas
-# viven junto a la app que las usa (librewolf, vesktop, desktop-apps, hosts/ally).
+# Directorios del usuario. Las entradas .desktop viven junto a la app que las
+# usa; las asociaciones se gestionan de forma imperativa.
 {
   xdg = {
     enable = true;
-    mimeApps.enable = true;
 
     userDirs = {
       enable = true;
