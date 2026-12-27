@@ -36,7 +36,6 @@ in
       single_click_location_edit = true;
       directories_first = true;
       hidden_last = true;
-      show_hidden = true;
     };
   };
 
