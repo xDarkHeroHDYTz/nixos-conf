@@ -17,8 +17,6 @@
 
     secrets = {
       "control_token" = { };
-      "openrouter_api_key" = { };
-      "gemini_api_key" = { };
       "wallhaven_api_key" = { };
       "obsidian_api_key" = { };
     };

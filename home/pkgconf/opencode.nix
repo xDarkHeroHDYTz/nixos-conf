@@ -13,8 +13,6 @@ let
   obsidianHeadersPath = "${config.xdg.configHome}/opencode/obsidian-mcp-headers";
   obsidianCaCertPath = "${config.xdg.configHome}/opencode/obsidian-local-rest-api.crt";
   artcraftTokenPath = config.sops.secrets."control_token".path;
-  openrouterKeyPath = config.sops.secrets."openrouter_api_key".path;
-  geminiKeyPath = config.sops.secrets."gemini_api_key".path;
 
   filmcraftControlLauncher = pkgs.writeShellScript "filmcraft-control-launcher" ''
     export FILMCRAFT_CONTROL_TOKEN=$(${pkgs.coreutils}/bin/tr -d ' \n' < "${artcraftTokenPath}")
@@ -101,27 +99,6 @@ in
               output = 4096;
             };
           });
-        };
-
-        openrouter = {
-          npm = "@ai-sdk/openai-compatible";
-          name = "OpenRouter";
-          options = {
-            baseURL = "https://openrouter.ai/api/v1";
-            apiKey = "{file:${openrouterKeyPath}}";
-            headers = {
-              "HTTP-Referer" = "https://opencode.ai";
-              "X-Title" = "OpenCode";
-            };
-          };
-        };
-
-        google = {
-          npm = "@ai-sdk/google";
-          name = "Google";
-          options = {
-            apiKey = "{file:${geminiKeyPath}}";
-          };
         };
       };
 
