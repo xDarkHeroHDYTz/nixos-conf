@@ -1,6 +1,6 @@
 --- a/lib/toml.luau
 +++ b/lib/toml.luau
-@@ -21,7 +21,16 @@
+@@ -40,7 +40,16 @@
  end
  
  local function trim(text)
@@ -18,7 +18,7 @@
  end
  
  local function skipSpace(text, pos)
-@@ -116,17 +125,26 @@
+@@ -135,17 +144,26 @@
    end
  
    pos = pos + 1
@@ -41,21 +41,21 @@
 -      return table.concat(out), pos + 1
 +      return table.concat(out), stop + 1
      elseif char == "\n" or char == "\r" then
--      fail(line, pos, "unterminated string")
+-      fail(text, pos, "unterminated string")
 -    elseif basic and char == "\\" then
--      pos = parseBasicEscape(text, pos + 1, line, out)
-+      fail(line, stop, "unterminated string")
+-      pos = parseBasicEscape(text, pos + 1, out)
++      fail(text, stop, "unterminated string")
      else
 -      out[#out + 1] = char
 -      pos = pos + 1
-+      pos = parseBasicEscape(text, stop + 1, line, out)
++      pos = parseBasicEscape(text, stop + 1, out)
      end
    end
-   fail(line, pos, "unterminated string")
-@@ -252,10 +270,210 @@
+   return fail(text, pos, "unterminated string")
+@@ -269,12 +287,210 @@
+   end
+ end
  
- -- `scanIncludes` defaults to true for direct callers. config.luau passes false
- -- when include scanning is off, so a malformed include cannot block the config.
 +local function parseSection(trimmed)
 +  if string.sub(trimmed, 1, 1) ~= "[" then return nil end
 +  local double = string.sub(trimmed, 2, 2) == "["
@@ -92,7 +92,7 @@
 +  return nil
 +end
 +
-+local function keybindsTableKey(inner, line)
++local function keybindsTableKey(inner)
 +  if string.sub(inner, 1, 9) ~= "keybinds." then return nil end
 +  local text = string.sub(inner, 10)
 +  local len = #text
@@ -111,7 +111,7 @@
 +      end
 +    end
 +  end
-+  local key, pos = parseKey(text, 1, line)
++  local key, pos = parseKey(text, 1)
 +  while pos <= len do
 +    local b = string.byte(text, pos)
 +    if b == 32 or b == 9 then pos = pos + 1 else break end
@@ -253,8 +253,8 @@
 +  return key, value
 +end
 +
-+-- `scanIncludes` defaults to true for direct callers. config.luau passes false
-+-- when include scanning is off, so a malformed include cannot block the config.
+ -- `scanIncludes` defaults to true for direct callers. config.luau passes false
+ -- when include scanning is off, so a malformed include cannot block the config.
  function M.read(text, scanIncludes)
    if scanIncludes == nil then scanIncludes = true end
  
@@ -263,7 +263,7 @@
    local binds = {}
    local required, optional = {}, {}
    local pos, line = 1, 0
-@@ -265,81 +483,124 @@
+@@ -284,88 +500,131 @@
      local lineStart = pos
      local newline = string.find(text, "\n", pos, true)
      local current = string.sub(text, pos, (newline or #text + 1) - 1)
@@ -285,17 +285,17 @@
 -        local ok, key, value, stop = pcall(function()
 -          local cursor = skipSpace(text, lineStart)
 -          local chord
--          chord, cursor = parseKey(text, cursor, line)
+-          chord, cursor = parseKey(text, cursor)
 -          cursor = skipSpace(text, cursor)
 -          if string.sub(text, cursor, cursor) ~= "=" then
--            fail(line, cursor, "expected '=' after a key")
+-            fail(text, cursor, "expected '=' after a key")
 +    if trimmed ~= "" and string.sub(trimmed, 1, 1) ~= "#" then
 +      if string.sub(trimmed, 1, 1) == "[" then
 +        local header = parseSection(trimmed)
 +        section = header
 +        currentBind = nil
 +        if header ~= nil then
-+          local ok, chord = pcall(keybindsTableKey, header, line)
++          local ok, chord = pcall(keybindsTableKey, header)
 +          if ok and chord ~= nil then
 +            section = "keybinds_table"
 +            currentBind = { key = chord, value = {} }
@@ -303,11 +303,11 @@
            end
 -          cursor = skipSpace(text, cursor + 1)
 -          local bind
--          bind, cursor = parseValue(text, cursor, line)
+-          bind, cursor = parseValue(text, cursor)
 -          cursor = skipSpace(text, cursor)
 -          local extra = string.sub(text, cursor, cursor)
 -          if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
--            fail(line, cursor, "unexpected text after the value")
+-            fail(text, cursor, "unexpected text after the value")
 -          end
 -          local endOfLine = string.find(text, "\n", cursor, true)
 -          return chord, bind, endOfLine and (endOfLine + 1) or (#text + 1)
@@ -344,7 +344,9 @@
 +          if section == "keybinds_table" then
 +            if currentBind == nil then
 +              return nil, { line = line, col = 1, message = "unexpected keybind property" }
-+            end
+             end
+-            if string.sub(text, cursor, cursor) ~= "[" then
+-              fail(text, cursor, "expected an array for files")
 +            currentBind.value[key] = value
 +          else
 +            binds[#binds + 1] = { key = key, value = value }
@@ -353,23 +355,24 @@
 +          local ok, parsedKey, parsedValue, stop = pcall(function()
 +            local cursor = skipSpace(text, lineStart)
 +            local chord
-+            chord, cursor = parseKey(text, cursor, line)
++            chord, cursor = parseKey(text, cursor)
 +            cursor = skipSpace(text, cursor)
 +            if string.sub(text, cursor, cursor) ~= "=" then
-+              fail(line, cursor, "expected '=' after a key")
++              fail(text, cursor, "expected '=' after a key")
              end
--            if string.sub(text, cursor, cursor) ~= "[" then
--              fail(line, cursor, "expected an array for files")
+-            local items, after = parseStringArray(text, cursor)
+-            cursor = skipSpace(text, after)
 +            cursor = skipSpace(text, cursor + 1)
 +            local bind
-+            bind, cursor = parseValue(text, cursor, line)
++            bind, cursor = parseValue(text, cursor)
 +            cursor = skipSpace(text, cursor)
-+            local extra = string.sub(text, cursor, cursor)
-+            if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
-+              fail(line, cursor, "unexpected text after the value")
+             local extra = string.sub(text, cursor, cursor)
+             if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
+-              fail(text, cursor, "unexpected text after the files array")
++              fail(text, cursor, "unexpected text after the value")
              end
--            return parseStringArray(text, cursor, line)
-+            local endOfLine = string.find(text, "\n", cursor, true)
+             local endOfLine = string.find(text, "\n", cursor, true)
+-            return items, endOfLine and (endOfLine + 1) or (#text + 1)
 +            return chord, bind, endOfLine and (endOfLine + 1) or (#text + 1)
            end)
            if not ok then
@@ -422,9 +425,16 @@
 +                cursor = skipAllSpace(text, commentEnd and (commentEnd + 1) or (#text + 1))
 +              end
 +              if string.sub(text, cursor, cursor) ~= "[" then
-+                fail(line, cursor, "expected an array for files")
++                fail(text, cursor, "expected an array for files")
 +              end
-+              return parseStringArray(text, cursor, line)
++              local items, after = parseStringArray(text, cursor)
++              cursor = skipSpace(text, after)
++              local extra = string.sub(text, cursor, cursor)
++              if extra ~= "" and extra ~= "#" and extra ~= "\r" and extra ~= "\n" then
++                fail(text, cursor, "unexpected text after the files array")
++              end
++              local endOfLine = string.find(text, "\n", cursor, true)
++              return items, endOfLine and (endOfLine + 1) or (#text + 1)
 +            end)
 +            if not ok then
 +              local err = list

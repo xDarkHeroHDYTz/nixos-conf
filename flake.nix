@@ -67,6 +67,8 @@
     };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
+
+    pengvin.url = "git+https://oak.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b.git?rev=d5df33fffc8f467e5877c65eac9f58db415c36a7";
   };
 
   outputs =

@@ -25,6 +25,7 @@ in
     ../../home/pkgconf/obs.nix
     ../../home/pkgconf/opencode.nix
     ../../home/pkgconf/openvr.nix
+    ../../home/pkgconf/pengvin.nix
     ../../home/pkgconf/terminal.nix
     ../../home/pkgconf/phoenix-discord.nix
     ../../home/pkgconf/xdg.nix

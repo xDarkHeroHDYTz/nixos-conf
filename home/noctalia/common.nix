@@ -9,7 +9,7 @@
 }:
 
 let
-  # El parser TOML de umbriel-keybinds 1.7.1 agota el CPU budget con muchas
+  # El parser TOML de umbriel-keybinds 1.8.1 agota el CPU budget con muchas
   # bindings; el parche evita patrones Lua en el camino común. Quitar cuando
   # el plugin upstream lo incluya.
   keybindsSource = pkgs.runCommand "noctalia-umbriel-keybinds-patched" { } ''

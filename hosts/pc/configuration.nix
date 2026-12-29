@@ -31,6 +31,7 @@
     # ../../system/hardware/network-hardened.nix
     ../../system/hardware/nuphy.nix
     ../../system/hardware/nvidia.nix
+    ../../system/hardware/pengvin-nouveau.nix
 
     # Servicios
     ../../system/services/audio.nix
